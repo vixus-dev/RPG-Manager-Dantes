@@ -1,0 +1,200 @@
+{
+  "id": "Aurela-Sagrada",
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "raiz",
+      "amplitude": 0.75,
+      "velocidade": 1.1
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "tag": "bracadeira_base",
+      "r": 0.068,
+      "h": 0.22,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.11,
+      "z": 0.04,
+      "cor": "#2b2520"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_bracadeira_inf",
+      "r": 0.076,
+      "h": 0.028,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.02,
+      "z": 0.04,
+      "cor": "#d8b24c"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_bracadeira_sup",
+      "r": 0.078,
+      "h": 0.032,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.21,
+      "z": 0.04,
+      "cor": "#d8b24c"
+    },
+    {
+      "tipo": "box",
+      "tag": "haste_braco",
+      "w": 0.044,
+      "h": 0.26,
+      "d": 0.036,
+      "x": 0.0,
+      "y": -0.14,
+      "z": -0.028,
+      "rx": -8.0,
+      "cor": "#d8b24c"
+    },
+    {
+      "tipo": "box",
+      "tag": "guarda_central",
+      "w": 0.26,
+      "h": 0.068,
+      "d": 0.088,
+      "x": 0.0,
+      "y": -0.28,
+      "z": 0.0,
+      "cor": "#d8b24c"
+    },
+    {
+      "tipo": "box",
+      "tag": "asa_guarda_esq",
+      "w": 0.19,
+      "h": 0.072,
+      "d": 0.045,
+      "x": -0.17,
+      "y": -0.33,
+      "z": 0.0,
+      "rz": -28.0,
+      "cor": "#d8b24c"
+    },
+    {
+      "tipo": "box",
+      "tag": "asa_guarda_dir",
+      "w": 0.19,
+      "h": 0.072,
+      "d": 0.045,
+      "x": 0.17,
+      "y": -0.33,
+      "z": 0.0,
+      "rz": 28.0,
+      "cor": "#d8b24c"
+    },
+    {
+      "tipo": "box",
+      "tag": "pena_guarda_esq",
+      "w": 0.11,
+      "h": 0.042,
+      "d": 0.03,
+      "x": -0.25,
+      "y": -0.4,
+      "z": 0.0,
+      "rz": -46.0,
+      "cor": "#f2ede0"
+    },
+    {
+      "tipo": "box",
+      "tag": "pena_guarda_dir",
+      "w": 0.11,
+      "h": 0.042,
+      "d": 0.03,
+      "x": 0.25,
+      "y": -0.4,
+      "z": 0.0,
+      "rz": 46.0,
+      "cor": "#f2ede0"
+    },
+    {
+      "tipo": "sphere",
+      "tag": "nucleo_positivo",
+      "r": 0.052,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.285,
+      "z": -0.045,
+      "cor": "#fff4b8",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "lamina_marfim",
+      "w": 0.145,
+      "h": 0.94,
+      "d": 0.028,
+      "x": 0.0,
+      "y": -0.78,
+      "z": 0.0,
+      "cor": "#f2ede0"
+    },
+    {
+      "tipo": "box",
+      "tag": "sulco_dourado",
+      "w": 0.042,
+      "h": 0.88,
+      "d": 0.034,
+      "x": 0.0,
+      "y": -0.76,
+      "z": 0.0,
+      "cor": "#d8b24c"
+    },
+    {
+      "tipo": "box",
+      "tag": "gume_positivo_esq",
+      "w": 0.022,
+      "h": 0.95,
+      "d": 0.018,
+      "x": -0.078,
+      "y": -0.785,
+      "z": 0.0,
+      "cor": "#fff4b8",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "gume_positivo_dir",
+      "w": 0.022,
+      "h": 0.95,
+      "d": 0.018,
+      "x": 0.078,
+      "y": -0.785,
+      "z": 0.0,
+      "cor": "#fff4b8",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "ponta_lamina",
+      "w": 0.11,
+      "h": 0.11,
+      "d": 0.026,
+      "x": 0.0,
+      "y": -1.26,
+      "z": 0.0,
+      "rz": 45.0,
+      "cor": "#f2ede0"
+    },
+    {
+      "tipo": "box",
+      "tag": "ponta_brilho",
+      "w": 0.085,
+      "h": 0.085,
+      "d": 0.02,
+      "x": 0.0,
+      "y": -1.32,
+      "z": 0.0,
+      "rz": 45.0,
+      "cor": "#fff4b8",
+      "brilho": true
+    }
+  ]
+}

@@ -1,0 +1,276 @@
+{
+  "id": "Ampulheta de Ácido",
+  "aliases": [
+    "Ampulheta de Acido"
+  ],
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "FLUTUAR",
+      "eixo": "Y",
+      "amplitude": 0.014,
+      "velocidade": 0.65
+    },
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "acido",
+      "amplitude": 0.78,
+      "velocidade": 1.35
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.23,
+      "h": 0.042,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.04,
+      "z": 0.0,
+      "cor": "#394034"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.195,
+      "h": 0.025,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.07,
+      "z": 0.0,
+      "cor": "#6b5836"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.23,
+      "h": 0.042,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.82,
+      "z": 0.0,
+      "cor": "#394034"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.195,
+      "h": 0.025,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.79,
+      "z": 0.0,
+      "cor": "#6b5836"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.045,
+      "h": 0.045,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.855,
+      "z": 0.0,
+      "cor": "#6b5836"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.032,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.89,
+      "z": 0.0,
+      "cor": "#8cff47",
+      "brilho": true,
+      "tag": "acido"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.018,
+      "h": 0.74,
+      "div": 8,
+      "x": -0.175,
+      "y": -0.43,
+      "z": 0.0,
+      "cor": "#4b5442"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.018,
+      "h": 0.74,
+      "div": 8,
+      "x": 0.175,
+      "y": -0.43,
+      "z": 0.0,
+      "cor": "#4b5442"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.018,
+      "h": 0.74,
+      "div": 8,
+      "x": 0.0,
+      "y": -0.43,
+      "z": -0.175,
+      "cor": "#4b5442"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.018,
+      "h": 0.74,
+      "div": 8,
+      "x": 0.0,
+      "y": -0.43,
+      "z": 0.175,
+      "cor": "#4b5442"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.072,
+      "h": 0.035,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.43,
+      "z": 0.0,
+      "cor": "#6b5836"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.155,
+      "h": 0.025,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.22,
+      "z": 0.0,
+      "cor": "#313b2d"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.155,
+      "h": 0.025,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.64,
+      "z": 0.0,
+      "cor": "#313b2d"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.135,
+      "h": 0.14,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.15,
+      "z": 0.0,
+      "cor": "#6ae02b",
+      "brilho": true,
+      "tag": "acido"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.095,
+      "h": 0.09,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.24,
+      "z": 0.0,
+      "cor": "#8cff47",
+      "brilho": true,
+      "tag": "acido"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.055,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.285,
+      "z": 0.0,
+      "cor": "#a8ff66",
+      "brilho": true,
+      "tag": "acido"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.018,
+      "h": 0.24,
+      "div": 8,
+      "x": 0.0,
+      "y": -0.40,
+      "z": 0.0,
+      "cor": "#a8ff66",
+      "brilho": true,
+      "tag": "acido"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.026,
+      "div": 8,
+      "x": 0.0,
+      "y": -0.35,
+      "z": 0.0,
+      "cor": "#c8ff8c",
+      "brilho": true,
+      "tag": "acido",
+      "animacoes": [
+        {
+          "tipo": "FLUTUAR",
+          "eixo": "Y",
+          "amplitude": 0.032,
+          "velocidade": 1.6
+        }
+      ]
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.085,
+      "h": 0.08,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.53,
+      "z": 0.0,
+      "cor": "#78f538",
+      "brilho": true,
+      "tag": "acido"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.132,
+      "h": 0.11,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.61,
+      "z": 0.0,
+      "cor": "#6ae02b",
+      "brilho": true,
+      "tag": "acido"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.138,
+      "h": 0.11,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.715,
+      "z": 0.0,
+      "cor": "#4a5c46"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.022,
+      "div": 8,
+      "x": 0.045,
+      "y": -0.17,
+      "z": -0.08,
+      "cor": "#d4ff9e",
+      "brilho": true,
+      "tag": "acido"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.018,
+      "div": 8,
+      "x": -0.055,
+      "y": -0.60,
+      "z": -0.07,
+      "cor": "#d4ff9e",
+      "brilho": true,
+      "tag": "acido"
+    }
+  ]
+}

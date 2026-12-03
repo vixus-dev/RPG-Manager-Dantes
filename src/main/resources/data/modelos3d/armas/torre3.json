@@ -1,0 +1,10 @@
+{
+  "id": "Torre3",
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "invisivel",
+      "filhos": []
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "id": "LivroDeMorghul",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "tomo", "eixo": "Y", "amplitude": 0.035, "velocidade": 1.0 },
+    { "tipo": "BALANCAR", "alvo": "tomo", "eixo": "Z", "amplitude": 3.5, "velocidade": 0.8 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.75, "velocidade": 1.4 }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "tomo",
+      "x": 0.0,
+      "y": -0.26,
+      "z": 0.0,
+      "rx": -24.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.06, "h": 0.055, "d": 0.34, "x": 0.0, "y": 0.02, "z": 0.0, "cor": "#8a6c4c" },
+        { "tipo": "box", "w": 0.22, "h": 0.025, "d": 0.34, "x": -0.12, "y": 0.0, "z": 0.0, "rz": 18.0, "cor": "#3b1412" },
+        { "tipo": "box", "w": 0.20, "h": 0.035, "d": 0.31, "x": -0.115, "y": -0.025, "z": 0.0, "rz": 18.0, "cor": "#cfc2ad" },
+        { "tipo": "box", "w": 0.22, "h": 0.025, "d": 0.34, "x": 0.12, "y": 0.0, "z": 0.0, "rz": -18.0, "cor": "#3b1412" },
+        { "tipo": "box", "w": 0.20, "h": 0.035, "d": 0.31, "x": 0.115, "y": -0.025, "z": 0.0, "rz": -18.0, "cor": "#cfc2ad" },
+        { "tipo": "box", "w": 0.075, "h": 0.02, "d": 0.075, "x": -0.11, "y": -0.055, "z": 0.0, "ry": 45.0, "rz": 18.0, "cor": "#ff6a14", "brilho": true },
+        { "tipo": "box", "w": 0.075, "h": 0.02, "d": 0.075, "x": 0.11, "y": -0.055, "z": 0.0, "ry": 45.0, "rz": -18.0, "cor": "#ff6a14", "brilho": true },
+        { "tipo": "sphere", "r": 0.052, "div": 12, "x": 0.0, "y": -0.14, "z": 0.0, "cor": "#ff6a14", "brilho": true },
+        { "tipo": "sphere", "r": 0.03, "div": 10, "x": 0.0, "y": -0.14, "z": 0.0, "cor": "#ffc23b", "brilho": true }
+      ]
+    }
+  ]
+}

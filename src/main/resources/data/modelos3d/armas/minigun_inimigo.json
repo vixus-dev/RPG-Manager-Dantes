@@ -1,0 +1,39 @@
+{
+  "id": "minigun[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "GIRAR", "alvo": "canos_giratorios", "eixo": "Z", "velocidade": 4.5 },
+    { "tipo": "VIBRAR", "alvo": "raiz", "eixo": "XY", "amplitude": 0.002, "velocidade": 12.0 }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "metralhadora",
+      "x": 0.0,
+      "y": -0.22,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.14, "h": 0.15, "d": 0.26, "x": 0.0, "y": 0.0, "z": 0.10, "cor": "#82643e" },
+        { "tipo": "box", "w": 0.055, "h": 0.14, "d": 0.06, "x": 0.0, "y": 0.12, "z": 0.18, "rx": 14.0, "cor": "#4a3822" },
+        { "tipo": "cylinder", "r": 0.068, "h": 0.12, "div": 12, "x": -0.09, "y": 0.04, "z": 0.08, "rz": 90.0, "cor": "#942220" },
+        { "tipo": "cylinder", "r": 0.072, "h": 0.14, "div": 12, "x": 0.0, "y": -0.01, "z": -0.06, "rx": 90.0, "cor": "#aeb6bf" },
+        { "tipo": "cylinder", "r": 0.074, "h": 0.055, "div": 12, "x": 0.0, "y": -0.01, "z": -0.44, "rx": 90.0, "cor": "#5e492d" },
+        {
+          "tipo": "grupo",
+          "tag": "canos_giratorios",
+          "x": 0.0,
+          "y": -0.01,
+          "z": -0.26,
+          "filhos": [
+            { "tipo": "cylinder", "r": 0.016, "h": 0.42, "div": 8, "x": 0.0, "y": -0.045, "z": 0.0, "rx": 90.0, "cor": "#9c7d4c" },
+            { "tipo": "cylinder", "r": 0.016, "h": 0.42, "div": 8, "x": 0.039, "y": -0.022, "z": 0.0, "rx": 90.0, "cor": "#7d6238" },
+            { "tipo": "cylinder", "r": 0.016, "h": 0.42, "div": 8, "x": 0.039, "y": 0.022, "z": 0.0, "rx": 90.0, "cor": "#9c7d4c" },
+            { "tipo": "cylinder", "r": 0.016, "h": 0.42, "div": 8, "x": 0.0, "y": 0.045, "z": 0.0, "rx": 90.0, "cor": "#7d6238" },
+            { "tipo": "cylinder", "r": 0.016, "h": 0.42, "div": 8, "x": -0.039, "y": 0.022, "z": 0.0, "rx": 90.0, "cor": "#9c7d4c" },
+            { "tipo": "cylinder", "r": 0.016, "h": 0.42, "div": 8, "x": -0.039, "y": -0.022, "z": 0.0, "rx": 90.0, "cor": "#7d6238" }
+          ]
+        }
+      ]
+    }
+  ]
+}

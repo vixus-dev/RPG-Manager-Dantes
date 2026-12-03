@@ -1,0 +1,63 @@
+{
+  "id": "Ampulheta das Marés",
+  "aliases": [
+    "Ampulheta das Mares"
+  ],
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "FLUTUAR",
+      "eixo": "Y",
+      "amplitude": 0.016,
+      "velocidade": 0.65
+    },
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "mare",
+      "amplitude": 0.85,
+      "velocidade": 1.25
+    }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.23, "h": 0.04, "div": 12, "x": 0.0, "y": -0.04, "z": 0.0, "cor": "#28455c" },
+    { "tipo": "cylinder", "r": 0.20, "h": 0.028, "div": 12, "x": 0.0, "y": -0.072, "z": 0.0, "cor": "#c4953b" },
+    { "tipo": "cylinder", "r": 0.23, "h": 0.04, "div": 12, "x": 0.0, "y": -0.82, "z": 0.0, "cor": "#28455c" },
+    { "tipo": "cylinder", "r": 0.20, "h": 0.028, "div": 12, "x": 0.0, "y": -0.788, "z": 0.0, "cor": "#c4953b" },
+
+    { "tipo": "box", "w": 0.56, "h": 0.024, "d": 0.024, "x": 0.0, "y": -0.82, "z": 0.0, "cor": "#b88a38" },
+    { "tipo": "box", "w": 0.024, "h": 0.024, "d": 0.56, "x": 0.0, "y": -0.82, "z": 0.0, "cor": "#b88a38" },
+    { "tipo": "box", "w": 0.56, "h": 0.024, "d": 0.024, "x": 0.0, "y": -0.04, "z": 0.0, "cor": "#b88a38" },
+    { "tipo": "box", "w": 0.024, "h": 0.024, "d": 0.56, "x": 0.0, "y": -0.04, "z": 0.0, "cor": "#b88a38" },
+
+    { "tipo": "cylinder", "r": 0.02, "h": 0.74, "div": 8, "x": -0.175, "y": -0.43, "z": 0.0, "cor": "#b88a38" },
+    { "tipo": "cylinder", "r": 0.02, "h": 0.74, "div": 8, "x": 0.175, "y": -0.43, "z": 0.0, "cor": "#b88a38" },
+    { "tipo": "cylinder", "r": 0.02, "h": 0.74, "div": 8, "x": 0.0, "y": -0.43, "z": -0.175, "cor": "#b88a38" },
+    { "tipo": "cylinder", "r": 0.02, "h": 0.74, "div": 8, "x": 0.0, "y": -0.43, "z": 0.175, "cor": "#b88a38" },
+
+    { "tipo": "cylinder", "r": 0.08, "h": 0.036, "div": 12, "x": 0.0, "y": -0.43, "z": 0.0, "cor": "#c4953b" },
+    { "tipo": "cylinder", "r": 0.145, "h": 0.12, "div": 12, "x": 0.0, "y": -0.15, "z": 0.0, "cor": "#1885c9", "brilho": true, "tag": "mare" },
+    { "tipo": "cylinder", "r": 0.145, "h": 0.12, "div": 12, "x": 0.0, "y": -0.71, "z": 0.0, "cor": "#1885c9", "brilho": true, "tag": "mare" },
+
+    {
+      "tipo": "grupo",
+      "x": 0.0,
+      "y": -0.43,
+      "z": 0.0,
+      "animacoes": [
+        {
+          "tipo": "FLUTUAR",
+          "eixo": "Y",
+          "amplitude": 0.045,
+          "velocidade": 1.25
+        }
+      ],
+      "filhos": [
+        { "tipo": "cylinder", "r": 0.095, "h": 0.10, "div": 12, "x": 0.0, "y": 0.17, "z": 0.0, "cor": "#2ce6ff", "brilho": true, "tag": "mare" },
+        { "tipo": "cylinder", "r": 0.095, "h": 0.10, "div": 12, "x": 0.0, "y": -0.17, "z": 0.0, "cor": "#2ce6ff", "brilho": true, "tag": "mare" },
+        { "tipo": "cylinder", "r": 0.024, "h": 0.34, "div": 10, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#8ff7ff", "brilho": true, "tag": "mare" },
+        { "tipo": "sphere", "r": 0.045, "div": 10, "x": 0.0, "y": 0.10, "z": 0.0, "cor": "#c2fbff", "brilho": true, "tag": "mare" },
+        { "tipo": "sphere", "r": 0.045, "div": 10, "x": 0.0, "y": -0.10, "z": 0.0, "cor": "#c2fbff", "brilho": true, "tag": "mare" }
+      ]
+    }
+  ]
+}

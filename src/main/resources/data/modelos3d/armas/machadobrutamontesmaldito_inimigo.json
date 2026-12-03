@@ -1,0 +1,18 @@
+{
+  "id": "MachadoBrutamontesmaldito[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.75, "velocidade": 1.3 },
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.022, "velocidade": 0.85 }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.034, "h": 0.07, "div": 10, "x": 0.0, "y": -0.035, "z": 0.0, "cor": "#26b3bd", "brilho": true },
+    { "tipo": "cylinder", "r": 0.026, "h": 0.94, "div": 10, "x": 0.0, "y": -0.51, "z": 0.0, "cor": "#172d33" },
+    { "tipo": "cylinder", "r": 0.038, "h": 0.07, "div": 10, "x": 0.0, "y": -0.86, "z": 0.0, "cor": "#26b3bd", "brilho": true },
+    { "tipo": "box", "w": 0.072, "h": 0.18, "d": 0.095, "x": 0.0, "y": -0.92, "z": 0.0, "cor": "#1c4b54" },
+    { "tipo": "box", "w": 0.034, "h": 0.29, "d": 0.145, "x": 0.0, "y": -0.94, "z": -0.105, "cor": "#1c4b54" },
+    { "tipo": "box", "w": 0.024, "h": 0.34, "d": 0.058, "x": 0.0, "y": -0.94, "z": -0.198, "cor": "#68ffff", "brilho": true },
+    { "tipo": "box", "w": 0.032, "h": 0.085, "d": 0.105, "x": 0.0, "y": -0.92, "z": 0.085, "cor": "#1c4b54" },
+    { "tipo": "box", "w": 0.024, "h": 0.14, "d": 0.048, "x": 0.0, "y": -1.07, "z": 0.0, "cor": "#68ffff", "brilho": true }
+  ]
+}

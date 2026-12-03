@@ -1,0 +1,28 @@
+{
+  "id": "Orbe Cerberus",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "orbe_solar", "eixo": "Y", "amplitude": 0.04, "velocidade": 1.1 },
+    { "tipo": "GIRAR", "alvo": "orbe_solar", "eixo": "Y", "velocidade": 1.6 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.8, "velocidade": 1.3 }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.14, "h": 0.05, "div": 12, "x": 0.0, "y": -0.025, "z": 0.0, "cor": "#9c8560" },
+    { "tipo": "box", "w": 0.04, "h": 0.12, "d": 0.04, "x": -0.10, "y": -0.09, "z": 0.0, "rz": -20.0, "cor": "#bda072" },
+    { "tipo": "box", "w": 0.04, "h": 0.12, "d": 0.04, "x": 0.10, "y": -0.09, "z": 0.0, "rz": 20.0, "cor": "#bda072" },
+    {
+      "tipo": "grupo",
+      "tag": "orbe_solar",
+      "x": 0.0,
+      "y": -0.32,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "sphere", "r": 0.14, "div": 14, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#ff7700", "brilho": true },
+        { "tipo": "sphere", "r": 0.105, "div": 12, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#ffbe33", "brilho": true },
+        { "tipo": "sphere", "r": 0.068, "div": 10, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#fff4b8", "brilho": true },
+        { "tipo": "box", "w": 0.26, "h": 0.26, "d": 0.03, "x": 0.0, "y": 0.0, "z": 0.0, "rx": 35.0, "ry": 45.0, "cor": "#ffbe33", "brilho": true },
+        { "tipo": "box", "w": 0.26, "h": 0.26, "d": 0.03, "x": 0.0, "y": 0.0, "z": 0.0, "rx": -35.0, "rz": 45.0, "cor": "#ff7700", "brilho": true }
+      ]
+    }
+  ]
+}

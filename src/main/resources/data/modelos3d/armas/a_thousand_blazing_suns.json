@@ -1,0 +1,280 @@
+{
+  "id": "A Thousand Blazing Suns",
+  "escala": 1.05,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "raiz",
+      "amplitude": 0.85,
+      "velocidade": 1.2
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.024,
+      "h": 0.045,
+      "div": 8,
+      "x": 0,
+      "y": -0.03,
+      "z": 0,
+      "cor": "#f5c85c"
+    },
+    {
+      "tipo": "box",
+      "w": 0.032,
+      "h": 0.19,
+      "d": 0.032,
+      "x": 0,
+      "y": -0.135,
+      "z": 0,
+      "cor": "#241e1c"
+    },
+    {
+      "tipo": "box",
+      "w": 0.23,
+      "h": 0.036,
+      "d": 0.048,
+      "x": 0,
+      "y": -0.24,
+      "z": 0,
+      "cor": "#d9a13b"
+    },
+    {
+      "tipo": "box",
+      "w": 0.056,
+      "h": 0.056,
+      "d": 0.054,
+      "x": 0,
+      "y": -0.24,
+      "z": 0,
+      "cor": "#f5c85c",
+      "rz": 45
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.026,
+      "div": 10,
+      "x": 0,
+      "y": -0.24,
+      "z": -0.018,
+      "cor": "#ff7a1a",
+      "brilho": true,
+      "tag": "sol_brilho"
+    },
+    {
+      "tipo": "box",
+      "w": 0.076,
+      "h": 0.88,
+      "d": 0.018,
+      "x": 0,
+      "y": -0.7,
+      "z": 0,
+      "cor": "#ff5500",
+      "brilho": true,
+      "tag": "lamina_fogo",
+      "animacoes": [
+        {
+          "tipo": "PULSAR",
+          "eixo": "XZ",
+          "amplitude": 0.09,
+          "velocidade": 2.0
+        },
+        {
+          "tipo": "VIBRAR",
+          "eixo": "XZ",
+          "amplitude": 0.003,
+          "velocidade": 11.0
+        }
+      ]
+    },
+    {
+      "tipo": "box",
+      "w": 0.046,
+      "h": 0.84,
+      "d": 0.024,
+      "x": 0,
+      "y": -0.7,
+      "z": 0,
+      "cor": "#ffb833",
+      "brilho": true,
+      "tag": "lamina_fogo",
+      "animacoes": [
+        {
+          "tipo": "PULSAR",
+          "eixo": "XZ",
+          "amplitude": 0.09,
+          "velocidade": 2.0,
+          "fase": 120.0
+        }
+      ]
+    },
+    {
+      "tipo": "box",
+      "w": 0.02,
+      "h": 0.74,
+      "d": 0.028,
+      "x": 0,
+      "y": -0.68,
+      "z": 0,
+      "cor": "#fff2a8",
+      "brilho": true,
+      "tag": "sol_brilho"
+    },
+    {
+      "tipo": "box",
+      "w": 0.1,
+      "h": 0.028,
+      "d": 0.022,
+      "x": 0,
+      "y": -0.49,
+      "z": 0,
+      "cor": "#f5c85c",
+      "rz": 45
+    },
+    {
+      "tipo": "box",
+      "w": 0.1,
+      "h": 0.028,
+      "d": 0.022,
+      "x": 0,
+      "y": -0.74,
+      "z": 0,
+      "cor": "#f5c85c",
+      "rz": 45
+    },
+    {
+      "tipo": "box",
+      "w": 0.045,
+      "h": 0.12,
+      "d": 0.016,
+      "x": 0,
+      "y": -1.19,
+      "z": 0,
+      "cor": "#ffaa22",
+      "brilho": true,
+      "tag": "sol_brilho"
+    },
+    {
+      "tipo": "box",
+      "w": 0.022,
+      "h": 0.09,
+      "d": 0.014,
+      "x": 0,
+      "y": -1.26,
+      "z": 0,
+      "cor": "#fff5b8",
+      "brilho": true
+    },
+    {
+      "tipo": "grupo",
+      "x": 0.0,
+      "y": -0.24,
+      "z": 0.03,
+      "filhos": [
+        {
+          "tipo": "box",
+          "w": 0.016,
+          "h": 0.06,
+          "d": 0.012,
+          "x": 0.14,
+          "y": 0.0,
+          "z": 0,
+          "cor": "#ffd24a",
+          "rz": -90,
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.016,
+          "h": 0.06,
+          "d": 0.012,
+          "x": 0.099,
+          "y": 0.099,
+          "z": 0,
+          "cor": "#ffd24a",
+          "rz": -45,
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.016,
+          "h": 0.06,
+          "d": 0.012,
+          "x": 0.0,
+          "y": 0.14,
+          "z": 0,
+          "cor": "#ffd24a",
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.016,
+          "h": 0.06,
+          "d": 0.012,
+          "x": -0.099,
+          "y": 0.099,
+          "z": 0,
+          "cor": "#ffd24a",
+          "rz": 45,
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.016,
+          "h": 0.06,
+          "d": 0.012,
+          "x": -0.14,
+          "y": 0.0,
+          "z": 0,
+          "cor": "#ffd24a",
+          "rz": 90,
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.016,
+          "h": 0.06,
+          "d": 0.012,
+          "x": -0.099,
+          "y": -0.099,
+          "z": 0,
+          "cor": "#ffd24a",
+          "rz": 135,
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.016,
+          "h": 0.06,
+          "d": 0.012,
+          "x": -0.0,
+          "y": -0.14,
+          "z": 0,
+          "cor": "#ffd24a",
+          "rz": 180,
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.016,
+          "h": 0.06,
+          "d": 0.012,
+          "x": 0.099,
+          "y": -0.099,
+          "z": 0,
+          "cor": "#ffd24a",
+          "rz": 225,
+          "brilho": true
+        }
+      ],
+      "animacoes": [
+        {
+          "tipo": "GIRAR",
+          "eixo": "Z",
+          "velocidade": 48.0
+        }
+      ]
+    }
+  ]
+}

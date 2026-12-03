@@ -1,0 +1,53 @@
+{
+  "id": "Coração de Coral Vivo",
+  "aliases": [
+    "Coracao de Coral Vivo"
+  ],
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "coral",
+      "amplitude": 0.85,
+      "velocidade": 1.35
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "x": 0.0,
+      "y": -0.38,
+      "z": 0.0,
+      "tag": "coracao_coral",
+      "animacoes": [
+        {
+          "tipo": "PULSAR",
+          "eixo": "XYZ",
+          "amplitude": 0.085,
+          "velocidade": 1.35
+        }
+      ],
+      "filhos": [
+        { "tipo": "sphere", "r": 0.14, "div": 12, "x": -0.055, "y": -0.04, "z": 0.0, "cor": "#d9385a" },
+        { "tipo": "sphere", "r": 0.135, "div": 12, "x": 0.06, "y": -0.03, "z": 0.0, "cor": "#c4294a" },
+        { "tipo": "sphere", "r": 0.13, "div": 12, "x": 0.0, "y": 0.08, "z": 0.0, "cor": "#b82342" },
+        { "tipo": "box", "w": 0.12, "h": 0.14, "d": 0.12, "x": 0.0, "y": 0.16, "z": 0.0, "cor": "#9e1c38", "rz": 45.0 },
+
+        { "tipo": "cylinder", "r": 0.042, "h": 0.22, "div": 10, "x": -0.04, "y": -0.22, "z": 0.0, "cor": "#e6506e", "rz": -14.0 },
+        { "tipo": "cylinder", "r": 0.035, "h": 0.18, "div": 10, "x": 0.06, "y": -0.20, "z": -0.02, "cor": "#ff6b86", "rz": 22.0 },
+        { "tipo": "cylinder", "r": 0.028, "h": 0.15, "div": 8, "x": -0.14, "y": -0.16, "z": 0.02, "cor": "#d9385a", "rz": -38.0 },
+        { "tipo": "cylinder", "r": 0.028, "h": 0.16, "div": 8, "x": 0.15, "y": -0.12, "z": 0.02, "cor": "#ff6b86", "rz": 42.0 },
+
+        { "tipo": "box", "w": 0.18, "h": 0.08, "d": 0.16, "x": 0.0, "y": 0.23, "z": 0.01, "cor": "#cfc4b4" },
+        { "tipo": "sphere", "r": 0.065, "div": 8, "x": -0.11, "y": 0.13, "z": 0.04, "cor": "#bfb3a3" },
+        { "tipo": "sphere", "r": 0.06, "div": 8, "x": 0.11, "y": 0.12, "z": -0.03, "cor": "#d9cfc1" },
+
+        { "tipo": "sphere", "r": 0.055, "div": 10, "x": 0.0, "y": 0.01, "z": -0.105, "cor": "#2ce6c5", "brilho": true, "tag": "coral" },
+        { "tipo": "sphere", "r": 0.032, "div": 8, "x": -0.075, "y": -0.08, "z": -0.095, "cor": "#78ffea", "brilho": true, "tag": "coral" },
+        { "tipo": "sphere", "r": 0.028, "div": 8, "x": 0.08, "y": -0.06, "z": -0.09, "cor": "#2ce6c5", "brilho": true, "tag": "coral" },
+        { "tipo": "sphere", "r": 0.026, "div": 8, "x": -0.05, "y": -0.32, "z": 0.0, "cor": "#78ffea", "brilho": true, "tag": "coral" },
+        { "tipo": "sphere", "r": 0.024, "div": 8, "x": 0.095, "y": -0.28, "z": -0.02, "cor": "#78ffea", "brilho": true, "tag": "coral" }
+      ]
+    }
+  ]
+}

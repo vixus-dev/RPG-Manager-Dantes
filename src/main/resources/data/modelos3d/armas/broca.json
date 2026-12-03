@@ -1,0 +1,42 @@
+{
+  "id": "Broca",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "GIRAR", "alvo": "broca_ponta", "eixo": "Y", "velocidade": 4.2 },
+    { "tipo": "VIBRAR", "alvo": "raiz", "eixo": "XZ", "amplitude": 0.004, "velocidade": 15.0 }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "corpo_broca",
+      "x": 0.0,
+      "y": -0.25,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.18, "h": 0.24, "d": 0.20, "x": 0.0, "y": 0.08, "z": 0.02, "cor": "#4d525b" },
+        { "tipo": "box", "w": 0.19, "h": 0.12, "d": 0.16, "x": 0.0, "y": 0.02, "z": 0.04, "cor": "#7a553c" },
+        { "tipo": "box", "w": 0.14, "h": 0.05, "d": 0.16, "x": 0.0, "y": 0.22, "z": 0.02, "cor": "#2a2d33" },
+        { "tipo": "box", "w": 0.024, "h": 0.10, "d": 0.08, "x": -0.095, "y": 0.05, "z": 0.0, "cor": "#ff5a17", "brilho": true },
+        { "tipo": "box", "w": 0.024, "h": 0.10, "d": 0.08, "x": 0.095, "y": 0.05, "z": 0.0, "cor": "#ff5a17", "brilho": true },
+        { "tipo": "cylinder", "r": 0.11, "h": 0.08, "div": 12, "x": 0.0, "y": -0.06, "z": 0.0, "cor": "#5e646e" }
+      ]
+    },
+    {
+      "tipo": "grupo",
+      "tag": "broca_ponta",
+      "x": 0.0,
+      "y": -0.35,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "cylinder", "r": 0.105, "h": 0.10, "div": 12, "x": 0.0, "y": -0.05, "z": 0.0, "cor": "#868d99" },
+        { "tipo": "cylinder", "r": 0.09, "h": 0.12, "div": 12, "x": 0.0, "y": -0.15, "z": 0.0, "cor": "#4c515a" },
+        { "tipo": "cylinder", "r": 0.075, "h": 0.12, "div": 12, "x": 0.0, "y": -0.26, "z": 0.0, "cor": "#7a4930" },
+        { "tipo": "cylinder", "r": 0.058, "h": 0.12, "div": 10, "x": 0.0, "y": -0.37, "z": 0.0, "cor": "#c94814" },
+        { "tipo": "cylinder", "r": 0.04, "h": 0.11, "div": 10, "x": 0.0, "y": -0.47, "z": 0.0, "cor": "#f56c18", "brilho": true },
+        { "tipo": "cylinder", "r": 0.022, "h": 0.09, "div": 8, "x": 0.0, "y": -0.56, "z": 0.0, "cor": "#ffd966", "brilho": true },
+        { "tipo": "box", "w": 0.22, "h": 0.04, "d": 0.03, "x": 0.0, "y": -0.15, "z": 0.0, "rz": 25.0, "cor": "#aeb6c2" },
+        { "tipo": "box", "w": 0.17, "h": 0.04, "d": 0.03, "x": 0.0, "y": -0.30, "z": 0.0, "ry": 90.0, "rz": 25.0, "cor": "#ffa333", "brilho": true }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,128 @@
+{
+  "id": "Bastão Primordial Behemoth",
+  "aliases": [
+    "Bastao Primordial Behemoth",
+    "BastaoPrimordialBehemoth"
+  ],
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "FLUTUAR",
+      "eixo": "Y",
+      "amplitude": 0.018,
+      "velocidade": 0.55
+    },
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "raiz",
+      "amplitude": 0.72,
+      "velocidade": 0.95
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.044,
+      "h": 0.14,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.08,
+      "z": 0.0,
+      "cor": "#f5d469",
+      "brilho": true
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.036,
+      "h": 0.04,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.16,
+      "z": 0.0,
+      "cor": "#1f7a6e"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.03,
+      "h": 1.12,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.72,
+      "z": 0.0,
+      "cor": "#a82026"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.038,
+      "h": 0.045,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.48,
+      "z": 0.0,
+      "cor": "#e6b83e"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.042,
+      "h": 0.065,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.72,
+      "z": 0.0,
+      "cor": "#1f7a6e"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.038,
+      "h": 0.045,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.96,
+      "z": 0.0,
+      "cor": "#e6b83e"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.036,
+      "h": 0.04,
+      "div": 12,
+      "x": 0.0,
+      "y": -1.28,
+      "z": 0.0,
+      "cor": "#1f7a6e"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.044,
+      "h": 0.14,
+      "div": 12,
+      "x": 0.0,
+      "y": -1.36,
+      "z": 0.0,
+      "cor": "#f5d469",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.11,
+      "h": 0.04,
+      "d": 0.11,
+      "x": 0.0,
+      "y": -1.3,
+      "z": 0.0,
+      "cor": "#e6b83e",
+      "ry": 45.0
+    },
+    {
+      "tipo": "box",
+      "w": 0.11,
+      "h": 0.04,
+      "d": 0.11,
+      "x": 0.0,
+      "y": -0.14,
+      "z": 0.0,
+      "cor": "#e6b83e",
+      "ry": 45.0
+    }
+  ]
+}

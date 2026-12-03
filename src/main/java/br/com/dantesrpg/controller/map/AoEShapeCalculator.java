@@ -92,6 +92,21 @@ public class AoEShapeCalculator {
 	 * Não aplica CSS — o chamador é responsável por estilizar as células retornadas.
 	 */
 	public Set<CoordenadaMapa> calcularCelulasAtaque(int startX, int startY, int maxDist) {
+		return calcularCelulasAtaque(startX, startY, maxDist, Map.of());
+	}
+
+	public Set<CoordenadaMapa> calcularCelulasAtaque(int startX, int startY, int maxDist,
+			Map<String, Dominio> dominiosAtivos) {
+		return calcularCelulasAtaque(startX, startY, maxDist, dominiosAtivos, false);
+	}
+
+	public Set<CoordenadaMapa> calcularCelulasAtaqueIgnorandoParedes(int startX, int startY, int maxDist,
+			Map<String, Dominio> dominiosAtivos) {
+		return calcularCelulasAtaque(startX, startY, maxDist, dominiosAtivos, true);
+	}
+
+	private Set<CoordenadaMapa> calcularCelulasAtaque(int startX, int startY, int maxDist,
+			Map<String, Dominio> dominiosAtivos, boolean ignorarParedes) {
 		Set<CoordenadaMapa> resultado = new HashSet<>();
 		if (maxDist <= 0 || !dentroDoGrid(startX, startY)) return resultado;
 
@@ -113,7 +128,12 @@ public class AoEShapeCalculator {
 				int dist = Math.max(Math.abs(x - startX), Math.abs(y - startY));
 				if (dist > maxDist) continue;
 
-				if (temLinhaDeVisao(startX, startY, x, y)) {
+				if (br.com.dantesrpg.model.combat.DomainManager.bloqueiaInteracaoEntreCoordenadas(
+						startX, startY, x, y, dominiosAtivos != null ? dominiosAtivos.values() : List.of())) {
+					continue;
+				}
+
+				if (ignorarParedes || temLinhaDeVisao(startX, startY, x, y)) {
 					resultado.add(new CoordenadaMapa(x, y));
 				}
 			}
@@ -124,8 +144,14 @@ public class AoEShapeCalculator {
 	// ========== AoE: ENCONTRAR ALVOS NA FORMA ==========
 
 	public List<Personagem> encontrarAlvosNaForma(int centroX, int centroY, Habilidade habilidade, Personagem ator) {
+		return encontrarAlvosNaForma(centroX, centroY, habilidade, ator, Map.of());
+	}
+
+	public List<Personagem> encontrarAlvosNaForma(int centroX, int centroY, Habilidade habilidade, Personagem ator,
+			Map<String, Dominio> dominiosAtivos) {
 		List<Personagem> alvosEncontrados = new ArrayList<>();
-		Set<CoordenadaMapa> celulasDaForma = calcularForma(centroX, centroY, habilidade, ator);
+		Set<CoordenadaMapa> celulasDaForma = calcularForma(centroX, centroY, habilidade, ator, dominiosAtivos);
+		Collection<Dominio> listaDominios = (dominiosAtivos != null) ? dominiosAtivos.values() : List.of();
 
 		for (Personagem p : combatentesSupplier.get()) {
 			if (p == null) continue;
@@ -134,6 +160,7 @@ public class AoEShapeCalculator {
 				alvoValido = ((br.com.dantesrpg.model.elementos.ObjetoDestrutivel) p).isIntacto();
 			}
 			if (!alvoValido) continue;
+			if (!br.com.dantesrpg.model.combat.DomainManager.podemInteragir(ator, p, listaDominios)) continue;
 
 			if (personagemIntersecaForma(p, celulasDaForma)) {
 				boolean isAliado = p.getFaccao().equals(ator.getFaccao());
@@ -150,6 +177,11 @@ public class AoEShapeCalculator {
 	}
 
 	public Set<CoordenadaMapa> calcularForma(int centroX, int centroY, Habilidade habilidade, Personagem ator) {
+		return calcularForma(centroX, centroY, habilidade, ator, Map.of());
+	}
+
+	public Set<CoordenadaMapa> calcularForma(int centroX, int centroY, Habilidade habilidade, Personagem ator,
+			Map<String, Dominio> dominiosAtivos) {
 		if (habilidade == null || ator == null) return Set.of();
 		boolean atravessaParedes = habilidade.ignoraParedes();
 		TipoAlvo tipo = habilidade.getTipoAlvoEfetivo();
@@ -166,7 +198,7 @@ public class AoEShapeCalculator {
 			for (int y = pyInt - raio; y <= pyInt + raio; y++) {
 				for (int x = pxInt - raio; x <= pxInt + raio; x++) {
 					if (Math.abs(x - pxInt) + Math.abs(y - pyInt) <= raio) {
-						coletarCelula(x, y, atravessaParedes, celulasDaForma);
+						coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos);
 					}
 				}
 			}
@@ -175,7 +207,7 @@ public class AoEShapeCalculator {
 			for (int y = centroY - raio; y <= centroY + raio; y++) {
 				for (int x = centroX - raio; x <= centroX + raio; x++) {
 					if (Math.abs(x - centroX) + Math.abs(y - centroY) <= raio) {
-						coletarCelula(x, y, atravessaParedes, celulasDaForma);
+						coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos);
 					}
 				}
 			}
@@ -184,11 +216,11 @@ public class AoEShapeCalculator {
 			int raio = (tamanho - 1) / 2;
 			for (int y = centroY - raio; y <= centroY + raio; y++) {
 				for (int x = centroX - raio; x <= centroX + raio; x++) {
-					coletarCelula(x, y, atravessaParedes, celulasDaForma);
+					coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos);
 				}
 			}
 		} else if (tipo == TipoAlvo.LINHA) {
-			int comprimento = habilidade.getAlcanceMaximo();
+			int comprimento = habilidade.getAlcanceEfetivo(ator);
 			int larguraLinha = Math.max(1, habilidade.getTamanhoArea());
 			int inicioLargura = -(larguraLinha / 2);
 			int fimLargura = inicioLargura + larguraLinha - 1;
@@ -226,7 +258,13 @@ public class AoEShapeCalculator {
 						currentX = baseX + j;
 						currentY = baseY;
 					}
-					if (!coletarCelula(currentX, currentY, atravessaParedes, celulasDaForma) && !atravessaParedes) {
+					boolean bloqueadoPorDominio = (ator != null
+							&& br.com.dantesrpg.model.combat.DomainManager.bloqueiaInteracaoEntreAtorECoordenada(
+									ator, currentX, currentY,
+									dominiosAtivos != null ? dominiosAtivos.values() : List.of()));
+					if (bloqueadoPorDominio
+							|| (!coletarCelula(currentX, currentY, atravessaParedes, celulasDaForma, ator, dominiosAtivos)
+									&& !atravessaParedes)) {
 						bloqueado = true;
 						break;
 					}
@@ -234,7 +272,7 @@ public class AoEShapeCalculator {
 				if (bloqueado) break;
 			}
 		} else if (tipo == TipoAlvo.CONE) {
-			int alcance = habilidade.getAlcanceMaximo();
+			int alcance = habilidade.getAlcanceEfetivo(ator);
 			double anguloHabilidadeMetade = Math.toRadians(habilidade.getAnguloCone() / 2.0);
 			double pxCenter = ator.getPosX() + (ator.getTamanhoX() - 1) / 2.0;
 			double pyCenter = ator.getPosY() + (ator.getTamanhoY() - 1) / 2.0;
@@ -270,7 +308,7 @@ public class AoEShapeCalculator {
 					}
 					if (acertou) {
 						if (atravessaParedes || temLinhaDeVisao(pxInt, pyInt, x, y)) {
-							coletarCelula(x, y, atravessaParedes, celulasDaForma);
+							coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos);
 						}
 					}
 				}
@@ -352,8 +390,13 @@ public class AoEShapeCalculator {
 
 	// ========== PRIVADOS ==========
 
-	private boolean coletarCelula(int x, int y, boolean atravessaParedes, Set<CoordenadaMapa> celulasColetadas) {
+	private boolean coletarCelula(int x, int y, boolean atravessaParedes, Set<CoordenadaMapa> celulasColetadas,
+			Personagem ator, Map<String, Dominio> dominiosAtivos) {
 		if (x >= 0 && x < largura && y >= 0 && y < altura) {
+			if (ator != null && br.com.dantesrpg.model.combat.DomainManager.bloqueiaInteracaoEntreAtorECoordenada(
+					ator, x, y, dominiosAtivos != null ? dominiosAtivos.values() : List.of())) {
+				return false;
+			}
 			CoordenadaMapa cell = new CoordenadaMapa(x, y);
 			if (cell != null) {
 				if (paredesGrid[x][y] && !atravessaParedes) {

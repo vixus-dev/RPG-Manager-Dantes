@@ -1,0 +1,48 @@
+{
+  "id": "Mandibula4",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "BALANCAR", "alvo": "mandibula_inferior", "eixo": "X", "amplitude": 12.0, "velocidade": 1.5 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.7, "velocidade": 1.2 },
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.028, "velocidade": 1.0 }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "mandibula_superior",
+      "x": 0.0,
+      "y": -0.42,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.44, "h": 0.09, "d": 0.36, "x": 0.0, "y": -0.17, "z": 0.02, "cor": "#4a1732" },
+        { "tipo": "box", "w": 0.46, "h": 0.035, "d": 0.16, "x": 0.0, "y": -0.20, "z": -0.02, "cor": "#d4a64a" },
+        { "tipo": "box", "w": 0.38, "h": 0.045, "d": 0.28, "x": 0.0, "y": -0.115, "z": 0.0, "cor": "#c93268", "brilho": true },
+        { "tipo": "sphere", "r": 0.08, "div": 12, "x": 0.0, "y": -0.06, "z": 0.04, "cor": "#ff66b2", "brilho": true },
+        { "tipo": "box", "w": 0.036, "h": 0.13, "d": 0.036, "x": -0.155, "y": -0.025, "z": -0.135, "cor": "#f5e8d0" },
+        { "tipo": "box", "w": 0.036, "h": 0.13, "d": 0.036, "x": 0.155, "y": -0.025, "z": -0.135, "cor": "#f5e8d0" },
+        { "tipo": "box", "w": 0.028, "h": 0.085, "d": 0.028, "x": -0.085, "y": -0.05, "z": -0.15, "cor": "#ffd1e8", "brilho": true },
+        { "tipo": "box", "w": 0.028, "h": 0.085, "d": 0.028, "x": 0.0, "y": -0.05, "z": -0.155, "cor": "#ffd1e8", "brilho": true },
+        { "tipo": "box", "w": 0.028, "h": 0.085, "d": 0.028, "x": 0.085, "y": -0.05, "z": -0.15, "cor": "#ffd1e8", "brilho": true },
+        { "tipo": "box", "w": 0.038, "h": 0.038, "d": 0.038, "x": 0.0, "y": -0.22, "z": -0.09, "rz": 45.0, "cor": "#ff4da6", "brilho": true }
+      ]
+    },
+    {
+      "tipo": "grupo",
+      "tag": "mandibula_inferior",
+      "x": 0.0,
+      "y": -0.19,
+      "z": 0.03,
+      "rx": 14.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.42, "h": 0.085, "d": 0.34, "x": 0.0, "y": 0.10, "z": 0.0, "cor": "#381025" },
+        { "tipo": "box", "w": 0.44, "h": 0.03, "d": 0.12, "x": 0.0, "y": 0.125, "z": -0.07, "cor": "#d4a64a" },
+        { "tipo": "box", "w": 0.34, "h": 0.04, "d": 0.25, "x": 0.0, "y": 0.045, "z": -0.01, "cor": "#c93268", "brilho": true },
+        { "tipo": "box", "w": 0.034, "h": 0.11, "d": 0.034, "x": -0.145, "y": -0.02, "z": -0.135, "cor": "#f5e8d0" },
+        { "tipo": "box", "w": 0.034, "h": 0.11, "d": 0.034, "x": 0.145, "y": -0.02, "z": -0.135, "cor": "#f5e8d0" },
+        { "tipo": "box", "w": 0.026, "h": 0.075, "d": 0.026, "x": -0.055, "y": -0.01, "z": -0.15, "cor": "#ffd1e8", "brilho": true },
+        { "tipo": "box", "w": 0.026, "h": 0.075, "d": 0.026, "x": 0.0, "y": -0.01, "z": -0.155, "cor": "#ffd1e8", "brilho": true },
+        { "tipo": "box", "w": 0.026, "h": 0.075, "d": 0.026, "x": 0.055, "y": -0.01, "z": -0.15, "cor": "#ffd1e8", "brilho": true }
+      ]
+    }
+  ]
+}

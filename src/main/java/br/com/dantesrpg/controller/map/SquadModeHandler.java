@@ -80,9 +80,15 @@ public class SquadModeHandler {
 				if (mapController.getPersonagemNaCelula(x, y) == null) {
 					int dist = aoeCalc.calcularDistancia(atorAtual.getPosX(), atorAtual.getPosY(), x, y);
 					if (dist != -1 && dist <= atorAtual.getMovimentoRestanteTurno()) {
+						int oldX = atorAtual.getPosX();
+						int oldY = atorAtual.getPosY();
+						if (mapController.tentarCruzarBordaDominio(atorAtual, oldX, oldY, x, y)) {
+							return;
+						}
 						atorAtual.setPosX(x);
 						atorAtual.setPosY(y);
 						atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - dist);
+						mapController.notificarMovimentoConcluidoNoMapa(atorAtual, oldX, oldY, x, y);
 						mapController.desenharPeoes(mapController.getCombatentes());
 						mapController.calcularEExibirMovimento(atorAtual);
 						return;
@@ -97,6 +103,11 @@ public class SquadModeHandler {
 				if (alvo != null && (!alvo.equals(atorAtual) || (mapController.getHabilidadeAtual() != null && mapController.getHabilidadeAtual().afetaSiMesmo()))) {
 					if (alvo.isClone() && alvo.getCriador() == atorAtual.getCriador()) {
 						System.out.println("SQUAD: Fogo amigo bloqueado.");
+						return;
+					}
+					if (!br.com.dantesrpg.model.combat.DomainManager.podemInteragir(
+							atorAtual, alvo, mapController.getDominiosAtivos().values())) {
+						System.out.println("SQUAD: Alvo isolado por Dominio/Hougou.");
 						return;
 					}
 					ataquesDeclaradosSquad.put(atorAtual, alvo);

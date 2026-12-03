@@ -1,0 +1,37 @@
+{
+  "id": "Lança-Chamas",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "PULSAR", "alvo": "chama_piloto", "eixo": "XYZ", "amplitude": 0.14, "velocidade": 3.0 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.75, "velocidade": 1.6 }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "lanca_chamas",
+      "x": 0.0,
+      "y": -0.24,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.048, "h": 0.15, "d": 0.055, "x": 0.0, "y": 0.14, "z": 0.14, "rx": 14.0, "cor": "#262321" },
+        { "tipo": "box", "w": 0.09, "h": 0.12, "d": 0.44, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#4a4744" },
+        { "tipo": "cylinder", "r": 0.056, "h": 0.28, "div": 12, "x": 0.0, "y": 0.09, "z": -0.02, "rx": 90.0, "cor": "#b8251e" },
+        { "tipo": "cylinder", "r": 0.038, "h": 0.24, "div": 10, "x": 0.0, "y": -0.02, "z": -0.32, "rx": 90.0, "cor": "#a3633e" },
+        { "tipo": "cylinder", "r": 0.048, "h": 0.07, "div": 10, "x": 0.0, "y": -0.02, "z": -0.45, "rx": 90.0, "cor": "#1b1918" },
+        { "tipo": "box", "w": 0.024, "h": 0.05, "d": 0.16, "x": -0.048, "y": 0.0, "z": -0.10, "cor": "#1b1918" },
+        { "tipo": "box", "w": 0.024, "h": 0.05, "d": 0.16, "x": 0.048, "y": 0.0, "z": -0.10, "cor": "#1b1918" },
+        {
+          "tipo": "grupo",
+          "tag": "chama_piloto",
+          "x": 0.0,
+          "y": -0.02,
+          "z": -0.51,
+          "filhos": [
+            { "tipo": "sphere", "r": 0.036, "div": 10, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#ff5e14", "brilho": true },
+            { "tipo": "sphere", "r": 0.022, "div": 8, "x": 0.0, "y": -0.01, "z": -0.035, "cor": "#ffbb33", "brilho": true }
+          ]
+        }
+      ]
+    }
+  ]
+}

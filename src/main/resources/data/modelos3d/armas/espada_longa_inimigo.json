@@ -1,0 +1,15 @@
+{
+  "id": "Espada Longa[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.02, "velocidade": 0.75 }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.026, "h": 0.04, "div": 10, "x": 0.0, "y": -0.02, "z": 0.0, "cor": "#c4984d" },
+    { "tipo": "cylinder", "r": 0.018, "h": 0.18, "div": 10, "x": 0.0, "y": -0.13, "z": 0.0, "cor": "#5e4128" },
+    { "tipo": "box", "w": 0.22, "h": 0.036, "d": 0.055, "x": 0.0, "y": -0.235, "z": 0.0, "cor": "#c4984d" },
+    { "tipo": "box", "w": 0.076, "h": 0.72, "d": 0.022, "x": 0.0, "y": -0.61, "z": 0.0, "cor": "#cfd6de" },
+    { "tipo": "box", "w": 0.028, "h": 0.64, "d": 0.028, "x": 0.0, "y": -0.59, "z": 0.0, "cor": "#9aa3ad" },
+    { "tipo": "box", "w": 0.048, "h": 0.12, "d": 0.018, "x": 0.0, "y": -1.02, "z": 0.0, "cor": "#e6ecf2" }
+  ]
+}

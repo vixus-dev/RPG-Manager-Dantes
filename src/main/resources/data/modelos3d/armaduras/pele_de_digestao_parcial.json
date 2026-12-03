@@ -1,0 +1,255 @@
+{
+  "id": "Pele de Digestão Parcial",
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "RESPIRAR",
+      "alvo": "membrana_externa",
+      "amplitude": 0.04,
+      "velocidade": 1.5
+    },
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "vesicula_acida",
+      "amplitude": 0.8,
+      "velocidade": 1.8
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "box",
+      "w": 0.36,
+      "h": 0.56,
+      "d": 0.18,
+      "x": 0.0,
+      "y": -0.68,
+      "z": 0.0,
+      "cor": "#543c32"
+    },
+    {
+      "tipo": "box",
+      "w": 0.32,
+      "h": 0.24,
+      "d": 0.2,
+      "x": -0.02,
+      "y": -0.8,
+      "z": -0.01,
+      "cor": "#6e5042"
+    },
+    {
+      "tipo": "box",
+      "w": 0.28,
+      "h": 0.22,
+      "d": 0.19,
+      "x": 0.02,
+      "y": -0.48,
+      "z": 0.01,
+      "cor": "#473128"
+    },
+    {
+      "tipo": "grupo",
+      "x": 0.0,
+      "y": -0.66,
+      "z": 0.0,
+      "tag": "membrana_externa",
+      "filhos": [
+        {
+          "tipo": "box",
+          "w": 0.44,
+          "h": 0.58,
+          "d": 0.24,
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "cor": "#88b04b99",
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.47,
+          "h": 0.28,
+          "d": 0.26,
+          "x": 0.0,
+          "y": -0.14,
+          "z": 0.0,
+          "cor": "#a2c95b88",
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.18,
+          "h": 0.16,
+          "d": 0.23,
+          "x": -0.25,
+          "y": -0.26,
+          "z": 0.0,
+          "rz": 18.0,
+          "cor": "#88b04b99",
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.16,
+          "h": 0.14,
+          "d": 0.22,
+          "x": 0.25,
+          "y": -0.25,
+          "z": 0.01,
+          "rz": -15.0,
+          "cor": "#a2c95b88",
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.13,
+          "h": 0.24,
+          "d": 0.05,
+          "x": -0.15,
+          "y": 0.34,
+          "z": -0.11,
+          "rz": 6.0,
+          "cor": "#88b04b99",
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.11,
+          "h": 0.2,
+          "d": 0.05,
+          "x": 0.02,
+          "y": 0.32,
+          "z": -0.12,
+          "rz": -8.0,
+          "cor": "#a2c95b88",
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.13,
+          "h": 0.26,
+          "d": 0.05,
+          "x": 0.15,
+          "y": 0.35,
+          "z": -0.11,
+          "rz": -5.0,
+          "cor": "#88b04b99",
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.36,
+          "h": 0.22,
+          "d": 0.05,
+          "x": 0.0,
+          "y": 0.34,
+          "z": 0.11,
+          "rx": 6.0,
+          "cor": "#88b04b99",
+          "brilho": true
+        }
+      ]
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.125,
+      "h": 0.09,
+      "div": 12,
+      "x": 0.0,
+      "y": -1.0,
+      "z": 0.0,
+      "cor": "#92ba52aa",
+      "brilho": true
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.045,
+      "div": 10,
+      "x": -0.11,
+      "y": -0.83,
+      "z": -0.105,
+      "cor": "#c8ff57cc",
+      "brilho": true,
+      "tag": "vesicula_acida"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.036,
+      "div": 10,
+      "x": 0.12,
+      "y": -0.68,
+      "z": -0.105,
+      "cor": "#c8ff57cc",
+      "brilho": true,
+      "tag": "vesicula_acida"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.04,
+      "div": 10,
+      "x": -0.04,
+      "y": -0.49,
+      "z": -0.1,
+      "cor": "#c8ff57cc",
+      "brilho": true,
+      "tag": "vesicula_acida"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.042,
+      "div": 10,
+      "x": 0.08,
+      "y": -0.78,
+      "z": 0.105,
+      "cor": "#c8ff57cc",
+      "brilho": true,
+      "tag": "vesicula_acida"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.032,
+      "div": 8,
+      "x": -0.23,
+      "y": -0.92,
+      "z": -0.06,
+      "cor": "#c8ff57cc",
+      "brilho": true,
+      "tag": "vesicula_acida"
+    },
+    {
+      "tipo": "box",
+      "w": 0.03,
+      "h": 0.34,
+      "d": 0.025,
+      "x": -0.08,
+      "y": -0.7,
+      "z": -0.128,
+      "rz": -14.0,
+      "cor": "#b8e858aa",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.025,
+      "h": 0.28,
+      "d": 0.025,
+      "x": 0.1,
+      "y": -0.62,
+      "z": -0.128,
+      "rz": 18.0,
+      "cor": "#b8e858aa",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.03,
+      "h": 0.3,
+      "d": 0.025,
+      "x": 0.02,
+      "y": -0.66,
+      "z": 0.128,
+      "rz": 10.0,
+      "cor": "#b8e858aa",
+      "brilho": true
+    }
+  ]
+}

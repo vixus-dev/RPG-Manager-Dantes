@@ -1,0 +1,27 @@
+{
+  "id": "trabucoMaldito[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.75, "velocidade": 1.3 },
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.02, "velocidade": 0.85 }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "trabuco_maldito",
+      "x": 0.0,
+      "y": -0.18,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.048, "h": 0.088, "d": 0.24, "x": 0.0, "y": 0.05, "z": 0.16, "rx": 16.0, "cor": "#162d33" },
+        { "tipo": "box", "w": 0.052, "h": 0.074, "d": 0.24, "x": 0.0, "y": 0.0, "z": -0.02, "cor": "#162d33" },
+        { "tipo": "box", "w": 0.022, "h": 0.038, "d": 0.055, "x": 0.0, "y": 0.04, "z": 0.0, "cor": "#29b5bf", "brilho": true },
+        { "tipo": "box", "w": 0.018, "h": 0.052, "d": 0.028, "x": -0.026, "y": -0.028, "z": -0.02, "rx": 20.0, "cor": "#29b5bf", "brilho": true },
+        { "tipo": "cylinder", "r": 0.023, "h": 0.28, "div": 10, "x": 0.0, "y": -0.032, "z": -0.16, "rx": 90.0, "cor": "#143038" },
+        { "tipo": "cylinder", "r": 0.039, "h": 0.078, "div": 12, "x": 0.0, "y": -0.032, "z": -0.31, "rx": 90.0, "cor": "#29b5bf", "brilho": true },
+        { "tipo": "cylinder", "r": 0.048, "h": 0.026, "div": 12, "x": 0.0, "y": -0.032, "z": -0.355, "rx": 90.0, "cor": "#29b5bf", "brilho": true },
+        { "tipo": "sphere", "r": 0.034, "div": 10, "x": 0.0, "y": -0.032, "z": -0.375, "cor": "#6effff", "brilho": true }
+      ]
+    }
+  ]
+}

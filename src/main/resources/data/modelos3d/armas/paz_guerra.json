@@ -1,0 +1,184 @@
+{
+  "id": "Paz & Guerra",
+  "aliases": [
+    "Paz e Guerra"
+  ],
+  "escala": 1.05,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "raiz",
+      "amplitude": 0.85,
+      "velocidade": 1.05
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "x": -0.16,
+      "y": 0.0,
+      "z": 0.0,
+      "filhos": [
+        {
+          "tipo": "cylinder",
+          "r": 0.016,
+          "h": 0.17,
+          "div": 8,
+          "x": 0,
+          "y": -0.09,
+          "z": 0,
+          "cor": "#4a391e"
+        },
+        {
+          "tipo": "sphere",
+          "r": 0.026,
+          "div": 8,
+          "x": 0,
+          "y": -0.01,
+          "z": 0,
+          "cor": "#ffcf4d",
+          "brilho": true,
+          "tag": "luz_paz"
+        },
+        {
+          "tipo": "box",
+          "w": 0.16,
+          "h": 0.028,
+          "d": 0.038,
+          "x": 0,
+          "y": -0.18,
+          "z": 0,
+          "cor": "#ffd24a",
+          "brilho": true,
+          "tag": "luz_paz"
+        },
+        {
+          "tipo": "box",
+          "w": 0.062,
+          "h": 0.86,
+          "d": 0.016,
+          "x": 0,
+          "y": -0.62,
+          "z": 0,
+          "cor": "#fff5c4",
+          "brilho": true,
+          "tag": "luz_paz"
+        },
+        {
+          "tipo": "box",
+          "w": 0.022,
+          "h": 0.78,
+          "d": 0.022,
+          "x": 0,
+          "y": -0.6,
+          "z": 0,
+          "cor": "#d9ae40"
+        },
+        {
+          "tipo": "box",
+          "w": 0.036,
+          "h": 0.12,
+          "d": 0.014,
+          "x": 0,
+          "y": -1.1,
+          "z": 0,
+          "cor": "#fff8d6",
+          "brilho": true,
+          "tag": "luz_paz"
+        }
+      ],
+      "rz": -7.0,
+      "animacoes": [
+        {
+          "tipo": "FLUTUAR",
+          "eixo": "Y",
+          "amplitude": 0.03,
+          "velocidade": 0.65
+        }
+      ]
+    },
+    {
+      "tipo": "grupo",
+      "x": 0.16,
+      "y": 0.0,
+      "z": 0.0,
+      "filhos": [
+        {
+          "tipo": "cylinder",
+          "r": 0.016,
+          "h": 0.17,
+          "div": 8,
+          "x": 0,
+          "y": -0.09,
+          "z": 0,
+          "cor": "#242833"
+        },
+        {
+          "tipo": "sphere",
+          "r": 0.026,
+          "div": 8,
+          "x": 0,
+          "y": -0.01,
+          "z": 0,
+          "cor": "#ff9e24",
+          "brilho": true,
+          "tag": "fogo_guerra"
+        },
+        {
+          "tipo": "box",
+          "w": 0.16,
+          "h": 0.028,
+          "d": 0.038,
+          "x": 0,
+          "y": -0.18,
+          "z": 0,
+          "cor": "#d9ae40"
+        },
+        {
+          "tipo": "box",
+          "w": 0.064,
+          "h": 0.86,
+          "d": 0.016,
+          "x": 0,
+          "y": -0.62,
+          "z": 0,
+          "cor": "#ff9e24",
+          "brilho": true,
+          "tag": "fogo_guerra"
+        },
+        {
+          "tipo": "box",
+          "w": 0.024,
+          "h": 0.78,
+          "d": 0.022,
+          "x": 0,
+          "y": -0.6,
+          "z": 0,
+          "cor": "#1d212b"
+        },
+        {
+          "tipo": "box",
+          "w": 0.036,
+          "h": 0.12,
+          "d": 0.014,
+          "x": 0,
+          "y": -1.1,
+          "z": 0,
+          "cor": "#ffbe5c",
+          "brilho": true,
+          "tag": "fogo_guerra"
+        }
+      ],
+      "rz": 7.0,
+      "animacoes": [
+        {
+          "tipo": "FLUTUAR",
+          "eixo": "Y",
+          "amplitude": 0.03,
+          "velocidade": 0.65,
+          "fase": 180.0
+        }
+      ]
+    }
+  ]
+}

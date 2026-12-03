@@ -1,0 +1,181 @@
+{
+  "id": "Espada de cristal corrompido",
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "corrup",
+      "amplitude": 0.85,
+      "velocidade": 1.2
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "sphere",
+      "r": 0.0264,
+      "div": 10,
+      "x": 0,
+      "y": -0.03,
+      "z": 0,
+      "cor": "#331e47"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.0213,
+      "h": 0.025,
+      "div": 10,
+      "x": 0,
+      "y": -0.052,
+      "z": 0,
+      "cor": "#7b2cbf"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.017,
+      "h": 0.18,
+      "div": 10,
+      "x": 0,
+      "y": -0.145,
+      "z": 0,
+      "cor": "#241830"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.019,
+      "h": 0.012,
+      "div": 10,
+      "x": 0,
+      "y": -0.0888,
+      "z": 0,
+      "cor": "#7b2cbf"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.019,
+      "h": 0.012,
+      "div": 10,
+      "x": 0,
+      "y": -0.1263,
+      "z": 0,
+      "cor": "#7b2cbf"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.019,
+      "h": 0.012,
+      "div": 10,
+      "x": 0,
+      "y": -0.1638,
+      "z": 0,
+      "cor": "#7b2cbf"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.019,
+      "h": 0.012,
+      "div": 10,
+      "x": 0,
+      "y": -0.2013,
+      "z": 0,
+      "cor": "#7b2cbf"
+    },
+    {
+      "tipo": "box",
+      "w": 0.22,
+      "h": 0.03,
+      "d": 0.044,
+      "x": 0,
+      "y": -0.23,
+      "z": 0,
+      "cor": "#2d1a40"
+    },
+    {
+      "tipo": "box",
+      "w": 0.075,
+      "h": 0.04,
+      "d": 0.034,
+      "x": -0.1,
+      "y": -0.26,
+      "z": 0,
+      "cor": "#9d4edd",
+      "rz": 28,
+      "brilho": true,
+      "tag": "corrup"
+    },
+    {
+      "tipo": "box",
+      "w": 0.075,
+      "h": 0.04,
+      "d": 0.034,
+      "x": 0.1,
+      "y": -0.26,
+      "z": 0,
+      "cor": "#9d4edd",
+      "rz": -28,
+      "brilho": true,
+      "tag": "corrup"
+    },
+    {
+      "tipo": "box",
+      "w": 0.072,
+      "h": 0.82,
+      "d": 0.024,
+      "x": 0,
+      "y": -0.66,
+      "z": 0,
+      "cor": "#7b2cbf",
+      "brilho": true,
+      "tag": "corrup"
+    },
+    {
+      "tipo": "box",
+      "w": 0.098,
+      "h": 0.44,
+      "d": 0.016,
+      "x": 0.012,
+      "y": -0.52,
+      "z": 0,
+      "cor": "#c77dff",
+      "rz": -6,
+      "brilho": true,
+      "tag": "corrup"
+    },
+    {
+      "tipo": "box",
+      "w": 0.056,
+      "h": 0.28,
+      "d": 0.028,
+      "x": -0.035,
+      "y": -0.44,
+      "z": 0,
+      "cor": "#ff4df0",
+      "rz": 18,
+      "brilho": true,
+      "tag": "corrup"
+    },
+    {
+      "tipo": "box",
+      "w": 0.052,
+      "h": 0.26,
+      "d": 0.026,
+      "x": 0.038,
+      "y": -0.78,
+      "z": 0,
+      "cor": "#b5179e",
+      "rz": -16,
+      "brilho": true,
+      "tag": "corrup"
+    },
+    {
+      "tipo": "box",
+      "w": 0.044,
+      "h": 0.18,
+      "d": 0.018,
+      "x": 0,
+      "y": -1.14,
+      "z": 0,
+      "cor": "#e0aaff",
+      "brilho": true,
+      "tag": "corrup"
+    }
+  ]
+}

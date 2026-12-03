@@ -1,0 +1,10 @@
+{
+  "id": "Leviath[inimigo]",
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "invisivel",
+      "filhos": []
+    }
+  ]
+}

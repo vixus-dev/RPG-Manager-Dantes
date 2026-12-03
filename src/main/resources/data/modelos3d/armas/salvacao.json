@@ -1,0 +1,10 @@
+{
+  "id": "salvação",
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "invisivel",
+      "filhos": []
+    }
+  ]
+}

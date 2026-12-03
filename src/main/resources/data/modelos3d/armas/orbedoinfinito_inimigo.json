@@ -1,0 +1,51 @@
+{
+  "id": "orbeDoInfinito[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "singularidade", "eixo": "Y", "amplitude": 0.05, "velocidade": 1.0 },
+    { "tipo": "GIRAR", "alvo": "anel_gravitacional", "eixo": "Y", "velocidade": 1.8 },
+    { "tipo": "GIRAR", "alvo": "detritos_orbita", "eixo": "Y", "velocidade": -1.1 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.85, "velocidade": 1.4 }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "singularidade",
+      "x": 0.0,
+      "y": -0.42,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "sphere", "r": 0.14, "div": 14, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#1b1429" },
+        { "tipo": "sphere", "r": 0.155, "div": 12, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#9b4dff", "brilho": true },
+        {
+          "tipo": "grupo",
+          "tag": "anel_gravitacional",
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rx": 24.0,
+          "rz": 18.0,
+          "filhos": [
+            { "tipo": "box", "w": 0.48, "h": 0.022, "d": 0.036, "x": 0.0, "y": 0.0, "z": -0.24, "cor": "#d8a6ff", "brilho": true },
+            { "tipo": "box", "w": 0.48, "h": 0.022, "d": 0.036, "x": 0.0, "y": 0.0, "z": 0.24, "cor": "#d8a6ff", "brilho": true },
+            { "tipo": "box", "w": 0.036, "h": 0.022, "d": 0.48, "x": -0.24, "y": 0.0, "z": 0.0, "cor": "#9b4dff", "brilho": true },
+            { "tipo": "box", "w": 0.036, "h": 0.022, "d": 0.48, "x": 0.24, "y": 0.0, "z": 0.0, "cor": "#9b4dff", "brilho": true }
+          ]
+        },
+        {
+          "tipo": "grupo",
+          "tag": "detritos_orbita",
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "filhos": [
+            { "tipo": "box", "w": 0.06, "h": 0.08, "d": 0.05, "x": -0.26, "y": 0.08, "z": -0.10, "rx": 22.0, "ry": 35.0, "cor": "#5a5e6b" },
+            { "tipo": "box", "w": 0.07, "h": 0.06, "d": 0.06, "x": 0.25, "y": -0.09, "z": 0.12, "rx": -18.0, "rz": 25.0, "cor": "#5a5e6b" },
+            { "tipo": "box", "w": 0.045, "h": 0.045, "d": 0.045, "x": 0.08, "y": 0.22, "z": -0.20, "rz": 45.0, "cor": "#d4a64a" },
+            { "tipo": "box", "w": 0.045, "h": 0.045, "d": 0.045, "x": -0.10, "y": -0.22, "z": 0.20, "rz": 45.0, "cor": "#d4a64a" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,134 @@
+{
+  "id": "Neo Espada de Plasma",
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "plasma",
+      "amplitude": 0.8,
+      "velocidade": 1.4
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.028,
+      "h": 0.045,
+      "div": 12,
+      "x": 0,
+      "y": -0.03,
+      "z": 0,
+      "cor": "#232833"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.02,
+      "h": 0.2,
+      "div": 12,
+      "x": 0,
+      "y": -0.14,
+      "z": 0,
+      "cor": "#3a4152"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.025,
+      "h": 0.045,
+      "div": 10,
+      "x": 0,
+      "y": -0.14,
+      "z": 0,
+      "cor": "#ff2e93",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.2,
+      "h": 0.042,
+      "d": 0.06,
+      "x": 0,
+      "y": -0.26,
+      "z": 0,
+      "cor": "#262b36"
+    },
+    {
+      "tipo": "box",
+      "w": 0.036,
+      "h": 0.12,
+      "d": 0.044,
+      "x": -0.088,
+      "y": -0.32,
+      "z": 0,
+      "cor": "#50596e",
+      "rz": -12
+    },
+    {
+      "tipo": "box",
+      "w": 0.036,
+      "h": 0.12,
+      "d": 0.044,
+      "x": 0.088,
+      "y": -0.32,
+      "z": 0,
+      "cor": "#50596e",
+      "rz": 12
+    },
+    {
+      "tipo": "grupo",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "filhos": [
+        {
+          "tipo": "box",
+          "w": 0.072,
+          "h": 0.94,
+          "d": 0.022,
+          "x": 0,
+          "y": -0.76,
+          "z": 0,
+          "cor": "#ff2e93",
+          "brilho": true,
+          "tag": "plasma"
+        },
+        {
+          "tipo": "box",
+          "w": 0.034,
+          "h": 0.9,
+          "d": 0.028,
+          "x": 0,
+          "y": -0.75,
+          "z": 0,
+          "cor": "#ff9ed2",
+          "brilho": true,
+          "tag": "plasma"
+        },
+        {
+          "tipo": "box",
+          "w": 0.036,
+          "h": 0.12,
+          "d": 0.016,
+          "x": 0,
+          "y": -1.27,
+          "z": 0,
+          "cor": "#ffc7e8",
+          "brilho": true,
+          "tag": "plasma"
+        }
+      ],
+      "animacoes": [
+        {
+          "tipo": "PULSAR",
+          "eixo": "XZ",
+          "amplitude": 0.1,
+          "velocidade": 2.4
+        },
+        {
+          "tipo": "VIBRAR",
+          "eixo": "XZ",
+          "amplitude": 0.0025,
+          "velocidade": 14.0
+        }
+      ]
+    }
+  ]
+}

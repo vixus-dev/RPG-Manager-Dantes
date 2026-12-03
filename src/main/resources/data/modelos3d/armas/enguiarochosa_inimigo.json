@@ -1,0 +1,34 @@
+{
+  "id": "EnguiaRochosa[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "BALANCAR", "alvo": "mandibula_enguia", "eixo": "X", "amplitude": 9.0, "velocidade": 1.5 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.8, "velocidade": 1.4 },
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.024, "velocidade": 0.9 }
+  ],
+  "pecas": [
+    { "tipo": "box", "w": 0.24, "h": 0.14, "d": 0.42, "x": 0.0, "y": -0.30, "z": 0.06, "cor": "#3e454a" },
+    { "tipo": "box", "w": 0.20, "h": 0.12, "d": 0.34, "x": 0.0, "y": -0.40, "z": 0.14, "rx": 18.0, "cor": "#535c61" },
+    { "tipo": "box", "w": 0.032, "h": 0.14, "d": 0.30, "x": 0.0, "y": -0.44, "z": 0.12, "cor": "#6b312d" },
+    { "tipo": "box", "w": 0.028, "h": 0.04, "d": 0.34, "x": -0.125, "y": -0.30, "z": 0.04, "cor": "#38f2ff", "brilho": true },
+    { "tipo": "box", "w": 0.028, "h": 0.04, "d": 0.34, "x": 0.125, "y": -0.30, "z": 0.04, "cor": "#38f2ff", "brilho": true },
+    { "tipo": "box", "w": 0.26, "h": 0.09, "d": 0.26, "x": 0.0, "y": -0.34, "z": -0.14, "cor": "#2b3033" },
+    { "tipo": "box", "w": 0.024, "h": 0.075, "d": 0.024, "x": -0.09, "y": -0.26, "z": -0.24, "cor": "#e6dbc3" },
+    { "tipo": "box", "w": 0.024, "h": 0.085, "d": 0.024, "x": 0.0, "y": -0.255, "z": -0.26, "cor": "#e6dbc3" },
+    { "tipo": "box", "w": 0.024, "h": 0.075, "d": 0.024, "x": 0.09, "y": -0.26, "z": -0.24, "cor": "#e6dbc3" },
+    {
+      "tipo": "grupo",
+      "tag": "mandibula_enguia",
+      "x": 0.0,
+      "y": -0.16,
+      "z": -0.02,
+      "rx": 14.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.22, "h": 0.07, "d": 0.30, "x": 0.0, "y": 0.04, "z": -0.08, "cor": "#3e454a" },
+        { "tipo": "box", "w": 0.022, "h": 0.065, "d": 0.022, "x": -0.08, "y": -0.02, "z": -0.20, "cor": "#e6dbc3" },
+        { "tipo": "box", "w": 0.022, "h": 0.065, "d": 0.022, "x": 0.08, "y": -0.02, "z": -0.20, "cor": "#e6dbc3" },
+        { "tipo": "sphere", "r": 0.045, "div": 10, "x": 0.0, "y": -0.04, "z": -0.12, "cor": "#8cffff", "brilho": true }
+      ]
+    }
+  ]
+}

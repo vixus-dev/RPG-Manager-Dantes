@@ -1,0 +1,34 @@
+{
+  "id": "Orbe Cerberus2",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "orbe_sangrento", "eixo": "Y", "amplitude": 0.045, "velocidade": 1.25 },
+    { "tipo": "GIRAR", "alvo": "aneis_sangue", "eixo": "Y", "velocidade": 1.9 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.85, "velocidade": 1.5 }
+  ],
+  "pecas": [
+    { "tipo": "box", "w": 0.06, "h": 0.14, "d": 0.06, "x": 0.0, "y": -0.07, "z": 0.0, "ry": 45.0, "cor": "#6b0a0a" },
+    {
+      "tipo": "grupo",
+      "tag": "orbe_sangrento",
+      "x": 0.0,
+      "y": -0.34,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "sphere", "r": 0.145, "div": 14, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#ff2a1f", "brilho": true },
+        { "tipo": "sphere", "r": 0.085, "div": 12, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#ff9977", "brilho": true },
+        {
+          "tipo": "grupo",
+          "tag": "aneis_sangue",
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "filhos": [
+            { "tipo": "box", "w": 0.34, "h": 0.025, "d": 0.34, "x": 0.0, "y": 0.0, "z": 0.0, "rx": 28.0, "rz": 22.0, "cor": "#8f1111" },
+            { "tipo": "box", "w": 0.32, "h": 0.022, "d": 0.32, "x": 0.0, "y": 0.0, "z": 0.0, "rx": -32.0, "rz": -24.0, "cor": "#ff4d3b", "brilho": true }
+          ]
+        }
+      ]
+    }
+  ]
+}

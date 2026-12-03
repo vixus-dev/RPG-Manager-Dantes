@@ -1,0 +1,102 @@
+{
+  "id": "Relógio de Bolso do Mar Infinito",
+  "aliases": [
+    "Relogio de Bolso do Mar Infinito"
+  ],
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "FLUTUAR",
+      "eixo": "Y",
+      "amplitude": 0.022,
+      "velocidade": 0.65
+    },
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "infinito",
+      "amplitude": 0.88,
+      "velocidade": 1.2
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "x": 0.0,
+      "y": -0.38,
+      "z": 0.0,
+      "rx": -10.0,
+      "filhos": [
+        { "tipo": "cylinder", "r": 0.24, "h": 0.072, "div": 16, "x": 0.0, "y": 0.0, "z": 0.02, "cor": "#102645", "rx": 90.0 },
+        { "tipo": "cylinder", "r": 0.222, "h": 0.08, "div": 16, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#f5d97e", "rx": 90.0 },
+        { "tipo": "cylinder", "r": 0.19, "h": 0.058, "div": 16, "x": 0.0, "y": 0.0, "z": -0.022, "cor": "#0b2242", "rx": 90.0 },
+
+        { "tipo": "box", "w": 0.024, "h": 0.042, "d": 0.018, "x": 0.0, "y": -0.155, "z": -0.048, "cor": "#38e8ff", "brilho": true, "tag": "infinito" },
+        { "tipo": "box", "w": 0.024, "h": 0.042, "d": 0.018, "x": 0.0, "y": 0.155, "z": -0.048, "cor": "#38e8ff", "brilho": true, "tag": "infinito" },
+        { "tipo": "box", "w": 0.042, "h": 0.024, "d": 0.018, "x": 0.155, "y": 0.0, "z": -0.048, "cor": "#38e8ff", "brilho": true, "tag": "infinito" },
+        { "tipo": "box", "w": 0.042, "h": 0.024, "d": 0.018, "x": -0.155, "y": 0.0, "z": -0.048, "cor": "#38e8ff", "brilho": true, "tag": "infinito" },
+
+        { "tipo": "box", "w": 0.065, "h": 0.065, "d": 0.016, "x": -0.045, "y": 0.05, "z": -0.046, "cor": "#9cf6ff", "rz": 45.0, "brilho": true, "tag": "infinito" },
+        { "tipo": "box", "w": 0.065, "h": 0.065, "d": 0.016, "x": 0.045, "y": 0.05, "z": -0.046, "cor": "#9cf6ff", "rz": 45.0, "brilho": true, "tag": "infinito" },
+
+        {
+          "tipo": "grupo",
+          "x": 0.0,
+          "y": 0.0,
+          "z": -0.055,
+          "animacoes": [
+            {
+              "tipo": "GIRAR",
+              "eixo": "Z",
+              "velocidade": 42.0
+            }
+          ],
+          "filhos": [
+            { "tipo": "box", "w": 0.02, "h": 0.115, "d": 0.016, "x": 0.0, "y": -0.052, "z": 0.0, "cor": "#f5d97e" },
+            { "tipo": "box", "w": 0.095, "h": 0.018, "d": 0.016, "x": 0.042, "y": 0.0, "z": 0.0, "cor": "#38e8ff", "brilho": true, "tag": "infinito" }
+          ]
+        },
+
+        { "tipo": "sphere", "r": 0.03, "div": 10, "x": 0.0, "y": 0.0, "z": -0.062, "cor": "#ffffff", "brilho": true, "tag": "infinito" },
+
+        { "tipo": "cylinder", "r": 0.038, "h": 0.072, "div": 10, "x": 0.0, "y": -0.265, "z": 0.0, "cor": "#f5d97e" },
+        { "tipo": "cylinder", "r": 0.065, "h": 0.022, "div": 12, "x": 0.0, "y": -0.33, "z": 0.0, "cor": "#d8e7f5", "rx": 90.0 },
+
+        {
+          "tipo": "grupo",
+          "x": 0.0,
+          "y": -0.23,
+          "z": 0.045,
+          "rx": -112.0,
+          "filhos": [
+            { "tipo": "cylinder", "r": 0.215, "h": 0.026, "div": 16, "x": 0.0, "y": -0.215, "z": 0.0, "cor": "#f5d97e", "rx": 90.0 },
+            { "tipo": "cylinder", "r": 0.175, "h": 0.032, "div": 16, "x": 0.0, "y": -0.215, "z": 0.0, "cor": "#143d6b", "rx": 90.0 },
+            { "tipo": "sphere", "r": 0.042, "div": 10, "x": 0.0, "y": -0.215, "z": -0.02, "cor": "#38e8ff", "brilho": true, "tag": "infinito" }
+          ]
+        },
+
+        {
+          "tipo": "grupo",
+          "x": 0.0,
+          "y": 0.0,
+          "z": 0.0,
+          "rx": 18.0,
+          "animacoes": [
+            {
+              "tipo": "GIRAR",
+              "eixo": "Z",
+              "velocidade": -30.0
+            }
+          ],
+          "filhos": [
+            { "tipo": "box", "w": 0.065, "h": 0.024, "d": 0.022, "x": 0.0, "y": -0.31, "z": 0.0, "cor": "#38e8ff", "brilho": true, "tag": "infinito" },
+            { "tipo": "box", "w": 0.065, "h": 0.024, "d": 0.022, "x": 0.268, "y": -0.155, "z": 0.0, "cor": "#9cf6ff", "rz": 60.0, "brilho": true, "tag": "infinito" },
+            { "tipo": "box", "w": 0.065, "h": 0.024, "d": 0.022, "x": 0.268, "y": 0.155, "z": 0.0, "cor": "#38e8ff", "rz": 120.0, "brilho": true, "tag": "infinito" },
+            { "tipo": "box", "w": 0.065, "h": 0.024, "d": 0.022, "x": 0.0, "y": 0.31, "z": 0.0, "cor": "#9cf6ff", "brilho": true, "tag": "infinito" },
+            { "tipo": "box", "w": 0.065, "h": 0.024, "d": 0.022, "x": -0.268, "y": 0.155, "z": 0.0, "cor": "#38e8ff", "rz": 60.0, "brilho": true, "tag": "infinito" },
+            { "tipo": "box", "w": 0.065, "h": 0.024, "d": 0.022, "x": -0.268, "y": -0.155, "z": 0.0, "cor": "#9cf6ff", "rz": 120.0, "brilho": true, "tag": "infinito" }
+          ]
+        }
+      ]
+    }
+  ]
+}

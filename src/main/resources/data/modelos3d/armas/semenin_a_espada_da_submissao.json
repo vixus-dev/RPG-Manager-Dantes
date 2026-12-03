@@ -1,0 +1,19 @@
+{
+  "id": "Semenin, A espada da submissão",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.75, "velocidade": 1.2 },
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.022, "velocidade": 0.85 }
+  ],
+  "pecas": [
+    { "tipo": "box", "w": 0.068, "h": 0.06, "d": 0.068, "x": 0.0, "y": -0.03, "z": 0.0, "cor": "#c98a32" },
+    { "tipo": "cylinder", "r": 0.022, "h": 0.22, "div": 10, "x": 0.0, "y": -0.16, "z": 0.0, "cor": "#3a2718" },
+    { "tipo": "box", "w": 0.30, "h": 0.048, "d": 0.075, "x": 0.0, "y": -0.29, "z": 0.0, "cor": "#d9ab38" },
+    { "tipo": "box", "w": 0.048, "h": 0.048, "d": 0.085, "x": 0.0, "y": -0.29, "z": 0.0, "rz": 45.0, "cor": "#ff4da6", "brilho": true },
+    { "tipo": "box", "w": 0.13, "h": 0.88, "d": 0.028, "x": 0.0, "y": -0.75, "z": 0.0, "cor": "#1b181d" },
+    { "tipo": "box", "w": 0.045, "h": 0.76, "d": 0.036, "x": 0.0, "y": -0.73, "z": 0.0, "cor": "#ff4da6", "brilho": true },
+    { "tipo": "box", "w": 0.022, "h": 0.72, "d": 0.04, "x": 0.0, "y": -0.73, "z": 0.0, "cor": "#ff99cc", "brilho": true },
+    { "tipo": "box", "w": 0.08, "h": 0.14, "d": 0.024, "x": 0.0, "y": -1.24, "z": 0.0, "cor": "#241e20" },
+    { "tipo": "box", "w": 0.035, "h": 0.08, "d": 0.018, "x": 0.0, "y": -1.33, "z": 0.0, "cor": "#ff4da6", "brilho": true }
+  ]
+}

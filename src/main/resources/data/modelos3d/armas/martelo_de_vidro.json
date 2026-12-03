@@ -1,0 +1,135 @@
+{
+  "id": "Martelo de vidro",
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "raiz",
+      "amplitude": 0.45,
+      "velocidade": 0.9
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.022,
+      "h": 0.96,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.5,
+      "z": 0.0,
+      "cor": "#aeb8c4"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.034,
+      "h": 0.2,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.2,
+      "z": 0.0,
+      "cor": "#dce5f0"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.04,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.02,
+      "z": 0.0,
+      "cor": "#9be3ff",
+      "brilho": true
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.04,
+      "h": 0.05,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.84,
+      "z": 0.0,
+      "cor": "#d4e6f5"
+    },
+    {
+      "tipo": "box",
+      "w": 0.42,
+      "h": 0.21,
+      "d": 0.2,
+      "x": 0.0,
+      "y": -1.0,
+      "z": 0.0,
+      "cor": "#b8ecff",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.32,
+      "h": 0.24,
+      "d": 0.16,
+      "x": 0.0,
+      "y": -1.0,
+      "z": 0.0,
+      "cor": "#e3f8ff",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.46,
+      "h": 0.15,
+      "d": 0.14,
+      "x": 0.0,
+      "y": -1.0,
+      "z": 0.0,
+      "cor": "#87d6f7",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.05,
+      "h": 0.17,
+      "d": 0.17,
+      "x": -0.23,
+      "y": -1.0,
+      "z": 0.0,
+      "cor": "#effbff",
+      "rx": 45.0,
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.05,
+      "h": 0.17,
+      "d": 0.17,
+      "x": 0.23,
+      "y": -1.0,
+      "z": 0.0,
+      "cor": "#effbff",
+      "rx": 45.0,
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.015,
+      "h": 0.22,
+      "d": 0.21,
+      "x": -0.06,
+      "y": -1.0,
+      "z": 0.0,
+      "cor": "#ffffff",
+      "rz": 22.0,
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.015,
+      "h": 0.22,
+      "d": 0.21,
+      "x": 0.08,
+      "y": -1.0,
+      "z": 0.0,
+      "cor": "#ffffff",
+      "rz": -26.0,
+      "brilho": true
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "Lança de Eros",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.025, "velocidade": 0.9 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "cristal_ponta", "amplitude": 0.75, "velocidade": 1.2 }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.024, "h": 0.06, "div": 10, "x": 0.0, "y": -0.03, "z": 0.0, "cor": "#cfa02c" },
+    { "tipo": "cylinder", "r": 0.017, "h": 1.18, "div": 10, "x": 0.0, "y": -0.64, "z": 0.0, "cor": "#e5e3ec" },
+    { "tipo": "cylinder", "r": 0.026, "h": 0.04, "div": 10, "x": 0.0, "y": -0.96, "z": 0.0, "cor": "#edc24c" },
+    { "tipo": "box", "w": 0.20, "h": 0.035, "d": 0.05, "x": 0.0, "y": -1.16, "z": 0.0, "cor": "#edc24c" },
+    { "tipo": "box", "w": 0.08, "h": 0.14, "d": 0.022, "x": -0.08, "y": -1.20, "z": 0.0, "rz": 28.0, "cor": "#f2eff8" },
+    { "tipo": "box", "w": 0.08, "h": 0.14, "d": 0.022, "x": 0.08, "y": -1.20, "z": 0.0, "rz": -28.0, "cor": "#f2eff8" },
+    { "tipo": "box", "w": 0.068, "h": 0.24, "d": 0.024, "x": 0.0, "y": -1.30, "z": 0.0, "cor": "#f5f4fa" },
+    { "tipo": "box", "w": 0.034, "h": 0.10, "d": 0.018, "x": 0.0, "y": -1.44, "z": 0.0, "cor": "#f5f4fa" },
+    { "tipo": "box", "tag": "cristal_ponta", "w": 0.042, "h": 0.042, "d": 0.042, "x": 0.0, "y": -1.22, "z": 0.0, "rz": 45.0, "cor": "#fff2c2", "brilho": true }
+  ]
+}

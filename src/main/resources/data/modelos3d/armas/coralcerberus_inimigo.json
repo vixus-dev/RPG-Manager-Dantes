@@ -1,0 +1,28 @@
+{
+  "id": "CoralCerberus[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "orbe_coral", "eixo": "Y", "amplitude": 0.04, "velocidade": 1.1 },
+    { "tipo": "GIRAR", "alvo": "orbe_coral", "eixo": "Y", "velocidade": 1.4 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.75, "velocidade": 1.2 }
+  ],
+  "pecas": [
+    { "tipo": "box", "w": 0.24, "h": 0.07, "d": 0.20, "x": 0.0, "y": -0.04, "z": 0.0, "cor": "#8f836e" },
+    { "tipo": "cylinder", "r": 0.024, "h": 0.18, "div": 8, "x": -0.14, "y": -0.14, "z": -0.06, "rz": 22.0, "cor": "#cf622d" },
+    { "tipo": "cylinder", "r": 0.022, "h": 0.16, "div": 8, "x": 0.14, "y": -0.13, "z": -0.04, "rz": -24.0, "cor": "#b84666" },
+    { "tipo": "cylinder", "r": 0.02, "h": 0.14, "div": 8, "x": 0.0, "y": -0.12, "z": 0.12, "rx": 24.0, "cor": "#eb8646" },
+    {
+      "tipo": "grupo",
+      "tag": "orbe_coral",
+      "x": 0.0,
+      "y": -0.34,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "sphere", "r": 0.135, "div": 14, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#ff6e2e", "brilho": true },
+        { "tipo": "sphere", "r": 0.082, "div": 12, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#ffd56b", "brilho": true },
+        { "tipo": "box", "w": 0.24, "h": 0.024, "d": 0.24, "x": 0.0, "y": 0.0, "z": 0.0, "rx": 32.0, "ry": 40.0, "cor": "#a89b84" },
+        { "tipo": "box", "w": 0.22, "h": 0.022, "d": 0.22, "x": 0.0, "y": 0.0, "z": 0.0, "rx": -30.0, "rz": 45.0, "cor": "#eb8646", "brilho": true }
+      ]
+    }
+  ]
+}

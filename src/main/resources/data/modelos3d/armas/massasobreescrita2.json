@@ -1,0 +1,10 @@
+{
+  "id": "MassaSobreEscrita2",
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "invisivel",
+      "filhos": []
+    }
+  ]
+}

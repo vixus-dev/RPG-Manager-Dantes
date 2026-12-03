@@ -1,0 +1,65 @@
+{
+  "id": "Nódulo de Carne Viva",
+  "aliases": [
+    "Nodulo de Carne Viva"
+  ],
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "nucleo",
+      "amplitude": 0.85,
+      "velocidade": 1.5
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.20,
+      "h": 0.035,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.36,
+      "z": 0.09,
+      "cor": "#382424",
+      "rx": 90.0
+    },
+    {
+      "tipo": "box",
+      "w": 0.44,
+      "h": 0.06,
+      "d": 0.03,
+      "x": 0.0,
+      "y": -0.36,
+      "z": 0.11,
+      "cor": "#4a5059"
+    },
+    {
+      "tipo": "grupo",
+      "x": 0.0,
+      "y": -0.36,
+      "z": 0.0,
+      "tag": "massa",
+      "animacoes": [
+        {
+          "tipo": "PULSAR",
+          "eixo": "XYZ",
+          "amplitude": 0.09,
+          "velocidade": 1.5
+        }
+      ],
+      "filhos": [
+        { "tipo": "sphere", "r": 0.145, "div": 12, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#8f1d2c" },
+        { "tipo": "sphere", "r": 0.11, "div": 10, "x": -0.10, "y": -0.05, "z": -0.02, "cor": "#a82738" },
+        { "tipo": "sphere", "r": 0.105, "div": 10, "x": 0.11, "y": 0.04, "z": -0.01, "cor": "#7d1724" },
+        { "tipo": "sphere", "r": 0.09, "div": 10, "x": 0.04, "y": -0.11, "z": 0.01, "cor": "#b53344" },
+        { "tipo": "sphere", "r": 0.095, "div": 10, "x": -0.06, "y": 0.11, "z": -0.02, "cor": "#992131" },
+        { "tipo": "sphere", "r": 0.078, "div": 10, "x": 0.0, "y": 0.0, "z": -0.105, "cor": "#ff2e4c", "brilho": true, "tag": "nucleo" },
+        { "tipo": "box", "w": 0.028, "h": 0.22, "d": 0.028, "x": -0.05, "y": 0.02, "z": -0.11, "cor": "#5c0f19", "rz": 32.0 },
+        { "tipo": "box", "w": 0.22, "h": 0.024, "d": 0.024, "x": 0.03, "y": -0.04, "z": -0.10, "cor": "#c94959", "rz": -18.0 },
+        { "tipo": "cylinder", "r": 0.016, "h": 0.16, "div": 8, "x": 0.12, "y": -0.09, "z": 0.05, "cor": "#54606e", "rz": -45.0 },
+        { "tipo": "cylinder", "r": 0.016, "h": 0.16, "div": 8, "x": -0.12, "y": 0.09, "z": 0.05, "cor": "#54606e", "rz": -45.0 }
+      ]
+    }
+  ]
+}

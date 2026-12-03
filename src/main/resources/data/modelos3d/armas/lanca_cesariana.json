@@ -1,0 +1,95 @@
+{
+  "id": "Lança Cesariana",
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "lamina_brilho",
+      "amplitude": 0.75,
+      "velocidade": 0.8
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.02,
+      "h": 1.05,
+      "div": 10,
+      "x": 0,
+      "y": -0.54,
+      "z": 0,
+      "cor": "#4a2c1c"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.028,
+      "h": 0.04,
+      "div": 10,
+      "x": 0,
+      "y": -0.03,
+      "z": 0,
+      "cor": "#c99f50"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.03,
+      "h": 0.045,
+      "div": 10,
+      "x": 0,
+      "y": -0.3,
+      "z": 0,
+      "cor": "#c99f50"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.032,
+      "h": 0.05,
+      "div": 10,
+      "x": 0,
+      "y": -1.04,
+      "z": 0,
+      "cor": "#c99f50"
+    },
+    {
+      "tipo": "box",
+      "w": 0.12,
+      "h": 0.032,
+      "d": 0.034,
+      "x": 0,
+      "y": -1.075,
+      "z": 0,
+      "cor": "#d6ae60"
+    },
+    {
+      "tipo": "box",
+      "w": 0.072,
+      "h": 0.22,
+      "d": 0.02,
+      "x": 0,
+      "y": -1.19,
+      "z": 0,
+      "cor": "#cfd5de"
+    },
+    {
+      "tipo": "box",
+      "w": 0.045,
+      "h": 0.14,
+      "d": 0.024,
+      "x": 0,
+      "y": -1.28,
+      "z": 0,
+      "cor": "#e6ecf5"
+    },
+    {
+      "tipo": "box",
+      "w": 0.02,
+      "h": 0.16,
+      "d": 0.026,
+      "x": 0,
+      "y": -1.22,
+      "z": 0,
+      "cor": "#ffd97d",
+      "brilho": true,
+      "tag": "lamina_brilho"
+    }
+  ]
+}

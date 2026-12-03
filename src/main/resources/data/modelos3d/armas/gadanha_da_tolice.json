@@ -1,0 +1,17 @@
+{
+  "id": "Gadanha da Tolice",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.024, "velocidade": 0.85 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.55, "velocidade": 1.0 }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.024, "h": 1.24, "div": 10, "x": 0.0, "y": -0.62, "z": 0.0, "cor": "#362c24" },
+    { "tipo": "box", "w": 0.06, "h": 0.09, "d": 0.06, "x": 0.0, "y": -1.20, "z": 0.0, "cor": "#4d443a" },
+    { "tipo": "sphere", "r": 0.045, "div": 10, "x": 0.0, "y": -1.26, "z": 0.0, "cor": "#8c8374", "brilho": true },
+    { "tipo": "box", "w": 0.022, "h": 0.08, "d": 0.20, "x": 0.0, "y": -1.21, "z": -0.10, "rx": -10.0, "cor": "#7a766e" },
+    { "tipo": "box", "w": 0.02, "h": 0.068, "d": 0.18, "x": 0.0, "y": -1.16, "z": -0.26, "rx": -24.0, "cor": "#7a766e" },
+    { "tipo": "box", "w": 0.018, "h": 0.052, "d": 0.16, "x": 0.0, "y": -1.07, "z": -0.40, "rx": -40.0, "cor": "#9e988d" },
+    { "tipo": "box", "w": 0.015, "h": 0.036, "d": 0.12, "x": 0.0, "y": -0.95, "z": -0.50, "rx": -56.0, "cor": "#c7c0b3" }
+  ]
+}

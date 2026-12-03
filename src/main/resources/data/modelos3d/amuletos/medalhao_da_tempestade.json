@@ -1,0 +1,65 @@
+{
+  "id": "Medalhão da Tempestade",
+  "aliases": [
+    "Medalhao da Tempestade"
+  ],
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "FLUTUAR",
+      "eixo": "Y",
+      "amplitude": 0.018,
+      "velocidade": 0.8
+    },
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "tempestade",
+      "amplitude": 0.9,
+      "velocidade": 1.6
+    }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.048, "h": 0.022, "div": 10, "x": 0.0, "y": -0.78, "z": 0.0, "cor": "#8392a6", "rx": 90.0 },
+    {
+      "tipo": "grupo",
+      "x": 0.0,
+      "y": -0.42,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "cylinder", "r": 0.24, "h": 0.045, "div": 14, "x": 0.0, "y": 0.0, "z": 0.01, "cor": "#262f3d", "rx": 90.0 },
+        { "tipo": "cylinder", "r": 0.205, "h": 0.055, "div": 14, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#6d7d91", "rx": 90.0 },
+        { "tipo": "cylinder", "r": 0.16, "h": 0.06, "div": 14, "x": 0.0, "y": 0.0, "z": -0.008, "cor": "#162033", "rx": 90.0 },
+
+        { "tipo": "box", "w": 0.042, "h": 0.12, "d": 0.026, "x": 0.0, "y": -0.26, "z": 0.0, "cor": "#8392a6", "rz": 0.0 },
+        { "tipo": "box", "w": 0.042, "h": 0.12, "d": 0.026, "x": 0.184, "y": -0.184, "z": 0.0, "cor": "#4de1ff", "rz": 45.0, "brilho": true, "tag": "tempestade" },
+        { "tipo": "box", "w": 0.042, "h": 0.12, "d": 0.026, "x": 0.26, "y": 0.0, "z": 0.0, "cor": "#8392a6", "rz": 90.0 },
+        { "tipo": "box", "w": 0.042, "h": 0.12, "d": 0.026, "x": 0.184, "y": 0.184, "z": 0.0, "cor": "#4de1ff", "rz": 135.0, "brilho": true, "tag": "tempestade" },
+        { "tipo": "box", "w": 0.042, "h": 0.12, "d": 0.026, "x": 0.0, "y": 0.26, "z": 0.0, "cor": "#8392a6", "rz": 180.0 },
+        { "tipo": "box", "w": 0.042, "h": 0.12, "d": 0.026, "x": -0.184, "y": 0.184, "z": 0.0, "cor": "#4de1ff", "rz": 225.0, "brilho": true, "tag": "tempestade" },
+        { "tipo": "box", "w": 0.042, "h": 0.12, "d": 0.026, "x": -0.26, "y": 0.0, "z": 0.0, "cor": "#8392a6", "rz": 270.0 },
+        { "tipo": "box", "w": 0.042, "h": 0.12, "d": 0.026, "x": -0.184, "y": -0.184, "z": 0.0, "cor": "#4de1ff", "rz": 315.0, "brilho": true, "tag": "tempestade" },
+
+        {
+          "tipo": "grupo",
+          "x": 0.0,
+          "y": 0.0,
+          "z": -0.036,
+          "animacoes": [
+            {
+              "tipo": "GIRAR",
+              "eixo": "Z",
+              "velocidade": 85.0
+            }
+          ],
+          "filhos": [
+            { "tipo": "box", "w": 0.032, "h": 0.15, "d": 0.02, "x": 0.025, "y": -0.055, "z": 0.0, "cor": "#4de1ff", "rz": 26.0, "brilho": true, "tag": "tempestade" },
+            { "tipo": "box", "w": 0.032, "h": 0.15, "d": 0.02, "x": -0.025, "y": 0.055, "z": 0.0, "cor": "#4de1ff", "rz": 26.0, "brilho": true, "tag": "tempestade" },
+            { "tipo": "box", "w": 0.13, "h": 0.028, "d": 0.022, "x": 0.0, "y": 0.0, "z": -0.005, "cor": "#b580ff", "brilho": true, "tag": "tempestade" }
+          ]
+        },
+
+        { "tipo": "sphere", "r": 0.052, "div": 10, "x": 0.0, "y": 0.0, "z": -0.04, "cor": "#d6f7ff", "brilho": true, "tag": "tempestade" }
+      ]
+    }
+  ]
+}

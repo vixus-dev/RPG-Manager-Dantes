@@ -1,0 +1,40 @@
+{
+  "id": "Livro de Malkaresh",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "tomo_malkaresh", "eixo": "Y", "amplitude": 0.035, "velocidade": 0.95 },
+    { "tipo": "GIRAR", "alvo": "selo_divino", "eixo": "Y", "velocidade": 1.4 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.75, "velocidade": 1.3 }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "tomo_malkaresh",
+      "x": 0.0,
+      "y": -0.28,
+      "z": 0.0,
+      "rx": -22.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.065, "h": 0.06, "d": 0.36, "x": 0.0, "y": 0.025, "z": 0.0, "cor": "#b3822e" },
+        { "tipo": "box", "w": 0.24, "h": 0.026, "d": 0.36, "x": -0.13, "y": 0.0, "z": 0.0, "rz": 20.0, "cor": "#291826" },
+        { "tipo": "box", "w": 0.21, "h": 0.036, "d": 0.32, "x": -0.125, "y": -0.026, "z": 0.0, "rz": 20.0, "cor": "#d9cbb0" },
+        { "tipo": "box", "w": 0.24, "h": 0.026, "d": 0.36, "x": 0.13, "y": 0.0, "z": 0.0, "rz": -20.0, "cor": "#291826" },
+        { "tipo": "box", "w": 0.21, "h": 0.036, "d": 0.32, "x": 0.125, "y": -0.026, "z": 0.0, "rz": -20.0, "cor": "#d9cbb0" },
+        { "tipo": "box", "w": 0.035, "h": 0.035, "d": 0.37, "x": -0.22, "y": -0.04, "z": 0.0, "cor": "#c99b3b" },
+        { "tipo": "box", "w": 0.035, "h": 0.035, "d": 0.37, "x": 0.22, "y": -0.04, "z": 0.0, "cor": "#c99b3b" },
+        {
+          "tipo": "grupo",
+          "tag": "selo_divino",
+          "x": 0.0,
+          "y": -0.17,
+          "z": 0.0,
+          "filhos": [
+            { "tipo": "box", "w": 0.11, "h": 0.11, "d": 0.025, "x": 0.0, "y": 0.0, "z": 0.0, "rz": 45.0, "cor": "#ffaa33", "brilho": true },
+            { "tipo": "box", "w": 0.055, "h": 0.055, "d": 0.04, "x": 0.0, "y": 0.0, "z": 0.0, "rz": 45.0, "cor": "#ff4438", "brilho": true },
+            { "tipo": "cylinder", "r": 0.14, "h": 0.016, "div": 16, "x": 0.0, "y": 0.0, "z": 0.0, "rx": 90.0, "cor": "#c99b3b" }
+          ]
+        }
+      ]
+    }
+  ]
+}

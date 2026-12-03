@@ -1,0 +1,156 @@
+{
+  "id": "Lança Solar Estilhaçada",
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "raiz",
+      "amplitude": 0.7,
+      "velocidade": 1.2
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.024,
+      "h": 0.76,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.41,
+      "z": 0.0,
+      "cor": "#402a1d"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.0372,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.02,
+      "z": 0.0,
+      "cor": "#c98b32"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.0324,
+      "h": 0.04,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.05,
+      "z": 0.0,
+      "cor": "#c98b32"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.0283,
+      "h": 0.18,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.2,
+      "z": 0.0,
+      "cor": "#291a12"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.0317,
+      "h": 0.022,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.29,
+      "z": 0.0,
+      "cor": "#c98b32"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.0317,
+      "h": 0.022,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.11,
+      "z": 0.0,
+      "cor": "#c98b32"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.0324,
+      "h": 0.06,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.76,
+      "z": 0.0,
+      "cor": "#c98b32"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.04,
+      "h": 0.06,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.8,
+      "z": 0.0,
+      "cor": "#d99b38"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.045,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.88,
+      "z": 0.0,
+      "cor": "#ffaa22",
+      "brilho": true
+    },
+    {
+      "tipo": "grupo",
+      "x": 0.0,
+      "y": 0.0,
+      "z": 0.0,
+      "filhos": [
+        {
+          "tipo": "box",
+          "w": 0.06,
+          "h": 0.14,
+          "d": 0.022,
+          "x": -0.03,
+          "y": -0.96,
+          "z": 0.01,
+          "cor": "#ff6a14",
+          "rz": 8.0,
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.055,
+          "h": 0.13,
+          "d": 0.022,
+          "x": 0.035,
+          "y": -1.03,
+          "z": -0.01,
+          "cor": "#ffd24a",
+          "rz": -10.0,
+          "brilho": true
+        },
+        {
+          "tipo": "box",
+          "w": 0.048,
+          "h": 0.1,
+          "d": 0.02,
+          "x": 0.0,
+          "y": -1.14,
+          "z": 0.0,
+          "cor": "#fff2a8",
+          "rz": 45.0,
+          "brilho": true
+        }
+      ],
+      "tag": "estilhacos",
+      "animacoes": [
+        {
+          "tipo": "FLUTUAR",
+          "eixo": "Y",
+          "amplitude": 0.025,
+          "velocidade": 1.2
+        }
+      ]
+    }
+  ]
+}

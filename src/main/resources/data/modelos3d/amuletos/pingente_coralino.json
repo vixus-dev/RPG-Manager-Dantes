@@ -1,0 +1,37 @@
+{
+  "id": "Pingente Coralino",
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "FLUTUAR",
+      "eixo": "Y",
+      "amplitude": 0.014,
+      "velocidade": 0.7
+    },
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "polipos",
+      "amplitude": 0.78,
+      "velocidade": 1.15
+    }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.045, "h": 0.02, "div": 10, "x": 0.0, "y": -0.78, "z": 0.0, "cor": "#8392a3", "rx": 90.0 },
+    { "tipo": "box", "w": 0.016, "h": 0.18, "d": 0.016, "x": -0.075, "y": -0.86, "z": 0.0, "cor": "#364654", "rz": 38.0 },
+    { "tipo": "box", "w": 0.016, "h": 0.18, "d": 0.016, "x": 0.075, "y": -0.86, "z": 0.0, "cor": "#364654", "rz": -38.0 },
+    { "tipo": "cylinder", "r": 0.095, "h": 0.085, "div": 10, "x": 0.0, "y": -0.66, "z": 0.0, "cor": "#6c7a89" },
+    { "tipo": "cylinder", "r": 0.11, "h": 0.025, "div": 10, "x": 0.0, "y": -0.62, "z": 0.0, "cor": "#8b9aa8" },
+
+    { "tipo": "cylinder", "r": 0.068, "h": 0.24, "div": 10, "x": 0.0, "y": -0.48, "z": 0.0, "cor": "#d94e67" },
+    { "tipo": "cylinder", "r": 0.052, "h": 0.28, "div": 10, "x": -0.09, "y": -0.34, "z": -0.02, "cor": "#e8647c", "rz": 26.0 },
+    { "tipo": "cylinder", "r": 0.048, "h": 0.26, "div": 10, "x": 0.085, "y": -0.35, "z": 0.02, "cor": "#c73c56", "rz": -24.0 },
+    { "tipo": "cylinder", "r": 0.038, "h": 0.22, "div": 8, "x": 0.0, "y": -0.27, "z": -0.03, "cor": "#ff7a90", "rx": -14.0 },
+    { "tipo": "cylinder", "r": 0.035, "h": 0.18, "div": 8, "x": -0.17, "y": -0.22, "z": -0.02, "cor": "#ff7a90", "rz": 42.0 },
+    { "tipo": "cylinder", "r": 0.032, "h": 0.16, "div": 8, "x": 0.15, "y": -0.24, "z": 0.03, "cor": "#d94e67", "rz": -38.0 },
+
+    { "tipo": "sphere", "r": 0.036, "div": 8, "x": -0.04, "y": -0.45, "z": -0.065, "cor": "#38f2d6", "brilho": true, "tag": "polipos" },
+    { "tipo": "sphere", "r": 0.032, "div": 8, "x": 0.05, "y": -0.36, "z": -0.05, "cor": "#38f2d6", "brilho": true, "tag": "polipos" },
+    { "tipo": "sphere", "r": 0.028, "div": 8, "x": -0.13, "y": -0.28, "z": -0.04, "cor": "#70ffea", "brilho": true, "tag": "polipos" },
+    { "tipo": "sphere", "r": 0.028, "div": 8, "x": 0.01, "y": -0.20, "z": -0.055, "cor": "#38f2d6", "brilho": true, "tag": "polipos" }
+  ]
+}

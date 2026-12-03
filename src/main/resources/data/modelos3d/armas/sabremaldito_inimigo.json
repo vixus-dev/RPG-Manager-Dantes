@@ -1,0 +1,19 @@
+{
+  "id": "SabreMaldito[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.75, "velocidade": 1.25 },
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.022, "velocidade": 0.85 }
+  ],
+  "pecas": [
+    { "tipo": "sphere", "r": 0.03, "div": 10, "x": 0.0, "y": -0.03, "z": 0.0, "cor": "#2499a3", "brilho": true },
+    { "tipo": "cylinder", "r": 0.018, "h": 0.16, "div": 10, "x": 0.0, "y": -0.12, "z": 0.0, "cor": "#1a3b42" },
+    { "tipo": "box", "w": 0.022, "h": 0.18, "d": 0.018, "x": 0.0, "y": -0.12, "z": 0.052, "cor": "#2499a3", "brilho": true },
+    { "tipo": "box", "w": 0.05, "h": 0.03, "d": 0.15, "x": 0.0, "y": -0.215, "z": 0.01, "cor": "#2499a3", "brilho": true },
+    { "tipo": "box", "w": 0.018, "h": 0.25, "d": 0.062, "x": 0.0, "y": -0.34, "z": 0.0, "cor": "#1f5a63" },
+    { "tipo": "box", "w": 0.016, "h": 0.25, "d": 0.064, "x": 0.0, "y": -0.57, "z": -0.024, "rx": 12.0, "cor": "#1f5a63" },
+    { "tipo": "box", "w": 0.02, "h": 0.24, "d": 0.022, "x": 0.0, "y": -0.57, "z": -0.052, "rx": 12.0, "cor": "#6effff", "brilho": true },
+    { "tipo": "box", "w": 0.015, "h": 0.21, "d": 0.054, "x": 0.0, "y": -0.77, "z": -0.08, "rx": 24.0, "cor": "#6effff", "brilho": true },
+    { "tipo": "box", "w": 0.012, "h": 0.11, "d": 0.034, "x": 0.0, "y": -0.89, "z": -0.135, "rx": 34.0, "cor": "#8affff", "brilho": true }
+  ]
+}

@@ -1,0 +1,186 @@
+{
+  "id": "Espada de Pressão",
+  "escala": 1.04,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "jato_ar",
+      "amplitude": 0.75,
+      "velocidade": 1.4
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.03,
+      "h": 0.08,
+      "div": 10,
+      "x": 0,
+      "y": -0.04,
+      "z": 0,
+      "cor": "#3b4856"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.02,
+      "h": 0.18,
+      "div": 10,
+      "x": 0,
+      "y": -0.15,
+      "z": 0,
+      "cor": "#596370"
+    },
+    {
+      "tipo": "box",
+      "w": 0.24,
+      "h": 0.04,
+      "d": 0.056,
+      "x": 0,
+      "y": -0.26,
+      "z": 0,
+      "cor": "#b87f35"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.032,
+      "h": 0.024,
+      "div": 10,
+      "x": -0.125,
+      "y": -0.26,
+      "z": 0,
+      "cor": "#c9382b",
+      "rz": 90
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.032,
+      "h": 0.024,
+      "div": 10,
+      "x": 0.125,
+      "y": -0.26,
+      "z": 0,
+      "cor": "#c9382b",
+      "rz": 90
+    },
+    {
+      "tipo": "box",
+      "w": 0.0735,
+      "h": 0.7488,
+      "d": 0.024,
+      "x": 0,
+      "y": -0.6544,
+      "z": 0,
+      "cor": "#535d6b"
+    },
+    {
+      "tipo": "box",
+      "w": 0.105,
+      "h": 0.7338,
+      "d": 0.0101,
+      "x": 0,
+      "y": -0.6544,
+      "z": 0,
+      "cor": "#cfd8e3"
+    },
+    {
+      "tipo": "box",
+      "w": 0.0252,
+      "h": 0.614,
+      "d": 0.03,
+      "x": 0,
+      "y": -0.617,
+      "z": 0,
+      "cor": "#2b323b"
+    },
+    {
+      "tipo": "box",
+      "w": 0.0865,
+      "h": 0.0788,
+      "d": 0.0177,
+      "x": 0,
+      "y": -1.064,
+      "z": 0,
+      "cor": "#cfd8e3"
+    },
+    {
+      "tipo": "box",
+      "w": 0.0556,
+      "h": 0.0788,
+      "d": 0.0152,
+      "x": 0,
+      "y": -1.1344,
+      "z": 0,
+      "cor": "#cfd8e3"
+    },
+    {
+      "tipo": "box",
+      "w": 0.0247,
+      "h": 0.0788,
+      "d": 0.0128,
+      "x": 0,
+      "y": -1.2048,
+      "z": 0,
+      "cor": "#cfd8e3"
+    },
+    {
+      "tipo": "box",
+      "w": 0.125,
+      "h": 0.018,
+      "d": 0.028,
+      "x": 0,
+      "y": -0.42,
+      "z": 0,
+      "cor": "#9eefff",
+      "brilho": true,
+      "tag": "jato_ar",
+      "animacoes": [
+        {
+          "tipo": "PULSAR",
+          "eixo": "X",
+          "amplitude": 0.22,
+          "velocidade": 2.4
+        }
+      ]
+    },
+    {
+      "tipo": "box",
+      "w": 0.125,
+      "h": 0.018,
+      "d": 0.028,
+      "x": 0,
+      "y": -0.62,
+      "z": 0,
+      "cor": "#9eefff",
+      "brilho": true,
+      "tag": "jato_ar",
+      "animacoes": [
+        {
+          "tipo": "PULSAR",
+          "eixo": "X",
+          "amplitude": 0.22,
+          "velocidade": 2.4
+        }
+      ]
+    },
+    {
+      "tipo": "box",
+      "w": 0.125,
+      "h": 0.018,
+      "d": 0.028,
+      "x": 0,
+      "y": -0.82,
+      "z": 0,
+      "cor": "#9eefff",
+      "brilho": true,
+      "tag": "jato_ar",
+      "animacoes": [
+        {
+          "tipo": "PULSAR",
+          "eixo": "X",
+          "amplitude": 0.22,
+          "velocidade": 2.4
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "id": "Adaga de Ritual Complexo2",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.02, "velocidade": 0.85 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.65, "velocidade": 1.2 }
+  ],
+  "pecas": [
+    { "tipo": "box", "w": 0.048, "h": 0.045, "d": 0.048, "x": 0.0, "y": -0.022, "z": 0.0, "ry": 45.0, "cor": "#c4984d" },
+    { "tipo": "cylinder", "r": 0.018, "h": 0.15, "div": 10, "x": 0.0, "y": -0.12, "z": 0.0, "cor": "#3b2a1c" },
+    { "tipo": "box", "w": 0.16, "h": 0.03, "d": 0.05, "x": 0.0, "y": -0.21, "z": 0.0, "cor": "#c4984d" },
+    { "tipo": "box", "w": 0.034, "h": 0.034, "d": 0.058, "x": 0.0, "y": -0.21, "z": 0.0, "rz": 45.0, "cor": "#4fd166", "brilho": true },
+    { "tipo": "box", "w": 0.058, "h": 0.14, "d": 0.018, "x": -0.01, "y": -0.29, "z": 0.0, "rz": 10.0, "cor": "#a67c3e" },
+    { "tipo": "box", "w": 0.052, "h": 0.14, "d": 0.018, "x": 0.012, "y": -0.41, "z": 0.0, "rz": -14.0, "cor": "#c4984d" },
+    { "tipo": "box", "w": 0.036, "h": 0.12, "d": 0.016, "x": -0.008, "y": -0.52, "z": 0.0, "rz": 10.0, "cor": "#4fd166", "brilho": true }
+  ]
+}

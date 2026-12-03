@@ -1,0 +1,223 @@
+{
+  "id": "Rita",
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "raiz",
+      "amplitude": 0.8,
+      "velocidade": 1.15
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "sphere",
+      "tag": "pomo_solar",
+      "r": 0.056,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.02,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "cabo_real",
+      "r": 0.032,
+      "h": 0.96,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.52,
+      "z": 0.0,
+      "cor": "#8a1c24"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_cabo_inf",
+      "r": 0.038,
+      "h": 0.04,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.14,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_cabo_med",
+      "r": 0.038,
+      "h": 0.04,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.45,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "colar_cabeca",
+      "r": 0.048,
+      "h": 0.08,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.96,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "box",
+      "tag": "bloco_cabeca",
+      "w": 0.18,
+      "h": 0.26,
+      "d": 0.09,
+      "x": 0.02,
+      "y": -1.12,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "nucleo_solar",
+      "r": 0.068,
+      "h": 0.105,
+      "div": 14,
+      "x": 0.04,
+      "y": -1.12,
+      "z": 0.0,
+      "rx": 90.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "contrapeso_solar",
+      "w": 0.16,
+      "h": 0.12,
+      "d": 0.06,
+      "x": -0.12,
+      "y": -1.12,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "box",
+      "tag": "ponta_contrapeso",
+      "w": 0.07,
+      "h": 0.07,
+      "d": 0.04,
+      "x": -0.21,
+      "y": -1.12,
+      "z": 0.0,
+      "rz": 45.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "ponta_lanca_sup",
+      "w": 0.065,
+      "h": 0.24,
+      "d": 0.036,
+      "x": 0.0,
+      "y": -1.35,
+      "z": 0.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "ponta_lanca_topo",
+      "w": 0.055,
+      "h": 0.055,
+      "d": 0.032,
+      "x": 0.0,
+      "y": -1.48,
+      "z": 0.0,
+      "rz": 45.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "corpo_machado",
+      "w": 0.24,
+      "h": 0.34,
+      "d": 0.048,
+      "x": 0.17,
+      "y": -1.12,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "box",
+      "tag": "crescente_sup",
+      "w": 0.16,
+      "h": 0.24,
+      "d": 0.036,
+      "x": 0.27,
+      "y": -1.32,
+      "z": 0.0,
+      "rz": -24.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "crescente_mid",
+      "w": 0.14,
+      "h": 0.38,
+      "d": 0.038,
+      "x": 0.32,
+      "y": -1.12,
+      "z": 0.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "crescente_inf",
+      "w": 0.16,
+      "h": 0.24,
+      "d": 0.036,
+      "x": 0.27,
+      "y": -0.92,
+      "z": 0.0,
+      "rz": 24.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "gume_solar_sup",
+      "w": 0.045,
+      "h": 0.22,
+      "d": 0.026,
+      "x": 0.33,
+      "y": -1.34,
+      "z": 0.0,
+      "rz": -24.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "gume_solar_mid",
+      "w": 0.045,
+      "h": 0.36,
+      "d": 0.028,
+      "x": 0.38,
+      "y": -1.12,
+      "z": 0.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "gume_solar_inf",
+      "w": 0.045,
+      "h": 0.22,
+      "d": 0.026,
+      "x": 0.33,
+      "y": -0.9,
+      "z": 0.0,
+      "rz": 24.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    }
+  ]
+}

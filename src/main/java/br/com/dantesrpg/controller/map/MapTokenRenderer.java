@@ -2,10 +2,12 @@ package br.com.dantesrpg.controller.map;
 
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.fantasmasnobres.TheMastersCall;
+import br.com.dantesrpg.model.map.Dominio;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.util.CharacterImageResolver;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
+import javafx.scene.effect.GaussianBlur;
 import javafx.scene.image.Image;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.Pane;
@@ -68,6 +70,21 @@ public class MapTokenRenderer {
 
 	public Map<Node, Personagem> getPeaoParaPersonagem() {
 		return peaoParaPersonagem;
+	}
+
+	private void adicionarIndicadorDirecao2D(Pane peaoContainer, Personagem p, double tamanhoTotalPixels) {
+		if (!p.isDirecaoDefinida()) {
+			return;
+		}
+		double centro = tamanhoTotalPixels / 2.0;
+		double anguloTela = (360.0 - p.getDirecaoMapa()) % 360.0;
+		javafx.scene.shape.SVGPath seta = new javafx.scene.shape.SVGPath();
+		seta.setContent("M 0 -5 L 4 3 L 0 1 L -4 3 Z");
+		seta.getStyleClass().add("rosa-ventos-indicador-2d");
+		seta.setLayoutX(centro);
+		seta.setLayoutY(4.0);
+		seta.getTransforms().add(new javafx.scene.transform.Rotate(anguloTela, 0.0, centro - 4.0));
+		peaoContainer.getChildren().add(seta);
 	}
 
 	/** Redesenha todos os peões no grid e atualiza auras e barras de vida de objetos. */
@@ -158,6 +175,7 @@ public class MapTokenRenderer {
 
 				peaoContainer.setMouseTransparent(true);
 				adicionarSobreposicaoOxigenio(peaoContainer, p, isPlayer, raioClip, tamanhoTotalPixels);
+				adicionarIndicadorDirecao2D(peaoContainer, p, tamanhoTotalPixels);
 				peaoParaPersonagem.put(peaoContainer, p);
 
 				mapGrid.add(peaoContainer, p.getPosX(), p.getPosY());
@@ -384,6 +402,75 @@ public class MapTokenRenderer {
 			if (entry.getValue().equals(p)) return entry.getKey();
 		}
 		return null;
+	}
+
+	/**
+	 * Ajusta visibilidade e desfoque dos peões 2D conforme a perspectiva dos domínios Grau 1:
+	 * <ul>
+	 *   <li>Visão externa: oculta peões dentro de domínios Grau 1 (esfera preta opaca).</li>
+	 *   <li>Visão interna (turno de alguém dentro de {@code focoInterior}): mantém peões internos nítidos
+	 *       e desfoca/escurece peões externos sob a névoa de 90% de escuridão.</li>
+	 * </ul>
+	 */
+	public void atualizarVisibilidadeDominiosGrau1(Collection<Dominio> dominiosGrau1, Dominio focoInterior) {
+		atualizarVisibilidadeDominios(dominiosGrau1, dominiosGrau1, focoInterior);
+	}
+
+	/**
+	 * Ajusta visibilidade e desfoque dos peões 2D conforme a perspectiva dos domínios ativos.
+	 * Objetos destrutíveis do mapa original são ocultados dentro de qualquer domínio ativo.
+	 */
+	public void atualizarVisibilidadeDominios(Collection<Dominio> todosDominios,
+			Collection<Dominio> dominiosGrau1, Dominio focoInterior) {
+		if (peaoParaPersonagem.isEmpty()) {
+			return;
+		}
+		if (focoInterior != null && focoInterior.isGrau1()) {
+			for (Map.Entry<Node, Personagem> entry : peaoParaPersonagem.entrySet()) {
+				Node node = entry.getKey();
+				Personagem p = entry.getValue();
+				if (p instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
+					node.setVisible(false);
+					continue;
+				}
+				boolean dentro = focoInterior.contemPersonagem(p);
+				node.setVisible(true);
+				node.setOpacity(dentro ? 1.0 : 0.35);
+				node.setEffect(dentro ? null : new GaussianBlur(7.0));
+			}
+			return;
+		}
+		for (Map.Entry<Node, Personagem> entry : peaoParaPersonagem.entrySet()) {
+			Node node = entry.getKey();
+			Personagem p = entry.getValue();
+			if (p instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
+				boolean objetoEmDominio = false;
+				if (todosDominios != null) {
+					for (Dominio dom : todosDominios) {
+						if (dom != null && !dom.isHougou() && dom.contemPersonagem(p)) {
+							objetoEmDominio = true;
+							break;
+						}
+					}
+				}
+				node.setVisible(!objetoEmDominio);
+				node.setOpacity(1.0);
+				node.setEffect(null);
+				continue;
+			}
+			boolean dentroDeGrau1 = false;
+			if (dominiosGrau1 != null) {
+				for (Dominio dom : dominiosGrau1) {
+					if (dom != null && dom.isGrau1() && dom.contemPersonagem(p)) {
+						dentroDeGrau1 = true;
+						break;
+					}
+				}
+			}
+			node.setVisible(!dentroDeGrau1);
+			node.setOpacity(1.0);
+			node.setEffect(null);
+		}
 	}
 
 	// ========== AURAS ==========

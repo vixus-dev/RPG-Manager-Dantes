@@ -1,0 +1,62 @@
+{
+  "id": "Pingente da Balança",
+  "aliases": [
+    "Pingente da Balanca"
+  ],
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "FLUTUAR",
+      "eixo": "Y",
+      "amplitude": 0.016,
+      "velocidade": 0.65
+    },
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "equilibrio",
+      "amplitude": 0.72,
+      "velocidade": 0.95
+    }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.14, "h": 0.028, "div": 12, "x": 0.0, "y": -0.03, "z": 0.0, "cor": "#b88a2e" },
+    { "tipo": "cylinder", "r": 0.085, "h": 0.03, "div": 10, "x": 0.0, "y": -0.06, "z": 0.0, "cor": "#e6ba45" },
+    { "tipo": "cylinder", "r": 0.024, "h": 0.68, "div": 10, "x": 0.0, "y": -0.40, "z": 0.0, "cor": "#d4a238" },
+    { "tipo": "box", "w": 0.09, "h": 0.045, "d": 0.045, "x": 0.0, "y": -0.54, "z": 0.0, "cor": "#1e3c72" },
+    { "tipo": "box", "w": 0.055, "h": 0.055, "d": 0.055, "x": 0.0, "y": -0.74, "z": 0.0, "cor": "#f2c249", "rz": 45.0 },
+    { "tipo": "cylinder", "r": 0.042, "h": 0.018, "div": 10, "x": 0.0, "y": -0.82, "z": 0.0, "cor": "#e6ba45", "rx": 90.0 },
+
+    { "tipo": "box", "w": 0.56, "h": 0.026, "d": 0.028, "x": 0.0, "y": -0.74, "z": 0.0, "cor": "#e6ba45" },
+    { "tipo": "sphere", "r": 0.026, "div": 8, "x": -0.275, "y": -0.74, "z": 0.0, "cor": "#f2c249" },
+    { "tipo": "sphere", "r": 0.026, "div": 8, "x": 0.275, "y": -0.74, "z": 0.0, "cor": "#f2c249" },
+
+    {
+      "tipo": "grupo",
+      "x": -0.26,
+      "y": -0.50,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "cylinder", "r": 0.008, "h": 0.25, "div": 6, "x": -0.045, "y": -0.115, "z": 0.0, "cor": "#c99a3b", "rz": -18.0 },
+        { "tipo": "cylinder", "r": 0.008, "h": 0.25, "div": 6, "x": 0.045, "y": -0.115, "z": 0.0, "cor": "#c99a3b", "rz": 18.0 },
+        { "tipo": "cylinder", "r": 0.115, "h": 0.022, "div": 12, "x": 0.0, "y": 0.01, "z": 0.0, "cor": "#d4a238" },
+        { "tipo": "sphere", "r": 0.052, "div": 10, "x": -0.02, "y": -0.045, "z": 0.0, "cor": "#c92038", "brilho": true, "tag": "equilibrio" },
+        { "tipo": "sphere", "r": 0.048, "div": 10, "x": 0.022, "y": -0.048, "z": 0.0, "cor": "#e0314b", "brilho": true, "tag": "equilibrio" },
+        { "tipo": "box", "w": 0.058, "h": 0.058, "d": 0.058, "x": 0.0, "y": -0.025, "z": 0.0, "cor": "#b8142c", "rz": 45.0 }
+      ]
+    },
+    {
+      "tipo": "grupo",
+      "x": 0.26,
+      "y": -0.50,
+      "z": 0.0,
+      "filhos": [
+        { "tipo": "cylinder", "r": 0.008, "h": 0.25, "div": 6, "x": -0.045, "y": -0.115, "z": 0.0, "cor": "#c99a3b", "rz": -18.0 },
+        { "tipo": "cylinder", "r": 0.008, "h": 0.25, "div": 6, "x": 0.045, "y": -0.115, "z": 0.0, "cor": "#c99a3b", "rz": 18.0 },
+        { "tipo": "cylinder", "r": 0.115, "h": 0.022, "div": 12, "x": 0.0, "y": 0.01, "z": 0.0, "cor": "#d4a238" },
+        { "tipo": "box", "w": 0.016, "h": 0.14, "d": 0.016, "x": 0.0, "y": -0.06, "z": 0.0, "cor": "#f2c249", "rz": 14.0 },
+        { "tipo": "box", "w": 0.055, "h": 0.115, "d": 0.014, "x": 0.005, "y": -0.075, "z": 0.0, "cor": "#f5f2e6", "rz": 14.0, "brilho": true, "tag": "equilibrio" },
+        { "tipo": "box", "w": 0.042, "h": 0.045, "d": 0.016, "x": 0.015, "y": -0.12, "z": 0.0, "cor": "#8ce8ff", "rz": 14.0, "brilho": true, "tag": "equilibrio" }
+      ]
+    }
+  ]
+}

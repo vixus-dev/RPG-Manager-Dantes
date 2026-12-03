@@ -1,0 +1,180 @@
+{
+  "id": "Rubrum",
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "raiz",
+      "amplitude": 0.75,
+      "velocidade": 1.2
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "box",
+      "tag": "ponteira_inf",
+      "w": 0.036,
+      "h": 0.036,
+      "d": 0.036,
+      "x": 0.0,
+      "y": -0.025,
+      "z": 0.0,
+      "rz": 45.0,
+      "cor": "#22181c"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "haste_escarlate",
+      "r": 0.022,
+      "h": 1.16,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.62,
+      "z": 0.0,
+      "cor": "#7a101a"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_1",
+      "r": 0.028,
+      "h": 0.028,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.16,
+      "z": 0.0,
+      "cor": "#22181c"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_2",
+      "r": 0.028,
+      "h": 0.028,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.45,
+      "z": 0.0,
+      "cor": "#22181c"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_3",
+      "r": 0.028,
+      "h": 0.028,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.82,
+      "z": 0.0,
+      "cor": "#22181c"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "colar_guarda",
+      "r": 0.034,
+      "h": 0.065,
+      "div": 10,
+      "x": 0.0,
+      "y": -1.15,
+      "z": 0.0,
+      "cor": "#22181c"
+    },
+    {
+      "tipo": "box",
+      "tag": "farpa_guarda_esq",
+      "w": 0.1,
+      "h": 0.026,
+      "d": 0.028,
+      "x": -0.055,
+      "y": -1.16,
+      "z": 0.0,
+      "rz": 26.0,
+      "cor": "#22181c"
+    },
+    {
+      "tipo": "box",
+      "tag": "farpa_guarda_dir",
+      "w": 0.1,
+      "h": 0.026,
+      "d": 0.028,
+      "x": 0.055,
+      "y": -1.16,
+      "z": 0.0,
+      "rz": -26.0,
+      "cor": "#22181c"
+    },
+    {
+      "tipo": "box",
+      "tag": "nucleo_ponta",
+      "w": 0.058,
+      "h": 0.34,
+      "d": 0.024,
+      "x": 0.0,
+      "y": -1.35,
+      "z": 0.0,
+      "cor": "#e6192e",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "nervura_central",
+      "w": 0.022,
+      "h": 0.38,
+      "d": 0.034,
+      "x": 0.0,
+      "y": -1.37,
+      "z": 0.0,
+      "cor": "#7a101a"
+    },
+    {
+      "tipo": "box",
+      "tag": "espinho_assimetrico_1",
+      "w": 0.075,
+      "h": 0.024,
+      "d": 0.018,
+      "x": -0.042,
+      "y": -1.26,
+      "z": 0.0,
+      "rz": 34.0,
+      "cor": "#ff4757",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "espinho_assimetrico_2",
+      "w": 0.085,
+      "h": 0.024,
+      "d": 0.018,
+      "x": 0.045,
+      "y": -1.33,
+      "z": 0.0,
+      "rz": -34.0,
+      "cor": "#ff4757",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "espinho_assimetrico_3",
+      "w": 0.065,
+      "h": 0.022,
+      "d": 0.018,
+      "x": -0.035,
+      "y": -1.42,
+      "z": 0.0,
+      "rz": 34.0,
+      "cor": "#ff4757",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "ponta_extrema",
+      "w": 0.056,
+      "h": 0.056,
+      "d": 0.02,
+      "x": 0.0,
+      "y": -1.54,
+      "z": 0.0,
+      "rz": 45.0,
+      "cor": "#ff4757",
+      "brilho": true
+    }
+  ]
+}

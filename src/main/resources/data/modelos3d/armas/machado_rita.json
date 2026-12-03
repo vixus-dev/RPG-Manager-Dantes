@@ -1,0 +1,251 @@
+{
+  "id": "Machado Rita",
+  "escala": 1.0,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "raiz",
+      "amplitude": 0.9,
+      "velocidade": 1.25
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "sphere",
+      "tag": "pomo_solar",
+      "r": 0.062,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.02,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "cabo_real",
+      "r": 0.036,
+      "h": 1.02,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.54,
+      "z": 0.0,
+      "cor": "#8a1c24"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_cabo_1",
+      "r": 0.043,
+      "h": 0.042,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.16,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_cabo_2",
+      "r": 0.043,
+      "h": 0.042,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.46,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "anel_cabo_3",
+      "r": 0.048,
+      "h": 0.055,
+      "div": 12,
+      "x": 0.0,
+      "y": -0.95,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "box",
+      "tag": "bloco_cabeca",
+      "w": 0.2,
+      "h": 0.28,
+      "d": 0.1,
+      "x": 0.0,
+      "y": -1.14,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "cylinder",
+      "tag": "nucleo_solar",
+      "r": 0.082,
+      "h": 0.115,
+      "div": 14,
+      "x": 0.0,
+      "y": -1.14,
+      "z": 0.0,
+      "rx": 90.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "ponta_lanca_sup",
+      "w": 0.072,
+      "h": 0.26,
+      "d": 0.038,
+      "x": 0.0,
+      "y": -1.39,
+      "z": 0.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "ponta_lanca_topo",
+      "w": 0.064,
+      "h": 0.064,
+      "d": 0.032,
+      "x": 0.0,
+      "y": -1.54,
+      "z": 0.0,
+      "rz": 45.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "lamina_dir_corpo",
+      "w": 0.26,
+      "h": 0.36,
+      "d": 0.052,
+      "x": 0.18,
+      "y": -1.14,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "box",
+      "tag": "lamina_dir_sup",
+      "w": 0.17,
+      "h": 0.26,
+      "d": 0.036,
+      "x": 0.29,
+      "y": -1.35,
+      "z": 0.0,
+      "rz": -24.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "lamina_dir_mid",
+      "w": 0.15,
+      "h": 0.4,
+      "d": 0.038,
+      "x": 0.35,
+      "y": -1.14,
+      "z": 0.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "lamina_dir_inf",
+      "w": 0.17,
+      "h": 0.26,
+      "d": 0.036,
+      "x": 0.29,
+      "y": -0.93,
+      "z": 0.0,
+      "rz": 24.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "gume_dir_mid",
+      "w": 0.048,
+      "h": 0.38,
+      "d": 0.028,
+      "x": 0.42,
+      "y": -1.14,
+      "z": 0.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "gume_dir_sup",
+      "w": 0.046,
+      "h": 0.24,
+      "d": 0.026,
+      "x": 0.36,
+      "y": -1.37,
+      "z": 0.0,
+      "rz": -24.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "gume_dir_inf",
+      "w": 0.046,
+      "h": 0.24,
+      "d": 0.026,
+      "x": 0.36,
+      "y": -0.91,
+      "z": 0.0,
+      "rz": 24.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "tag": "lamina_esq_corpo",
+      "w": 0.2,
+      "h": 0.28,
+      "d": 0.048,
+      "x": -0.15,
+      "y": -1.14,
+      "z": 0.0,
+      "cor": "#f5c542"
+    },
+    {
+      "tipo": "box",
+      "tag": "lamina_esq_mid",
+      "w": 0.12,
+      "h": 0.34,
+      "d": 0.034,
+      "x": -0.28,
+      "y": -1.14,
+      "z": 0.0,
+      "cor": "#ffe680"
+    },
+    {
+      "tipo": "box",
+      "tag": "gume_esq_mid",
+      "w": 0.042,
+      "h": 0.32,
+      "d": 0.024,
+      "x": -0.34,
+      "y": -1.14,
+      "z": 0.0,
+      "cor": "#ffaa1d",
+      "brilho": true
+    },
+    {
+      "tipo": "grupo",
+      "tag": "anel_solar_traseiro",
+      "x": 0.0,
+      "y": -1.14,
+      "z": 0.1,
+      "filhos": [
+        { "tipo": "box", "w": 0.11, "h": 0.026, "d": 0.022, "x": 0.0, "y": -0.22, "z": 0.0, "cor": "#ffaa1d", "brilho": true },
+        { "tipo": "box", "w": 0.11, "h": 0.026, "d": 0.022, "x": 0.155, "y": -0.155, "z": 0.0, "rz": 45.0, "cor": "#ffe680", "brilho": true },
+        { "tipo": "box", "w": 0.026, "h": 0.11, "d": 0.022, "x": 0.22, "y": 0.0, "z": 0.0, "cor": "#ffaa1d", "brilho": true },
+        { "tipo": "box", "w": 0.11, "h": 0.026, "d": 0.022, "x": 0.155, "y": 0.155, "z": 0.0, "rz": -45.0, "cor": "#ffe680", "brilho": true },
+        { "tipo": "box", "w": 0.11, "h": 0.026, "d": 0.022, "x": 0.0, "y": 0.22, "z": 0.0, "cor": "#ffaa1d", "brilho": true },
+        { "tipo": "box", "w": 0.11, "h": 0.026, "d": 0.022, "x": -0.155, "y": 0.155, "z": 0.0, "rz": 45.0, "cor": "#ffe680", "brilho": true },
+        { "tipo": "box", "w": 0.026, "h": 0.11, "d": 0.022, "x": -0.22, "y": 0.0, "z": 0.0, "cor": "#ffaa1d", "brilho": true },
+        { "tipo": "box", "w": 0.11, "h": 0.026, "d": 0.022, "x": -0.155, "y": -0.155, "z": 0.0, "rz": -45.0, "cor": "#ffe680", "brilho": true }
+      ]
+    }
+  ]
+}

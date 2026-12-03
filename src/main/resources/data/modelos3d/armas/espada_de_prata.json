@@ -1,0 +1,207 @@
+{
+  "id": "Espada de Prata",
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "prata_lamina",
+      "amplitude": 0.55,
+      "velocidade": 0.8
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "sphere",
+      "r": 0.0264,
+      "div": 10,
+      "x": 0,
+      "y": -0.03,
+      "z": 0,
+      "cor": "#eef4fa"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.0213,
+      "h": 0.025,
+      "div": 10,
+      "x": 0,
+      "y": -0.052,
+      "z": 0,
+      "cor": "#dbe4ef"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.017,
+      "h": 0.19,
+      "div": 10,
+      "x": 0,
+      "y": -0.15,
+      "z": 0,
+      "cor": "#202430"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.019,
+      "h": 0.012,
+      "div": 10,
+      "x": 0,
+      "y": -0.09,
+      "z": 0,
+      "cor": "#dbe4ef"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.019,
+      "h": 0.012,
+      "div": 10,
+      "x": 0,
+      "y": -0.13,
+      "z": 0,
+      "cor": "#dbe4ef"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.019,
+      "h": 0.012,
+      "div": 10,
+      "x": 0,
+      "y": -0.17,
+      "z": 0,
+      "cor": "#dbe4ef"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.019,
+      "h": 0.012,
+      "div": 10,
+      "x": 0,
+      "y": -0.21,
+      "z": 0,
+      "cor": "#dbe4ef"
+    },
+    {
+      "tipo": "box",
+      "w": 0.042,
+      "h": 0.042,
+      "d": 0.042,
+      "x": 0,
+      "y": -0.02,
+      "z": 0,
+      "cor": "#f2f7fc",
+      "rz": 45,
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.24,
+      "h": 0.026,
+      "d": 0.04,
+      "x": 0,
+      "y": -0.24,
+      "z": 0,
+      "cor": "#e3ebf5"
+    },
+    {
+      "tipo": "box",
+      "w": 0.075,
+      "h": 0.022,
+      "d": 0.034,
+      "x": -0.14,
+      "y": -0.258,
+      "z": 0,
+      "cor": "#f5f9ff",
+      "rz": 34,
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.075,
+      "h": 0.022,
+      "d": 0.034,
+      "x": 0.14,
+      "y": -0.258,
+      "z": 0,
+      "cor": "#f5f9ff",
+      "rz": -34,
+      "brilho": true
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.022,
+      "div": 10,
+      "x": 0,
+      "y": -0.24,
+      "z": -0.02,
+      "cor": "#ffffff",
+      "brilho": true
+    },
+    {
+      "tipo": "box",
+      "w": 0.0532,
+      "h": 0.7332,
+      "d": 0.016,
+      "x": 0,
+      "y": -0.6166,
+      "z": 0,
+      "cor": "#cfdbe8",
+      "tag": "prata_lamina"
+    },
+    {
+      "tipo": "box",
+      "w": 0.076,
+      "h": 0.7185,
+      "d": 0.0067,
+      "x": 0,
+      "y": -0.6166,
+      "z": 0,
+      "cor": "#f7fbff",
+      "brilho": true,
+      "tag": "prata_lamina"
+    },
+    {
+      "tipo": "box",
+      "w": 0.0182,
+      "h": 0.6012,
+      "d": 0.02,
+      "x": 0,
+      "y": -0.5799,
+      "z": 0,
+      "cor": "#a5b5c7"
+    },
+    {
+      "tipo": "box",
+      "w": 0.0626,
+      "h": 0.0772,
+      "d": 0.0118,
+      "x": 0,
+      "y": -1.0177,
+      "z": 0,
+      "cor": "#f7fbff",
+      "brilho": true,
+      "tag": "prata_lamina"
+    },
+    {
+      "tipo": "box",
+      "w": 0.0402,
+      "h": 0.0772,
+      "d": 0.0102,
+      "x": 0,
+      "y": -1.0866,
+      "z": 0,
+      "cor": "#f7fbff",
+      "brilho": true,
+      "tag": "prata_lamina"
+    },
+    {
+      "tipo": "box",
+      "w": 0.0179,
+      "h": 0.0772,
+      "d": 0.0085,
+      "x": 0,
+      "y": -1.1555,
+      "z": 0,
+      "cor": "#f7fbff",
+      "brilho": true,
+      "tag": "prata_lamina"
+    }
+  ]
+}

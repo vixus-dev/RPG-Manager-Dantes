@@ -1,0 +1,50 @@
+{
+  "id": "Punhos3x",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "VIBRAR", "alvo": "raiz", "eixo": "XZ", "amplitude": 0.006, "velocidade": 10.0 },
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.03, "velocidade": 1.2 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.7, "velocidade": 1.4 }
+  ],
+  "pecas": [
+    {
+      "tipo": "grupo",
+      "tag": "punho_central",
+      "x": 0.0,
+      "y": -0.58,
+      "z": -0.08,
+      "filhos": [
+        { "tipo": "box", "w": 0.14, "h": 0.16, "d": 0.14, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#d9a27e" },
+        { "tipo": "box", "w": 0.155, "h": 0.09, "d": 0.155, "x": 0.0, "y": 0.08, "z": 0.01, "cor": "#e6ded1" },
+        { "tipo": "box", "w": 0.165, "h": 0.05, "d": 0.165, "x": 0.0, "y": -0.08, "z": -0.01, "cor": "#ff944d", "brilho": true },
+        { "tipo": "cylinder", "r": 0.22, "h": 0.025, "div": 16, "x": 0.0, "y": -0.10, "z": -0.04, "rx": 75.0, "cor": "#ffd27a", "brilho": true }
+      ]
+    },
+    {
+      "tipo": "grupo",
+      "tag": "punho_eco_esq",
+      "x": -0.25,
+      "y": -0.34,
+      "z": 0.05,
+      "rz": 18.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.125, "h": 0.14, "d": 0.125, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#ff944d", "brilho": true },
+        { "tipo": "box", "w": 0.135, "h": 0.075, "d": 0.135, "x": 0.0, "y": 0.07, "z": 0.01, "cor": "#c9743e" },
+        { "tipo": "box", "w": 0.135, "h": 0.045, "d": 0.135, "x": 0.0, "y": -0.075, "z": -0.01, "cor": "#ffd27a", "brilho": true }
+      ]
+    },
+    {
+      "tipo": "grupo",
+      "tag": "punho_eco_dir",
+      "x": 0.25,
+      "y": -0.34,
+      "z": 0.05,
+      "rz": -18.0,
+      "filhos": [
+        { "tipo": "box", "w": 0.125, "h": 0.14, "d": 0.125, "x": 0.0, "y": 0.0, "z": 0.0, "cor": "#ff944d", "brilho": true },
+        { "tipo": "box", "w": 0.135, "h": 0.075, "d": 0.135, "x": 0.0, "y": 0.07, "z": 0.01, "cor": "#c9743e" },
+        { "tipo": "box", "w": 0.135, "h": 0.045, "d": 0.135, "x": 0.0, "y": -0.075, "z": -0.01, "cor": "#ffd27a", "brilho": true }
+      ]
+    }
+  ]
+}

@@ -1,14 +1,21 @@
 package br.com.dantesrpg.controller.map;
 
+import br.com.dantesrpg.controller.map.dominios.CenarioDominio3D;
+import br.com.dantesrpg.controller.map.dominios.ContextoDominio3D;
+import br.com.dantesrpg.controller.map.dominios.DominioVisualUtil;
+import br.com.dantesrpg.controller.map.dominios.RegistroCenariosDominio3D;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
 import br.com.dantesrpg.model.map.*;
+import br.com.dantesrpg.model.util.CharacterImageResolver;
 import javafx.animation.*;
 import javafx.application.Platform;
 import javafx.geometry.*;
 import javafx.scene.*;
 import javafx.scene.control.*;
 import javafx.scene.input.*;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.layout.*;
 import javafx.scene.paint.*;
 import javafx.scene.shape.*;
@@ -22,8 +29,49 @@ import java.util.function.*;
 public final class RenderizadorMapa3D implements RenderizadorMapa {
     private final StackPane raiz = new StackPane();
     private final Pane legendas = new Pane();
-    private final FlowPane controles = new FlowPane(4,4);
-    private final Group mundo = new Group(), terreno = new Group(), pecas = new Group(), preview = new Group();
+    private final VBox controles = new VBox(4);
+    private final FlowPane botoesCamera = new FlowPane(4,4);
+    private final Set<KeyCode> teclas = EnumSet.noneOf(KeyCode.class);
+    private boolean actorLock, rotacaoAtiva;
+    private double velocidade = 8, velocidadeRotacao = -20;
+    private long ultimoQuadro;
+    private Personagem atorTravado;
+    private ToggleButton modoLivre;
+    private final AnimationTimer movimentoCamera = new AnimationTimer() {
+        @Override public void handle(long agora) {
+            if (ultimoQuadro == 0) { ultimoQuadro = agora; return; }
+            double dt = Math.min((agora - ultimoQuadro) / 1_000_000_000.0, .1);
+            ultimoQuadro = agora;
+            if (ativo && animar && !fechado) {
+                double dtAnim = Math.min(dt, 0.05);
+                if (motorAnimacoes.temAnimacoes()) {
+                    motorAnimacoes.avancar(dtAnim);
+                }
+                avancarAnimacoesDominios(dtAnim);
+            }
+            if (actorLock) {
+                if (atorTravado != null) centralizar(atorTravado);
+                if (rotacaoAtiva && atorTravado != null) girar(velocidadeRotacao * dt, 0);
+            } else {
+                double x = (teclas.contains(KeyCode.D) ? 1 : 0) - (teclas.contains(KeyCode.A) ? 1 : 0);
+                double z = (teclas.contains(KeyCode.W) ? 1 : 0) - (teclas.contains(KeyCode.S) ? 1 : 0);
+                double magnitude = Math.hypot(x, z);
+                if (magnitude > 0) deslocar(x / magnitude * velocidade * dt, z / magnitude * velocidade * dt);
+            }
+        }
+    };
+    private final Group mundo = new Group(), terreno = new Group(), terrenoInteriorDominio = new Group(),
+            pisosDominios3D = new Group(), pecas = new Group(), preview = new Group(),
+            cenariosDominios3D = new Group(), dominios3D = new Group();
+    private List<Dominio> dominiosGrau1 = List.of();
+    private List<Dominio> dominiosIrrestritos = List.of();
+    private final List<CenarioAtivo> cenariosAtivos = new ArrayList<>();
+    private final Set<Long> celulasParedesConvertidas = new HashSet<>();
+    private final Map<Long, Set<String>> cssDominioOcultoPorCelula = new HashMap<>();
+    private Dominio dominioFocoInterior;
+    private String assinaturaDominios3D = "";
+    private boolean interiorDominioSujo;
+    private boolean cenariosDominioSujo;
     private final Group cameraRig = new Group();
     private final PerspectiveCamera camera = new PerspectiveCamera(true);
     private final SubScene cena;
@@ -33,6 +81,8 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     private final Set<CoordenadaMapa> sujos = new LinkedHashSet<>();
     private final Map<Personagem, Miniatura> miniaturas = new IdentityHashMap<>();
     private final Map<String, PhongMaterial> materiais = new HashMap<>();
+    private final FabricaMiniatura3D fabricaMiniaturas = new FabricaMiniatura3D();
+    private final MotorAnimacao3D motorAnimacoes = new MotorAnimacao3D();
     private final Set<Personagem> alvos = Collections.newSetFromMap(new IdentityHashMap<>());
     private final ExecutorService executor = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "malhas-tabuleiro"); t.setDaemon(true); return t;
@@ -65,8 +115,12 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         this.clique=clique; this.hover=hover; this.jogador=jogador; this.ator=ator;
         raiz.getStyleClass().add("mapa3d-raiz"); raiz.setUserData(this);
         raiz.setMinSize(0,0);
-        mundo.getChildren().addAll(terreno, pecas, preview);
+        mundo.getChildren().addAll(terreno, terrenoInteriorDominio, pisosDominios3D, pecas, preview, cenariosDominios3D, dominios3D);
+        terrenoInteriorDominio.setVisible(false);
+        pisosDominios3D.setMouseTransparent(true);
+        cenariosDominios3D.setMouseTransparent(true);
         camera.setNearClip(.1); camera.setFarClip(4000); camera.setFieldOfView(40);
+        camera.setTranslateZ(-distancia);
         cameraRig.getTransforms().addAll(centro, giro, inclinacao);
         cameraRig.getChildren().add(camera);
         PointLight luz = new PointLight(Color.color(.48,.48,.48));
@@ -77,56 +131,134 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         cena.widthProperty().bind(raiz.widthProperty()); cena.heightProperty().bind(raiz.heightProperty());
         cena.widthProperty().addListener(o -> posicionarLegendas());
         cena.heightProperty().addListener(o -> posicionarLegendas());
-        legendas.setMouseTransparent(true); legendas.setPickOnBounds(false);
+        legendas.setPickOnBounds(false);
+        Rectangle recorteTokens=new Rectangle();
+        recorteTokens.widthProperty().bind(legendas.widthProperty());
+        recorteTokens.heightProperty().bind(legendas.heightProperty()); legendas.setClip(recorteTokens);
+        legendas.addEventHandler(MouseEvent.MOUSE_PRESSED,e -> cena.fireEvent(e.copyFor(cena,cena)));
+        legendas.addEventHandler(MouseEvent.MOUSE_DRAGGED,e -> cena.fireEvent(e.copyFor(cena,cena)));
+        legendas.setOnScroll(e -> { cena.fireEvent(e.copyFor(cena,cena)); e.consume(); });
         preview.setMouseTransparent(true);
         controles.visibleProperty().bind(raiz.visibleProperty());
         controles.managedProperty().bind(controles.visibleProperty());
         controles.getStyleClass().add("mapa3d-controles");
-        controles.setMaxWidth(460); controles.setMaxHeight(Region.USE_PREF_SIZE);
-        controles.setAlignment(Pos.CENTER_RIGHT);
-        controles.getChildren().addAll(botao("Girar ←", () -> girar(-15,0)), botao("Girar →", () -> girar(15,0)),
-                botao("Inclinar ↑", () -> girar(0,-10)), botao("Inclinar ↓", () -> girar(0,10)),
-                botao("←", () -> deslocar(-1,0)), botao("→", () -> deslocar(1,0)),
-                botao("↑", () -> deslocar(0,-1)), botao("↓", () -> deslocar(0,1)),
-                botao("+", () -> zoom(.85)), botao("−", () -> zoom(1.15)),
-                botao("Ator", this::centralizarAtor), botao("Restaurar", this::restaurar));
+        controles.setMinWidth(0);
+        controles.setMaxHeight(Region.USE_PREF_SIZE);
+        controles.setAlignment(Pos.TOP_CENTER);
+        controles.setPickOnBounds(false);
+        ToggleButton expandir = new ToggleButton("Câmera");
+        controles.maxWidthProperty().bind(javafx.beans.binding.Bindings.when(expandir.selectedProperty())
+                .then(javafx.beans.binding.Bindings.min(420,
+                        javafx.beans.binding.Bindings.max(260, raiz.widthProperty().subtract(640))))
+                .otherwise(Region.USE_PREF_SIZE));
+        SVGPath seta = new SVGPath();
+        seta.setContent("M 1 2 L 6 7 L 11 2");
+        seta.getStyleClass().add("mapa3d-seta");
+        expandir.setGraphic(seta);
+        expandir.getStyleClass().add("mapa3d-retrair");
+        expandir.setAccessibleText("Mostrar ou ocultar controles da câmera");
+        expandir.setTooltip(new Tooltip("Mostrar ou ocultar controles da câmera"));
+        botoesCamera.setAlignment(Pos.CENTER);
+        botoesCamera.setMinWidth(0);
+        botoesCamera.setPickOnBounds(false);
+        botoesCamera.visibleProperty().bind(expandir.selectedProperty());
+        botoesCamera.managedProperty().bind(botoesCamera.visibleProperty());
+        ToggleGroup modos = new ToggleGroup();
+        ToggleButton livre = new ToggleButton("Free roam"), lock = new ToggleButton("Actor lock");
+        modoLivre = livre;
+        livre.setToggleGroup(modos); lock.setToggleGroup(modos); livre.setSelected(true);
+        ToggleButton rotacao = new ToggleButton("Iniciar rotação");
+        rotacao.setOnAction(e -> { rotacaoAtiva = rotacao.isSelected();
+            rotacao.setText(rotacaoAtiva ? "Pausar rotação" : "Iniciar rotação"); });
+        Slider ajusteRotacao = new Slider(-45, 45, velocidadeRotacao);
+        ajusteRotacao.setPrefWidth(130); ajusteRotacao.setAccessibleText("Direção e velocidade de rotação");
+        ajusteRotacao.setTooltip(new Tooltip("Esquerda ou direita; centro interrompe a rotação"));
+        ajusteRotacao.valueProperty().addListener((o, a, v) -> velocidadeRotacao = v.doubleValue());
+        FlowPane controlesRotacao = new FlowPane(8, 4, rotacao, new Label("Esquerda"), ajusteRotacao, new Label("Direita"));
+        controlesRotacao.setMinWidth(0);
+        controlesRotacao.prefWrapLengthProperty().bind(javafx.beans.binding.Bindings.max(180, botoesCamera.widthProperty().subtract(8)));
+        controlesRotacao.setAlignment(Pos.CENTER);
+        controlesRotacao.visibleProperty().bind(lock.selectedProperty());
+        controlesRotacao.managedProperty().bind(controlesRotacao.visibleProperty());
+        modos.selectedToggleProperty().addListener((o, anterior, selecionado) -> {
+            if (selecionado == null) { anterior.setSelected(true); return; }
+            actorLock = selecionado == lock; teclas.clear();
+            if (actorLock) { if (atorTravado == null) atorTravado = ator.get(); focarAtor(); }
+        });
+        botoesCamera.getChildren().addAll(livre, lock, controlesRotacao,
+                botao("Restaurar", this::restaurar));
         ToggleButton baixas = new ToggleButton("Paredes baixas");
         baixas.setOnAction(e -> { paredesBaixas=baixas.isSelected(); ajustarParedes(); });
         ToggleButton movimento = new ToggleButton("Animações"); movimento.setSelected(true);
         movimento.setOnAction(e -> { animar=movimento.isSelected(); if (!animar) finalizarMovimentos(); });
-        controles.getChildren().addAll(baixas,movimento);
-        StackPane.setAlignment(controles,Pos.TOP_RIGHT); StackPane.setMargin(controles,new Insets(8));
+        botoesCamera.getChildren().addAll(baixas,movimento);
+        controles.getChildren().addAll(expandir,botoesCamera);
+        StackPane.setAlignment(controles,Pos.TOP_CENTER); StackPane.setMargin(controles,new Insets(8));
         mensagem.getStyleClass().add("mapa3d-mensagem"); mensagem.setMouseTransparent(true);
         StackPane.setAlignment(mensagem,Pos.BOTTOM_LEFT); StackPane.setMargin(mensagem,new Insets(8));
         amostraFundo.getStyleClass().add("mapa3d-amostra-fundo");
         amostraChao.getStyleClass().add("mapa3d-amostra-chao");
         for (Rectangle r : List.of(amostraFundo, amostraChao)) { r.setManaged(false); r.setVisible(false); }
-        amostraFundo.fillProperty().addListener(o -> cena.setFill(amostraFundo.getFill()));
+        amostraFundo.fillProperty().addListener(o -> atualizarFundoCena());
         amostraChao.fillProperty().addListener(o -> atualizarPaleta());
         raiz.getChildren().addAll(cena,legendas,controles,mensagem,amostraFundo,amostraChao);
         configurarMouse();
+        configurarTeclado();
         raiz.sceneProperty().addListener((o,a,b) -> { if(b==null) finalizarMovimentos(); });
     }
 
     private Button botao(String texto, Runnable acao) {
         Button b=new Button(texto); b.setOnAction(e -> acao.run()); b.setAccessibleText(texto);
-        b.setTooltip(new Tooltip(switch(texto) {
-            case "←" -> "Deslocar câmera à esquerda"; case "→" -> "Deslocar câmera à direita";
-            case "↑" -> "Deslocar câmera para cima"; case "↓" -> "Deslocar câmera para baixo";
-            case "+" -> "Aproximar câmera"; case "−" -> "Afastar câmera"; default -> texto;
-        })); b.setAccessibleText(b.getTooltip().getText()); return b;
+        b.setTooltip(new Tooltip(texto)); return b;
     }
     public Node getNode() { return raiz; }
     public Node getControles() { return controles; }
     public SubScene getSubScene() { return cena; }
     public int getQuantidadeMiniaturas() { return miniaturas.size(); }
     public boolean isCarregando() { return !pendentes.isEmpty() || !sujos.isEmpty() || agendado; }
+    public boolean isEmModoInteriorDominio() { return dominioFocoInterior != null; }
+    public int getQuantidadeEsferasDominio() { return dominios3D.getChildren().size(); }
+    public int getQuantidadeCenariosDominio() { return cenariosAtivos.size(); }
+    public Group getGrupoCenariosDominios3D() { return cenariosDominios3D; }
+
+    /** Posição atual da câmera no espaço de mundo do tabuleiro (X, Y, Z). */
+    public Point3D getPosicaoCameraMundo() {
+        return cameraRig.localToParent(camera.getTranslateX(), camera.getTranslateY(), camera.getTranslateZ());
+    }
+
+    /** Avança as animações contínuas dos cenários 3D de domínios ativos. */
+    public void avancarAnimacoesDominios(double dt) {
+        if (fechado || cenariosAtivos.isEmpty() || !Double.isFinite(dt) || dt <= 0.0) {
+            return;
+        }
+        double passo = Math.min(dt, 0.05);
+        for (CenarioAtivo ativoCenario : cenariosAtivos) {
+            ativoCenario.cenario().atualizar(passo);
+        }
+    }
+
+    /** Posiciona a câmera diretamente em um foco/distância/rotação específicos (útil para enquadramentos e QA). */
+    public void posicionarCamera(double focoX, double focoZ, double novaDistancia,
+                                 double anguloGiro, double anguloInclinacao) {
+        centro.setX(focoX);
+        centro.setZ(focoZ);
+        giro.setAngle(anguloGiro);
+        inclinacao.setAngle(anguloInclinacao);
+        distancia = Math.max(4, Math.min(1500, novaDistancia));
+        camera.setTranslateZ(-distancia);
+        atualizarFundoCena();
+        posicionarLegendas();
+    }
 
     public void carregar(EstadoMapa novo) {
         geracao++; cancelarPendentes(); estado=novo;
-        blocos.clear(); terreno.getChildren().clear(); sujos.clear(); revisoes.clear(); preview.getChildren().clear();
+        blocos.clear(); terreno.getChildren().clear(); terrenoInteriorDominio.getChildren().clear();
+        limparCenariosDominioAtivos();
+        sujos.clear(); revisoes.clear(); preview.getChildren().clear();
         for(int x=0;x<estado.getLargura();x+=16) for(int y=0;y<estado.getAltura();y+=16)
             sujos.add(new CoordenadaMapa(x/16,y/16));
+        assinaturaDominios3D="";
+        aplicarEstadoDominios(false);
         restaurar(); agendar();
     }
     public void atualizarCelula(CoordenadaMapa c) {
@@ -138,7 +270,35 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
                 sujos.add(bloco); revisoes.merge(bloco,1L,Long::sum);
             }
         }
+        if (dominioFocoInterior != null && !interiorDominioSujo) {
+            interiorDominioSujo = true;
+            Platform.runLater(() -> {
+                interiorDominioSujo = false;
+                if (!fechado && dominioFocoInterior != null) {
+                    reconstruirTerrenoInteriorDominio();
+                    reconstruirPisosDominios();
+                }
+            });
+        }
+        if (!cenariosAtivos.isEmpty() && !cenariosDominioSujo && celulaAfetaPilaresDeCenario(c)) {
+            cenariosDominioSujo = true;
+            Platform.runLater(() -> {
+                cenariosDominioSujo = false;
+                if (!fechado && estado != null) {
+                    assinaturaDominios3D = "";
+                    aplicarEstadoDominios(false);
+                }
+            });
+        }
         agendar();
+    }
+    private boolean celulaAfetaPilaresDeCenario(CoordenadaMapa c) {
+        for (CenarioAtivo ca : cenariosAtivos) {
+            if (ca.cenario().converterParedesEmPilares() && ca.contexto().contemCelula(c.x(), c.y())) {
+                return true;
+            }
+        }
+        return false;
     }
     private void agendar() {
         if(!ativo || fechado || agendado || sujos.isEmpty()) return;
@@ -155,9 +315,11 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
                 for(int y=bloco.y()*16;y<Math.min(estado.getAltura(),bloco.y()*16+16);y++) {
                     List<String> marcas=new ArrayList<>(estado.getMarcas(x,y));
                     var efeito=estado.getEfeito(x,y); if(efeito!=null) marcas.add("efeito:"+efeito.getTipo().name());
+                    Set<String> cssOcultos = cssDominioOcultoPorCelula.get(Dominio.coordKey(x, y));
                     marcas.removeIf(m -> !(m.contains("alcance") || m.startsWith("zona-") || m.startsWith("efeito:")
-                            || m.equals("tempestade-agua-overlay")));
-                    boolean parede=estado.isParede(x,y) && estado.getTerreno(x,y)!=TerrainData.TipoTerreno.OBJETO;
+                            || m.equals("tempestade-agua-overlay"))
+                            || (cssOcultos != null && cssOcultos.contains(m)));
+                    boolean parede=paredeVisual(x,y);
                     copia.add(new GeometriaTabuleiro.Celula(x,y,estado.getTile(x,y).getId(),parede,
                             new boolean[]{paredeVisual(x,y-1),paredeVisual(x,y+1),paredeVisual(x-1,y),paredeVisual(x+1,y)},List.copyOf(marcas)));
                 }
@@ -184,7 +346,9 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         mensagem.setText("Preparando tabuleiro…"); mensagem.setVisible(!pendentes.isEmpty());
     }
     private boolean paredeVisual(int x,int y) {
-        return estado.contem(x,y) && estado.isParede(x,y) && estado.getTerreno(x,y)!=TerrainData.TipoTerreno.OBJETO;
+        return estado.contem(x,y) && estado.isParede(x,y)
+                && estado.getTerreno(x,y)!=TerrainData.TipoTerreno.OBJETO
+                && !celulasParedesConvertidas.contains(Dominio.coordKey(x, y));
     }
     private MeshView criarMalha(GeometriaTabuleiro.Dados d) {
         TriangleMesh mesh=new TriangleMesh();
@@ -192,13 +356,15 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         MeshView view=new MeshView(mesh); view.setMaterial(material(d.material())); view.setUserData(d);
         if(d.material().startsWith("marca:") || d.material().startsWith("preview:")) {
             view.setMouseTransparent(true); view.setOpacity(cor(d.material()).getOpacity());
+            if(d.material().startsWith("preview:mascara-")) view.setCullFace(CullFace.NONE);
         }
         if(d.parede()) view.setScaleY(paredesBaixas?.18:1);
         return view;
     }
     private PhongMaterial material(String chave) {
         return materiais.computeIfAbsent(chave,k -> {
-            PhongMaterial m=new PhongMaterial(cor(k));
+            Color cor=cor(k);
+            PhongMaterial m=new PhongMaterial(Color.color(cor.getRed(),cor.getGreen(),cor.getBlue()));
             if(!k.startsWith("marca:") && !k.startsWith("preview:")) {
                 var tile=TileRegistry.getInstance().getById(k.startsWith("parede:")?k.substring(7):k);
                 if(tile!=null && tile.getTexturePath()!=null && !tile.getTexturePath().isBlank()) {
@@ -216,10 +382,13 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     }
     private Color cor(String chave) {
         if(chave.startsWith("marca:") || chave.startsWith("preview:")) {
-            if(chave.contains("movimento")) return Color.color(.15,.8,.55,.48);
+            if(chave.equals("preview:mascara-contorno")) return Color.color(.88,.7,1,.92);
+            if(chave.contains("movimento")) return Color.color(.08,.48,1,.55);
+            if(chave.contains("ataque-alcance")) return Color.color(1,.12,.12,.52);
             if(chave.contains("colisao")) return Color.color(1,.18,.15,.8);
             if(chave.contains("empuxo") || chave.contains("epicentro")) return Color.color(1,.68,.15,.8);
             if(chave.contains("FOGO")) return Color.color(1,.3,.08,.55);
+            if(chave.contains("hougou")) return Color.color(.48,.22,.85,.42);
             if(chave.contains("AGUA") || chave.contains("agua")) return Color.color(.1,.55,1,.45);
             if(chave.contains("ACIDO") || chave.contains("GAS")) return Color.color(.65,1,.15,.5);
             return Color.color(.65,.35,1,.5);
@@ -237,18 +406,406 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         return parede?base.deriveColor(0,.75,base.getBrightness()>.65?.9:1.5,1):base;
     }
     private void atualizarPaleta() {
-        materiais.forEach((chave,material) -> { if(!chave.startsWith("peca-"))material.setDiffuseColor(material.getDiffuseMap()!=null?Color.WHITE:cor(chave)); });
+        materiais.forEach((chave,material) -> {
+            if(!chave.startsWith("peca-")) {
+                Color cor=cor(chave);
+                material.setDiffuseColor(material.getDiffuseMap()!=null?Color.WHITE:Color.color(cor.getRed(),cor.getGreen(),cor.getBlue()));
+            }
+        });
     }
     private void ajustarParedes() {
         for(Group bloco:blocos.values()) for(Node n:bloco.getChildren())
             if(n.getUserData() instanceof GeometriaTabuleiro.Dados d && d.parede()) n.setScaleY(paredesBaixas?.18:1);
+        for(Node n:terrenoInteriorDominio.getChildren())
+            if(n.getUserData() instanceof GeometriaTabuleiro.Dados d && d.parede()) n.setScaleY(paredesBaixas?.18:1);
+    }
+
+    /** Atualiza esferas 3D, cenários customizados (Grau 1 e Grau 2 Irrestrito), terreno e miniaturas. */
+    public void atualizarDominios(Collection<Dominio> dominios, Dominio focoInterior) {
+        List<Dominio> filtradosGrau1 = dominios == null ? List.of()
+                : dominios.stream().filter(d -> d != null && d.isGrau1()).toList();
+        List<Dominio> filtradosIrrestritos = dominios == null ? List.of()
+                : dominios.stream().filter(d -> d != null && d.isIrrestrito()).toList();
+        Dominio focoValido = (focoInterior != null && focoInterior.isGrau1()) ? focoInterior : null;
+        Dominio focoAnterior = this.dominioFocoInterior;
+        this.dominiosGrau1 = filtradosGrau1;
+        this.dominiosIrrestritos = filtradosIrrestritos;
+        this.dominioFocoInterior = focoValido;
+        boolean entrouNoInterior = focoValido != null
+                && (focoAnterior == null || !Objects.equals(focoAnterior.getId(), focoValido.getId()));
+        aplicarEstadoDominios(entrouNoInterior);
+    }
+
+    /** Compatibilidade retroativa: delega para {@link #atualizarDominios(Collection, Dominio)}. */
+    public void atualizarDominiosGrau1(Collection<Dominio> dominios, Dominio focoInterior) {
+        atualizarDominios(dominios, focoInterior);
+    }
+
+    private void atualizarFundoCena() {
+        Paint destino;
+        if (dominioFocoInterior != null) {
+            Color corCenario = null;
+            for (CenarioAtivo ca : cenariosAtivos) {
+                Optional<Color> opt = ca.cenario().getCorFundoCeu(true);
+                if (opt.isPresent()) {
+                    corCenario = opt.get();
+                    break;
+                }
+            }
+            destino = corCenario != null ? corCenario : Color.BLACK;
+        } else {
+            Color corDentro = null;
+            Color corGlobal = null;
+            if (!cenariosAtivos.isEmpty()) {
+                Point3D eye = getPosicaoCameraMundo();
+                for (CenarioAtivo ca : cenariosAtivos) {
+                    boolean cameraDentro = ca.contexto().contemPontoMundo(eye.getX(), eye.getZ());
+                    if (cameraDentro) {
+                        Optional<Color> opt = ca.cenario().getCorFundoCeu(true);
+                        if (opt.isPresent()) {
+                            corDentro = opt.get();
+                            break;
+                        }
+                    } else if (corGlobal == null) {
+                        Optional<Color> opt = ca.cenario().getCorFundoCeu(false);
+                        if (opt.isPresent()) {
+                            corGlobal = opt.get();
+                        }
+                    }
+                }
+            }
+            destino = corDentro != null ? corDentro : (corGlobal != null ? corGlobal : amostraFundo.getFill());
+        }
+        if (!Objects.equals(cena.getFill(), destino)) {
+            cena.setFill(destino);
+        }
+    }
+
+    private String calcularAssinaturaDominios() {
+        StringBuilder sb = new StringBuilder();
+        sb.append(estado != null ? estado.getLargura() + "x" + estado.getAltura() : "0x0").append('|');
+        sb.append(dominioFocoInterior != null ? dominioFocoInterior.getId() : "EXT").append('#');
+        for (Dominio d : dominiosGrau1) {
+            sb.append("G1:").append(d.getId()).append(':').append(d.getCentroX()).append(',')
+                    .append(d.getCentroY()).append(',').append(d.getArea()).append(',')
+                    .append(d.getCssClass()).append(';');
+        }
+        for (Dominio d : dominiosIrrestritos) {
+            sb.append("G2:").append(d.getId()).append(':').append(d.getCentroX()).append(',')
+                    .append(d.getCentroY()).append(',').append(d.getArea()).append(',')
+                    .append(d.getCssClass()).append(';');
+        }
+        return sb.toString();
+    }
+
+    private void limparCenariosDominioAtivos() {
+        for (CenarioAtivo ca : cenariosAtivos) {
+            try {
+                ca.cenario().descartar();
+            } catch (RuntimeException ex) {
+                System.err.println("MAPA 3D: Falha ao descartar cenário " + ca.dominio().getId() + ": " + ex.getMessage());
+            }
+        }
+        cenariosAtivos.clear();
+        cenariosDominios3D.getChildren().clear();
+        pisosDominios3D.getChildren().clear();
+        celulasParedesConvertidas.clear();
+        cssDominioOcultoPorCelula.clear();
+    }
+
+    private void registrarCenarioAtivo(Dominio dominio, ContextoDominio3D ctx, CenarioDominio3D cenario) {
+        cenariosAtivos.add(new CenarioAtivo(dominio, ctx, cenario));
+        Group raizCenario = cenario.getRaiz();
+        if (raizCenario != null) {
+            DominioVisualUtil.marcarDecorativo(raizCenario);
+            cenariosDominios3D.getChildren().add(raizCenario);
+        }
+        if (cenario.ocultarMarcaDominioNoChao() && dominio.getCssClass() != null && !dominio.getCssClass().isBlank()) {
+            String css = dominio.getCssClass();
+            for (CoordenadaMapa c : ctx.celulas()) {
+                cssDominioOcultoPorCelula
+                        .computeIfAbsent(Dominio.coordKey(c.x(), c.y()), k -> new HashSet<>())
+                        .add(css);
+            }
+        }
+    }
+
+    private void registrarSupressaoParedesOriginaisDoDominio(Dominio dominio) {
+        if (dominio == null) {
+            return;
+        }
+        for (long key : dominio.getCoordenadas()) {
+            int tx = (int) (key >> 32);
+            int ty = (int) key;
+            if (estado == null || estado.contem(tx, ty)) {
+                celulasParedesConvertidas.add(key);
+            }
+        }
+    }
+
+    private void aplicarEstadoDominios(boolean enquadrarInterior) {
+        String novaAssinatura = calcularAssinaturaDominios();
+        if (!novaAssinatura.equals(assinaturaDominios3D)) {
+            Set<Long> paredesAntes = new HashSet<>(celulasParedesConvertidas);
+            Set<Long> marcasAntes = new HashSet<>(cssDominioOcultoPorCelula.keySet());
+            assinaturaDominios3D = novaAssinatura;
+            dominios3D.getChildren().clear();
+            limparCenariosDominioAtivos();
+            if (dominioFocoInterior != null) {
+                terreno.setVisible(false);
+                terrenoInteriorDominio.setVisible(true);
+                registrarSupressaoParedesOriginaisDoDominio(dominioFocoInterior);
+                EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcular(dominioFocoInterior);
+                ContextoDominio3D ctx = new ContextoDominio3D(dominioFocoInterior, estado, esfera);
+                Optional<CenarioDominio3D> optCenario = RegistroCenariosDominio3D.criar(ctx);
+                Color corEsfera = optCenario.flatMap(CenarioDominio3D::getCorEsferaInterior).orElse(null);
+                double fatorRaio = optCenario.map(CenarioDominio3D::getFatorRaioEsferaInterior).orElse(1.0);
+                MeshView esferaInterior = EsferaDominio3D.criarMalhaEsfera(esfera, true, corEsfera, fatorRaio);
+                if (optCenario.map(CenarioDominio3D::ocultarEsferaInterior).orElse(false)) {
+                    esferaInterior.setVisible(false);
+                }
+                dominios3D.getChildren().add(esferaInterior);
+                optCenario.ifPresent(cenario -> registrarCenarioAtivo(dominioFocoInterior, ctx, cenario));
+                reconstruirTerrenoInteriorDominio();
+                reconstruirPisosDominios();
+                if (enquadrarInterior && !actorLock) {
+                    centro.setX(esfera.centroX());
+                    centro.setZ(esfera.centroZ());
+                    double distIdeal = Math.max(10.0, esfera.raio() * 3.45);
+                    if (distancia > distIdeal * 1.35 || distancia < distIdeal * 0.65) {
+                        distancia = distIdeal;
+                    }
+                    zoom(1);
+                }
+            } else {
+                terreno.setVisible(true);
+                terrenoInteriorDominio.setVisible(false);
+                terrenoInteriorDominio.getChildren().clear();
+                for (Dominio dom : dominiosGrau1) {
+                    registrarSupressaoParedesOriginaisDoDominio(dom);
+                    EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcular(dom);
+                    dominios3D.getChildren().add(EsferaDominio3D.criarMalhaEsfera(esfera, false));
+                }
+                for (Dominio dom : dominiosIrrestritos) {
+                    registrarSupressaoParedesOriginaisDoDominio(dom);
+                    EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcular(dom);
+                    ContextoDominio3D ctx = new ContextoDominio3D(dom, estado, esfera);
+                    RegistroCenariosDominio3D.criar(ctx).ifPresent(cenario -> registrarCenarioAtivo(dom, ctx, cenario));
+                }
+                reconstruirPisosDominios();
+            }
+
+            Set<Long> celulasAlteradas = new HashSet<>(paredesAntes);
+            celulasAlteradas.addAll(celulasParedesConvertidas);
+            Set<Long> marcasDiff = new HashSet<>(marcasAntes);
+            marcasDiff.addAll(cssDominioOcultoPorCelula.keySet());
+            celulasAlteradas.addAll(marcasDiff);
+            if (estado != null && !celulasAlteradas.isEmpty()) {
+                marcarBlocosPorChaves(celulasAlteradas);
+                agendar();
+            }
+            atualizarFundoCena();
+        }
+        atualizarVisibilidadeMiniaturasDominio();
+        posicionarLegendas();
+    }
+
+    private void marcarBlocosPorChaves(Set<Long> chaves) {
+        if (estado == null || chaves.isEmpty()) {
+            return;
+        }
+        Set<CoordenadaMapa> blocosSujos = new HashSet<>();
+        for (long key : chaves) {
+            int cx = (int) (key >> 32);
+            int cy = (int) key;
+            for (int dx = -1; dx <= 1; dx++) {
+                for (int dy = -1; dy <= 1; dy++) {
+                    int nx = cx + dx;
+                    int ny = cy + dy;
+                    if (estado.contem(nx, ny)) {
+                        blocosSujos.add(new CoordenadaMapa(nx / 16, ny / 16));
+                    }
+                }
+            }
+        }
+        for (CoordenadaMapa bloco : blocosSujos) {
+            sujos.add(bloco);
+            revisoes.merge(bloco, 1L, Long::sum);
+        }
+    }
+
+    private void reconstruirPisosDominios() {
+        pisosDominios3D.getChildren().clear();
+        if (estado == null || cenariosAtivos.isEmpty()) {
+            return;
+        }
+        int indice = 0;
+        for (CenarioAtivo ca : cenariosAtivos) {
+            Map<PhongMaterial, List<CoordenadaMapa>> lotes = new IdentityHashMap<>();
+            for (CoordenadaMapa c : ca.contexto().celulas()) {
+                int tx = c.x();
+                int ty = c.y();
+                if (!estado.contem(tx, ty)) {
+                    continue;
+                }
+                if (paredeVisual(tx, ty)) {
+                    continue;
+                }
+                TileDefinition tile = estado.getTile(tx, ty);
+                PhongMaterial mat = ca.cenario().resolverMaterialChao(tx, ty, tile);
+                if (mat != null) {
+                    lotes.computeIfAbsent(mat, k -> new ArrayList<>()).add(c);
+                }
+            }
+            float alturaY = -0.005f - 0.0006f * indice++;
+            for (var entry : lotes.entrySet()) {
+                MeshView pisoMalha = criarMalhaPisoDominio(entry.getValue(), entry.getKey(), alturaY, ca.dominio().getId());
+                if (pisoMalha != null) {
+                    pisosDominios3D.getChildren().add(pisoMalha);
+                }
+            }
+        }
+    }
+
+    private MeshView criarMalhaPisoDominio(List<CoordenadaMapa> celulas, PhongMaterial material,
+                                           float alturaY, String dominioId) {
+        if (celulas == null || celulas.isEmpty()) {
+            return null;
+        }
+        float[] pontos = new float[celulas.size() * 12];
+        int[] faces = new int[celulas.size() * 12];
+        int pIdx = 0;
+        int fIdx = 0;
+        int vBase = 0;
+        for (CoordenadaMapa c : celulas) {
+            float x = c.x();
+            float z = c.y();
+            pontos[pIdx++] = x;     pontos[pIdx++] = alturaY; pontos[pIdx++] = z;
+            pontos[pIdx++] = x + 1; pontos[pIdx++] = alturaY; pontos[pIdx++] = z;
+            pontos[pIdx++] = x + 1; pontos[pIdx++] = alturaY; pontos[pIdx++] = z + 1;
+            pontos[pIdx++] = x;     pontos[pIdx++] = alturaY; pontos[pIdx++] = z + 1;
+
+            faces[fIdx++] = vBase;     faces[fIdx++] = 0;
+            faces[fIdx++] = vBase + 1; faces[fIdx++] = 1;
+            faces[fIdx++] = vBase + 2; faces[fIdx++] = 2;
+            faces[fIdx++] = vBase;     faces[fIdx++] = 0;
+            faces[fIdx++] = vBase + 2; faces[fIdx++] = 2;
+            faces[fIdx++] = vBase + 3; faces[fIdx++] = 3;
+            vBase += 4;
+        }
+        TriangleMesh mesh = new TriangleMesh();
+        mesh.getPoints().setAll(pontos);
+        mesh.getTexCoords().setAll(0, 0, 1, 0, 1, 1, 0, 1);
+        mesh.getFaces().setAll(faces);
+        MeshView view = new MeshView(mesh);
+        view.setMaterial(material);
+        view.setMouseTransparent(true);
+        view.setUserData("dominio-piso:" + dominioId);
+        return view;
+    }
+
+    private void reconstruirTerrenoInteriorDominio() {
+        terrenoInteriorDominio.getChildren().clear();
+        if (estado == null || dominioFocoInterior == null) {
+            return;
+        }
+        List<GeometriaTabuleiro.Celula> celulasInterior = new ArrayList<>();
+        for (long key : dominioFocoInterior.getCoordenadas()) {
+            int x = (int) (key >> 32);
+            int y = (int) key;
+            if (!estado.contem(x, y)) {
+                continue;
+            }
+            List<String> marcas = new ArrayList<>(estado.getMarcas(x, y));
+            var efeito = estado.getEfeito(x, y);
+            if (efeito != null) {
+                marcas.add("efeito:" + efeito.getTipo().name());
+            }
+            Set<String> cssOcultos = cssDominioOcultoPorCelula.get(key);
+            marcas.removeIf(m -> !(m.contains("alcance") || m.startsWith("zona-") || m.startsWith("efeito:")
+                    || m.equals("tempestade-agua-overlay"))
+                    || (cssOcultos != null && cssOcultos.contains(m)));
+            boolean parede = paredeVisual(x, y);
+            celulasInterior.add(new GeometriaTabuleiro.Celula(x, y, estado.getTile(x, y).getId(), parede,
+                    new boolean[] {
+                            paredeVisualNoDominio(x, y - 1),
+                            paredeVisualNoDominio(x, y + 1),
+                            paredeVisualNoDominio(x - 1, y),
+                            paredeVisualNoDominio(x + 1, y)
+                    }, List.copyOf(marcas)));
+        }
+        if (!celulasInterior.isEmpty()) {
+            var dados = GeometriaTabuleiro.construir(celulasInterior);
+            terrenoInteriorDominio.getChildren().setAll(dados.stream().map(this::criarMalha).toList());
+            ajustarParedes();
+        }
+    }
+
+    private boolean paredeVisualNoDominio(int x, int y) {
+        return dominioFocoInterior != null && dominioFocoInterior.contemCoordenada(x, y) && paredeVisual(x, y);
+    }
+
+    private boolean miniaturaVisivelNoDominio(Personagem p) {
+        if (p == null) {
+            return false;
+        }
+        // Objetos destrutíveis do mapa original não são levados para dentro de domínios ativos
+        if (p instanceof ObjetoDestrutivel) {
+            if (dominioFocoInterior != null) {
+                return false;
+            }
+            for (Dominio dom : dominiosGrau1) {
+                if (dom.contemPersonagem(p)) {
+                    return false;
+                }
+            }
+            for (Dominio dom : dominiosIrrestritos) {
+                if (dom.contemPersonagem(p)) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (dominioFocoInterior != null) {
+            return dominioFocoInterior.contemPersonagem(p);
+        }
+        if (!dominiosGrau1.isEmpty()) {
+            for (Dominio dom : dominiosGrau1) {
+                if (dom.contemPersonagem(p)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private void atualizarVisibilidadeMiniaturasDominio() {
+        for (var entry : miniaturas.entrySet()) {
+            boolean visivel = miniaturaVisivelNoDominio(entry.getKey());
+            Miniatura m = entry.getValue();
+            m.raiz.setVisible(visivel);
+            if (!visivel) {
+                m.token.setVisible(false);
+            }
+        }
     }
 
     public void atualizarCombatentes(List<Personagem> lista) {
         combatentes=lista.stream().filter(Objects::nonNull).toList();
         Set<Personagem> vivos=Collections.newSetFromMap(new IdentityHashMap<>());
         for(Personagem p:combatentes) if(p.isAtivoNoCombate() || p instanceof ObjetoDestrutivel o && o.isIntacto()) {
-            vivos.add(p); Miniatura m=miniaturas.computeIfAbsent(p,this::criarMiniatura);
+            vivos.add(p);
+            String chaveVisual = chaveVisualMiniatura(p);
+            Miniatura existente = miniaturas.get(p);
+            if (existente != null && !Objects.equals(existente.modeloChave, chaveVisual)) {
+                if (existente.movimento != null) existente.movimento.stop();
+                if (existente.animacaoRotacao != null) existente.animacaoRotacao.stop();
+                motorAnimacoes.remover(existente.figura);
+                pecas.getChildren().remove(existente.raiz);
+                legendas.getChildren().remove(existente.token);
+                miniaturas.remove(p);
+            }
+            Miniatura m=miniaturas.computeIfAbsent(p,this::criarMiniatura);
             double x=p.getPosX()+p.getTamanhoX()/2.0, z=p.getPosY()+p.getTamanhoY()/2.0;
             if(m.movimento!=null) m.movimento.stop();
             if(ativo && animar && m.inicializada && (m.raiz.getTranslateX()!=x || m.raiz.getTranslateZ()!=z)) {
@@ -257,74 +814,254 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
                         new KeyValue(m.raiz.translateZProperty(),z,Interpolator.EASE_OUT)));
                 m.movimento.play(); legendasAnimadas.start();
             } else { m.raiz.setTranslateX(x); m.raiz.setTranslateZ(z); }
+            atualizarRotacaoMiniatura(p, m);
             m.inicializada=true;
-            m.raiz.setScaleX(Math.max(1,p.getTamanhoX())); m.raiz.setScaleZ(Math.max(1,p.getTamanhoY()));
-            m.nome.setText(p.getNome()+"\nHP "+Math.round(p.getVidaAtual())+" · TU "+p.getContadorTU()
-                    +(p.getOxigenio()<100?" · O₂ "+p.getOxigenio():""));
-            m.nome.setAccessibleText(m.nome.getText());
-            m.base.setMaterial(materialPeca(p,alvos.contains(p)));
+            int tx=Math.max(1,p.getTamanhoX()), ty=Math.max(1,p.getTamanhoY());
+            m.raiz.setScaleX(tx); m.raiz.setScaleZ(ty);
+            m.escalaAltura.setY(escalaAltura(p));
+            m.nome.setText(p.getNome());
+            m.token.setAccessibleText(p.getNome());
+            atualizarRetrato(p, m);
+            atualizarMaterialMiniatura(p, m);
         }
         for(Personagem p:List.copyOf(miniaturas.keySet())) if(!vivos.contains(p)) {
             Miniatura m=miniaturas.remove(p); if(m.movimento!=null)m.movimento.stop();
-            pecas.getChildren().remove(m.raiz); legendas.getChildren().remove(m.nome);
+            if(m.animacaoRotacao!=null)m.animacaoRotacao.stop();
+            motorAnimacoes.remover(m.figura);
+            pecas.getChildren().remove(m.raiz); legendas.getChildren().remove(m.token);
         }
+        atualizarVisibilidadeMiniaturasDominio();
         posicionarLegendas();
     }
     private PhongMaterial materialPeca(Personagem p,boolean alvo) {
+        if (p == ator.get()) return materiais.computeIfAbsent("peca-ator", k -> new PhongMaterial(Color.YELLOW));
         String chave=alvo?"peca-alvo":p instanceof ObjetoDestrutivel?"peca-objeto":jogador.test(p)?"peca-jogador":"peca-inimigo";
         return materiais.computeIfAbsent(chave,k -> new PhongMaterial(alvo?Color.GOLD:
                 p instanceof ObjetoDestrutivel?Color.SIENNA:jogador.test(p)?Color.TURQUOISE:Color.SALMON));
     }
+    /** Escala padrão 1:1 de altura no mapa 3D baseada no menor lado ocupado no grid. */
+    public static double escalaAltura(int tamanhoX, int tamanhoY) {
+        return Math.min(Math.max(1, tamanhoX), Math.max(1, tamanhoY));
+    }
+
+    /** Escala de altura no mapa 3D respeitando altura customizada positiva, ou fallback 1:1. */
+    public static double escalaAltura(int tamanhoX, int tamanhoY, double alturaConfigurada) {
+        if (Double.isFinite(alturaConfigurada) && alturaConfigurada > 0.0) {
+            return alturaConfigurada;
+        }
+        return escalaAltura(tamanhoX, tamanhoY);
+    }
+
+    public static double escalaAltura(Personagem p) {
+        if (p == null) {
+            return 1.0;
+        }
+        return escalaAltura(p.getTamanhoX(), p.getTamanhoY(), p.getAltura());
+    }
+
+    /** Crescimento suavizado (raiz quadrada) para o retrato/card 2D acompanhando o porte do peão. */
+    public static double fatorTamanhoCard(int tamanhoX, int tamanhoY, double alturaConfigurada) {
+        double baseTamanho = escalaAltura(tamanhoX, tamanhoY);
+        double altura = escalaAltura(tamanhoX, tamanhoY, alturaConfigurada);
+        double referencia = Math.max(1.0, Math.max(baseTamanho, altura));
+        return Math.sqrt(referencia);
+    }
+
+    private void atualizarMaterialMiniatura(Personagem p, Miniatura miniatura) {
+        miniatura.token.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("selected"), alvos.contains(p));
+        miniatura.token.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("actor"), p == ator.get());
+        if (!miniatura.modeloPadrao) {
+            miniatura.base.setMaterial(materialPeca(p, alvos.contains(p)));
+            return;
+        }
+        miniatura.base.setMaterial(materialPeca(p, alvos.contains(p)));
+        // Atualiza apenas as primitivas diretas do peão genérico; armas montadas ficam em Group próprio.
+        for (Node parte : miniatura.corpo.getChildren()) {
+            if (parte instanceof Shape3D forma) {
+                boolean cabeca = parte instanceof Sphere && p != ator.get();
+                forma.setMaterial(cabeca ? materiais.computeIfAbsent("peca-pele", k -> new PhongMaterial(Color.BISQUE))
+                        : materialPeca(p, false));
+            }
+        }
+    }
+    private String chaveVisualMiniatura(Personagem p) {
+        if (p instanceof ObjetoDestrutivel) {
+            return "objeto";
+        }
+        String chaveModelo = Modelo3DCatalogo.getInstance().resolverChaveModelo(p);
+        return chaveModelo
+                + (p.isRadiante() ? "|radiante" : "")
+                + (jogador.test(p) ? "|jog" : "|inim")
+                + FabricaMiniatura3D.assinaturaEstadoVisual(p);
+    }
     private Miniatura criarMiniatura(Personagem p) {
         Group g=new Group();
-        Shape3D base=jogador.test(p)?new Cylinder(.44,.10,12):new Box(.86,.10,.86);
+        boolean ehJogador=jogador.test(p);
+        Shape3D base=ehJogador?new Cylinder(.44,.10,12):new Box(.86,.10,.86);
         base.setTranslateY(-.06); base.setMaterial(materialPeca(p,false)); g.getChildren().add(base);
+        Shape3D aroRadiante=null;
+        Group corpoGrupo=new Group();
+        Rotate rotacaoDirecao=new Rotate(p.getDirecaoMapa(), Rotate.Y_AXIS);
+        Scale escalaAltura=new Scale(1,1,1,0,-.10,0);
+        corpoGrupo.getTransforms().addAll(rotacaoDirecao, escalaAltura);
+        boolean modeloPadrao=false;
+        Group figura=null;
         if(p instanceof ObjetoDestrutivel) {
-            Box caixa=new Box(.7,.55,.7); caixa.setTranslateY(-.36); caixa.setMaterial(materialPeca(p,false)); g.getChildren().add(caixa);
+            Box caixa=new Box(.7,.55,.7); caixa.setTranslateY(-.36); caixa.setMaterial(materialPeca(p,false)); corpoGrupo.getChildren().add(caixa);
         } else {
-            Cylinder corpo=new Cylinder(.20,.62,6); corpo.setTranslateY(-.42); corpo.setMaterial(materialPeca(p,false));
-            Sphere cabeca=new Sphere(.19,8); cabeca.setTranslateY(-.91); cabeca.setMaterial(new PhongMaterial(Color.BISQUE));
-            Box braco=new Box(.60,.12,.16); braco.setTranslateY(-.6); braco.setMaterial(materialPeca(p,false));
-            g.getChildren().addAll(corpo,cabeca,braco);
+            if(p.isRadiante()) {
+                aroRadiante=fabricaMiniaturas.criarAroRadiante(ehJogador);
+                g.getChildren().add(aroRadiante);
+            }
+            Optional<Modelo3DDef> modelo=Modelo3DCatalogo.getInstance().resolver(p);
+            if(modelo.isPresent()) {
+                figura=fabricaMiniaturas.construirFigura(modelo.get(), p);
+                corpoGrupo.getChildren().add(figura);
+                motorAnimacoes.registrar(figura, MotorAnimacao3D.sementePorInstancia(p));
+            } else {
+                modeloPadrao=true;
+                Cylinder corpo=new Cylinder(.20,.62,6); corpo.setTranslateY(-.42);
+                Sphere cabeca=new Sphere(.19,8); cabeca.setTranslateY(-.91);
+                Box braco=new Box(.60,.12,.16); braco.setTranslateY(-.6);
+                corpoGrupo.getChildren().addAll(corpo,cabeca,braco);
+                Group complementos = fabricaMiniaturas.construirComplementosPeaoGenerico(p);
+                if (complementos != null) {
+                    figura = complementos;
+                    corpoGrupo.getChildren().add(figura);
+                    motorAnimacoes.registrar(figura, MotorAnimacao3D.sementePorInstancia(p));
+                }
+            }
         }
-        for(Node n:g.getChildren())n.setUserData(p);
-        Label nome=new Label(); nome.getStyleClass().add("mapa3d-legenda"); nome.setMouseTransparent(true);
-        nome.layoutBoundsProperty().addListener(o -> posicionarLegendas());
-        pecas.getChildren().add(g); legendas.getChildren().add(nome);
-        return new Miniatura(g,base,nome);
+        g.getChildren().add(corpoGrupo);
+        FabricaMiniatura3D.aplicarUserDataRecursivo(g,p);
+        Label nome=new Label(); nome.getStyleClass().add("mapa3d-token-nome");
+        nome.setAlignment(Pos.CENTER); nome.setWrapText(true); nome.setMaxWidth(96);
+        Pane retrato=new Pane(); retrato.setMinSize(0,0);
+        Pane arte=new Pane(); arte.setPrefSize(90,90); arte.resize(90,90); arte.setManaged(false);
+        retrato.getChildren().add(arte);
+        retrato.setVisible(!(p instanceof ObjetoDestrutivel)); retrato.setManaged(retrato.isVisible());
+        VBox token=new VBox(2,retrato,nome); token.setAlignment(Pos.TOP_CENTER);
+        token.setManaged(false); token.setPickOnBounds(false); token.setUserData(p);
+        token.setOnMouseClicked(e -> {
+            if(!arrastou && !e.isAltDown() && !e.isControlDown() && e.getButton()!=MouseButton.MIDDLE)
+                clique.accept(new CoordenadaMapa(p.getPosX(),p.getPosY()),e);
+            e.consume();
+        });
+        token.setOnMouseEntered(e -> {
+            ultimoHover=new CoordenadaMapa(p.getPosX(),p.getPosY()); hover.accept(ultimoHover);
+        });
+        token.getStyleClass().add("mapa3d-token");
+        pecas.getChildren().add(g); legendas.getChildren().add(token);
+        return new Miniatura(g,corpoGrupo,figura,rotacaoDirecao,escalaAltura,base,aroRadiante,modeloPadrao,nome,token,retrato,arte,chaveVisualMiniatura(p));
+    }
+
+    private void atualizarRetrato(Personagem p, Miniatura m) {
+        if (p instanceof ObjetoDestrutivel) return;
+        String raca=p.getRaca()==null?"":p.getRaca().getNome();
+        boolean corte=!jogador.test(p) && "Corte Infernal".equals(raca);
+        String assinatura=p.getNome()+"|"+p.getNomeBaseImagem()+"|"+corte+"|"+p.isRadiante();
+        if(assinatura.equals(m.assinaturaRetrato))return;
+        m.assinaturaRetrato=assinatura;
+        Pane arte=m.arte; arte.getChildren().clear();
+        arte.getStyleClass().setAll("player-card");
+        if(corte)arte.getStyleClass().add("infernal-court-card");
+        if(corte) {
+            arte.getChildren().add(caminho("M 45 1 L 52 11 L 48 10 L 52 18 Q 60 24 66 21 Q 64 29 73 35 L 76 29 Q 87 38 84 48 Q 81 58 68 60 Q 60 65 58 72 L 64 70 Q 61 79 51 80 L 45 89 L 39 80 Q 29 79 26 70 L 32 72 Q 30 65 22 60 Q 9 58 6 48 Q 3 38 14 29 L 17 35 Q 26 29 24 21 Q 30 24 38 18 L 42 10 L 38 11 Z", "court-portrait-crest"));
+        }
+        Circle fundo=new Circle(45,45,32); fundo.getStyleClass().add("mapa3d-token-fundo");
+        arte.getChildren().add(fundo);
+        Image imagem=CharacterImageResolver.getToken(p,96,96);
+        if(imagem==null || imagem.isError())imagem=CharacterImageResolver.getPortrait(p,96,96);
+        if(imagem!=null && !imagem.isError()) {
+            ImageView view=new ImageView(imagem); view.setFitWidth(68); view.setFitHeight(68);
+            view.relocate(11,11); view.setSmooth(true);
+            view.setClip(corte?new Polygon(34,0,68,34,34,68,0,34):new Circle(34,34,32));
+            arte.getChildren().add(view);
+        } else {
+            Label inicial=new Label(p.getNome()==null || p.getNome().isBlank()?"?":p.getNome().substring(0,1));
+            inicial.getStyleClass().add("mapa3d-token-inicial"); inicial.setAlignment(Pos.CENTER);
+            inicial.resizeRelocate(11,11,68,68); inicial.setManaged(false); arte.getChildren().add(inicial);
+        }
+        if(p.isRadiante()) {
+            Rectangle filtro=new Rectangle(68,68); filtro.relocate(11,11); filtro.getStyleClass().add("portrait-radiante-overlay");
+            filtro.setOpacity(.42);
+            filtro.setClip(corte?new Polygon(34,0,68,34,34,68,0,34):new Circle(34,34,32));
+            arte.getChildren().add(filtro);
+        }
+        if(corte) {
+            arte.getChildren().addAll(caminho("M 45 10 L 80 45 L 45 80 L 10 45 Z","court-portrait-rim"),
+                    caminho("M 45 13 L 77 45 L 45 77 L 13 45 Z","court-portrait-inlay"),
+                    caminho("M 45 77 L 50 82 L 45 87 L 40 82 Z","court-portrait-gem"));
+        } else {
+            Circle aro=new Circle(45,45,33); aro.getStyleClass().add("gothic-portrait-ring");
+            arte.getChildren().addAll(aro,
+                    caminho("M 16 16 H 74 V 74 H 16 Z M 20 20 H 70 V 70 H 20 Z M 45 8 L 82 45 L 45 82 L 8 45 Z","gothic-portrait-inlay"),
+                    caminho("M 45 3 L 48 8 L 45 12 L 42 8 Z M 45 78 L 48 82 L 45 87 L 42 82 Z","gothic-portrait-seal"));
+        }
+        arte.getChildren().add(caminho("M 45 3 L 87 45 L 45 87 L 3 45 Z","mapa3d-token-destaque"));
+    }
+    private SVGPath caminho(String dados,String classe) {
+        SVGPath forma=new SVGPath(); forma.setContent(dados); forma.getStyleClass().add(classe); return forma;
     }
     public void destacar(Collection<Personagem> lista) {
         alvos.clear(); alvos.addAll(lista);
-        miniaturas.forEach((p,m) -> { m.base.setMaterial(materialPeca(p,alvos.contains(p)));
-            m.nome.pseudoClassStateChanged(javafx.css.PseudoClass.getPseudoClass("selected"),alvos.contains(p)); });
+        miniaturas.forEach(this::atualizarMaterialMiniatura);
     }
     public void apresentarPreview(Collection<CoordenadaMapa> coords, String tipo, Collection<CoordenadaMapa> epicentros) {
+        apresentarPreview(coords, tipo, List.of(), epicentros);
+    }
+    public void apresentarPreview(Collection<CoordenadaMapa> coords, String tipo,
+            Collection<CoordenadaMapa> areasConfirmadas, Collection<CoordenadaMapa> epicentros) {
         preview.getChildren().clear();
+        if(!areasConfirmadas.isEmpty()) {
+            MeshView confirmadas=criarMalha(GeometriaTabuleiro.marcacao(areasConfirmadas,"preview:aoe-confirmada"));
+            confirmadas.setTranslateY(.004); preview.getChildren().add(confirmadas);
+        }
         if(!coords.isEmpty()) preview.getChildren().add(criarMalha(GeometriaTabuleiro.marcacao(coords,"preview:"+tipo)));
         if(!epicentros.isEmpty()) {
             MeshView marcas=criarMalha(GeometriaTabuleiro.marcacao(epicentros,"preview:epicentro"));
             marcas.setTranslateY(-.01); preview.getChildren().add(marcas);
         }
     }
+    public void apresentarMascaras(Collection<GeometriaTabuleiro.Mascara> mascaras) {
+        if (estado==null || mascaras.isEmpty()) return;
+        for (GeometriaTabuleiro.Dados dados : GeometriaTabuleiro.mascaras(mascaras, estado.getLargura(), estado.getAltura())) {
+            if (dados.faces().length>0) preview.getChildren().add(criarMalha(dados));
+        }
+    }
     private void posicionarLegendas() {
         if(!ativo || raiz.getScene()==null)return;
-        List<Rectangle2D> ocupados=new ArrayList<>();
+        List<Rectangle2D> nomesOcupados=new ArrayList<>();
         List<Map.Entry<Personagem,Miniatura>> ordem=new ArrayList<>(miniaturas.entrySet());
-        ordem.sort(Comparator.comparingInt((Map.Entry<Personagem,Miniatura> e) -> prioridadeLegenda(e.getKey()))
+        ordem.sort(Comparator.comparingInt((Map.Entry<Personagem,Miniatura> e) -> prioridadeLegenda(e.getKey())).reversed()
                 .thenComparing(e -> e.getKey().getNome()));
         for(var entrada:ordem) {
             Miniatura m=entrada.getValue();Personagem p=entrada.getKey();
-            boolean importante=prioridadeLegenda(p)<3;
-            if(!importante && raiz.getHeight()/distancia<=20){m.nome.setVisible(false);continue;}
-            Point3D ponto=m.raiz.localToScene(new Point3D(0,-1.35,0),true);
-            Point2D local=legendas.sceneToLocal(ponto.getX(),ponto.getY());
-            double largura=m.nome.prefWidth(-1),altura=m.nome.prefHeight(-1);
-            double x=local.getX()-largura/2,y=local.getY()-altura;
-            Rectangle2D caixa=new Rectangle2D(x,y,largura+3,altura+3);
-            boolean visivel=x>=0 && y>=0 && x+largura<=raiz.getWidth() && y+altura<=raiz.getHeight();
-            if(visivel && !importante)for(Rectangle2D outra:ocupados)if(outra.intersects(caixa)){visivel=false;break;}
-            m.nome.setVisible(visivel);
-            if(visivel){m.nome.relocate(x,y);ocupados.add(caixa);}
+            if(!m.raiz.isVisible() || !miniaturaVisivelNoDominio(p)) {
+                m.token.setVisible(false);
+                continue;
+            }
+            Bounds projecao=m.raiz.localToScene(m.raiz.getBoundsInLocal(),true);
+            if(projecao==null){m.token.setVisible(false);continue;}
+            Point2D local=legendas.sceneToLocal((projecao.getMinX()+projecao.getMaxX())/2,projecao.getMinY());
+            double tamanho=Math.max(28,Math.min(80,raiz.getHeight()/distancia*1.8*fatorTamanhoCard(p.getTamanhoX(),p.getTamanhoY(),p.getAltura())));
+            m.retrato.setPrefSize(tamanho,tamanho); m.retrato.setMaxSize(tamanho,tamanho);
+            m.arte.getTransforms().setAll(new Scale(tamanho/90,tamanho/90,0,0));
+            double largura=Math.max(tamanho,Math.min(96,m.nome.prefWidth(-1)));
+            double altura=m.token.prefHeight(largura);
+            double x=local.getX()-largura/2,y=local.getY()-altura-8;
+            m.token.setVisible(x+largura>=0 && y+altura>=0 && x<=raiz.getWidth() && y<=raiz.getHeight());
+            m.token.resizeRelocate(x,y,largura,altura); m.token.layout();
+            m.nome.setTranslateY(0);
+            if(m.token.isVisible()) {
+                Bounds limites=m.nome.localToParent(m.nome.getLayoutBounds());
+                double nomeY=y+limites.getMinY();
+                Rectangle2D caixa=new Rectangle2D(x+limites.getMinX(),nomeY,limites.getWidth()+4,limites.getHeight()+4);
+                for(int tentativa=0;tentativa<8 && nomesOcupados.stream().anyMatch(caixa::intersects);tentativa++)
+                    caixa=new Rectangle2D(caixa.getMinX(),caixa.getMinY()-14,caixa.getWidth(),caixa.getHeight());
+                m.token.setLayoutY(y+caixa.getMinY()-nomeY); nomesOcupados.add(caixa);
+            }
+            m.token.toFront();
         }
     }
     private int prioridadeLegenda(Personagem p) {
@@ -333,24 +1070,60 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         return alvos.contains(p)?2:3;
     }
     private void configurarMouse() {
-        cena.setOnMousePressed(e -> { ancoraX=e.getSceneX(); ancoraY=e.getSceneY(); arrastou=false; });
+        cena.setOnMousePressed(e -> { raiz.requestFocus(); ancoraX=e.getSceneX(); ancoraY=e.getSceneY(); arrastou=false; });
         cena.setOnMouseDragged(e -> {
             double dx=e.getSceneX()-ancoraX,dy=e.getSceneY()-ancoraY;
-            if(e.isMiddleButtonDown() || e.isAltDown() && e.isPrimaryButtonDown()) {
-                if(Math.abs(dx)+Math.abs(dy)>3)arrastou=true;
-                if(e.isMiddleButtonDown()) deslocar(-dx*distancia/700,-dy*distancia/700);
-                else girar(dx*.4,dy*.3);
+            if(e.isMiddleButtonDown() && !actorLock || e.isPrimaryButtonDown()) {
+                if (!arrastou && Math.hypot(dx, dy) <= 3) return;
+                arrastou=true;
+                if(e.isMiddleButtonDown()) deslocar(dx*distancia/700,dy*distancia/700);
+                else girar(dx*.4,(actorLock ? dy : -dy)*.3);
                 ancoraX=e.getSceneX(); ancoraY=e.getSceneY(); e.consume();
             }
         });
         cena.setOnMouseClicked(e -> {
-            if(!arrastou && !e.isAltDown() && e.getButton()!=MouseButton.MIDDLE) clique.accept(coordenada(e),e);
+            if(!arrastou && !e.isAltDown() && !e.isControlDown() && e.getButton()!=MouseButton.MIDDLE) clique.accept(coordenada(e),e);
             e.consume();
         });
         cena.setOnMouseMoved(e -> { CoordenadaMapa c=coordenada(e);
             if(!Objects.equals(c,ultimoHover)) { ultimoHover=c; hover.accept(c); posicionarLegendas(); } });
         cena.setOnMouseExited(e -> { ultimoHover=null; hover.accept(null); });
-        cena.setOnScroll(e -> { if(e.isControlDown()) { zoom(e.getDeltaY()>0?.9:1.1);e.consume(); } });
+        cena.setOnScroll(e -> { if(e.getDeltaY()!=0) { zoom(e.getDeltaY()>0?.9:1.1);e.consume(); } });
+    }
+    private void configurarTeclado() {
+        raiz.setFocusTraversable(true);
+        raiz.focusedProperty().addListener((o, a, focado) -> { if (!focado) teclas.clear(); });
+        raiz.setOnKeyPressed(e -> {
+            if (!ativo) return;
+            KeyCode codigo = e.getCode();
+            if (e.isControlDown() && codigo == KeyCode.R) { restaurar(); e.consume(); return; }
+            if (e.isControlDown() || e.isAltDown() || e.isMetaDown()) return;
+            if (!actorLock && (codigo == KeyCode.W || codigo == KeyCode.A || codigo == KeyCode.S || codigo == KeyCode.D)) {
+                teclas.add(codigo); e.consume();
+            } else if (codigo == KeyCode.PLUS || codigo == KeyCode.ADD || codigo == KeyCode.EQUALS) {
+                velocidade = Math.min(100, velocidade * 1.25); e.consume();
+            } else if (codigo == KeyCode.MINUS || codigo == KeyCode.SUBTRACT) {
+                velocidade = Math.max(1, velocidade / 1.25); e.consume();
+            }
+        });
+        raiz.setOnKeyReleased(e -> teclas.remove(e.getCode()));
+    }
+    public void iniciarTurno(Personagem personagem) {
+        atorTravado = personagem;
+        miniaturas.forEach(this::atualizarMaterialMiniatura);
+        if (actorLock && personagem != null) focarAtor();
+    }
+    private void focarAtor() {
+        if (atorTravado == null) return;
+        centralizar(atorTravado);
+        distancia = Math.max(6, Math.max(atorTravado.getTamanhoX(), atorTravado.getTamanhoY()) * 4.0);
+        zoom(1);
+    }
+    private void centralizar(Personagem p) {
+        centro.setX(p.getPosX() + p.getTamanhoX() / 2.0);
+        centro.setZ(p.getPosY() + p.getTamanhoY() / 2.0);
+        atualizarFundoCena();
+        posicionarLegendas();
     }
     public CoordenadaMapa coordenada(MouseEvent evento) {
         PickResult r=evento.getPickResult(); if(r==null || r.getIntersectedNode()==null)return null;
@@ -362,33 +1135,75 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     }
     public void girar(double horizontal,double vertical) {
         giro.setAngle(giro.getAngle()+horizontal);
-        inclinacao.setAngle(Math.max(-80,Math.min(-30,inclinacao.getAngle()+vertical))); posicionarLegendas();
+        double novaInclinacao=inclinacao.getAngle()+vertical;
+        inclinacao.setAngle(actorLock ? Math.max(-80,Math.min(-30,novaInclinacao)) : novaInclinacao);
+        atualizarFundoCena();
+        posicionarLegendas();
     }
     public void deslocar(double x,double z) {
         double a=Math.toRadians(giro.getAngle()); centro.setX(centro.getX()+x*Math.cos(a)+z*Math.sin(a));
-        centro.setZ(centro.getZ()-x*Math.sin(a)+z*Math.cos(a)); posicionarLegendas();
+        centro.setZ(centro.getZ()-x*Math.sin(a)+z*Math.cos(a)); atualizarFundoCena(); posicionarLegendas();
     }
-    public void zoom(double fator) { distancia=Math.max(4,Math.min(1500,distancia*fator));camera.setTranslateZ(-distancia);posicionarLegendas(); }
+    public void zoom(double fator) { distancia=Math.max(4,Math.min(1500,distancia*fator));camera.setTranslateZ(-distancia);atualizarFundoCena();posicionarLegendas(); }
     public void restaurar() {
-        if(estado!=null) { centro.setX(estado.getLargura()/2.0);centro.setZ(estado.getAltura()/2.0);
+        if (modoLivre != null) modoLivre.setSelected(true);
+        if (dominioFocoInterior != null) {
+            EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcular(dominioFocoInterior);
+            centro.setX(esfera.centroX());
+            centro.setZ(esfera.centroZ());
+            distancia = Math.max(10.0, esfera.raio() * 3.45);
+        } else if(estado!=null) { centro.setX(estado.getLargura()/2.0);centro.setZ(estado.getAltura()/2.0);
             distancia=Math.max(12,Math.max(estado.getLargura(),estado.getAltura())*1.65); }
         giro.setAngle(0); inclinacao.setAngle(-45); zoom(1);
     }
-    public void centralizarAtor() { Personagem p=ator.get();if(p!=null){centro.setX(p.getPosX()+.5);centro.setZ(p.getPosY()+.5);posicionarLegendas();} }
+    public void centralizarAtor() { Personagem p=atorTravado != null ? atorTravado : ator.get(); if(p!=null) centralizar(p); }
     public void ativar(boolean valor) {
         ativo=valor;raiz.setVisible(valor);raiz.setManaged(valor);
-        if(valor) { agendar(); atualizarCombatentes(combatentes);Platform.runLater(this::posicionarLegendas); }
-        else { geracao++; finalizarMovimentos(); sujos.addAll(pendentes.keySet()); cancelarPendentes(); }
+        if(valor) { ultimoQuadro=0; movimentoCamera.start(); agendar(); atualizarCombatentes(combatentes);Platform.runLater(this::posicionarLegendas); }
+        else { movimentoCamera.stop(); ultimoQuadro=0; teclas.clear(); geracao++; finalizarMovimentos(); sujos.addAll(pendentes.keySet()); cancelarPendentes(); }
     }
+    public double getGiroCamera() {
+        return giro.getAngle();
+    }
+
+    private void atualizarRotacaoMiniatura(Personagem p, Miniatura m) {
+        double alvo = p.getDirecaoMapa();
+        double atual = m.rotacaoDirecao.getAngle();
+        double delta = ((alvo - atual) % 360.0 + 540.0) % 360.0 - 180.0;
+        if (Math.abs(delta) < 0.1) {
+            if (m.animacaoRotacao != null) m.animacaoRotacao.stop();
+            m.rotacaoDirecao.setAngle(alvo);
+            return;
+        }
+        if (m.animacaoRotacao != null) m.animacaoRotacao.stop();
+        if (ativo && animar && m.inicializada) {
+            m.animacaoRotacao = new Timeline(new KeyFrame(Duration.millis(180),
+                    new KeyValue(m.rotacaoDirecao.angleProperty(), atual + delta, Interpolator.EASE_OUT)));
+            m.animacaoRotacao.setOnFinished(ev -> m.rotacaoDirecao.setAngle(alvo));
+            m.animacaoRotacao.play();
+        } else {
+            m.rotacaoDirecao.setAngle(alvo);
+        }
+    }
+
     private void finalizarMovimentos() {
-        legendasAnimadas.stop();miniaturas.forEach((p,m)->{if(m.movimento!=null)m.movimento.stop();
+        legendasAnimadas.stop();
+        motorAnimacoes.resetar();
+        miniaturas.forEach((p,m)->{if(m.movimento!=null)m.movimento.stop();
+            if(m.animacaoRotacao!=null)m.animacaoRotacao.stop();
+            m.rotacaoDirecao.setAngle(p.getDirecaoMapa());
             m.raiz.setTranslateX(p.getPosX()+p.getTamanhoX()/2.0);m.raiz.setTranslateZ(p.getPosY()+p.getTamanhoY()/2.0);});
     }
     private void cancelarPendentes() { pendentes.values().forEach(f->f.cancel(true));pendentes.clear(); }
-    public void close() { fechado=true;geracao++;finalizarMovimentos();cancelarPendentes();executor.shutdownNow();
-        miniaturas.clear();materiais.clear();blocos.clear();sujos.clear();raiz.getChildren().clear(); }
+    public void close() { movimentoCamera.stop(); teclas.clear(); fechado=true;geracao++;finalizarMovimentos();motorAnimacoes.limpar();cancelarPendentes();executor.shutdownNow();
+        limparCenariosDominioAtivos();
+        miniaturas.clear();materiais.clear();fabricaMiniaturas.limpar();blocos.clear();sujos.clear();terrenoInteriorDominio.getChildren().clear();dominios3D.getChildren().clear();legendas.getChildren().clear();pecas.getChildren().clear();raiz.getChildren().clear(); }
+    private record CenarioAtivo(Dominio dominio, ContextoDominio3D contexto, CenarioDominio3D cenario) { }
     private static final class Miniatura {
-        final Group raiz; final Shape3D base; final Label nome; Timeline movimento; boolean inicializada;
-        Miniatura(Group raiz,Shape3D base,Label nome){this.raiz=raiz;this.base=base;this.nome=nome;}
+        final Group raiz,corpo; final Node figura; final Rotate rotacaoDirecao; final Scale escalaAltura; final Shape3D base,aroRadiante; final boolean modeloPadrao; final Label nome; final VBox token; final Pane retrato,arte; final String modeloChave;
+        Timeline movimento, animacaoRotacao; boolean inicializada; String assinaturaRetrato;
+        Miniatura(Group raiz,Group corpo,Node figura,Rotate rotacaoDirecao,Scale escalaAltura,Shape3D base,Shape3D aroRadiante,boolean modeloPadrao,Label nome,VBox token,Pane retrato,Pane arte,String modeloChave){
+            this.raiz=raiz;this.corpo=corpo;this.figura=figura;this.rotacaoDirecao=rotacaoDirecao;this.escalaAltura=escalaAltura;this.base=base;this.aroRadiante=aroRadiante;this.modeloPadrao=modeloPadrao;this.nome=nome;this.token=token;this.retrato=retrato;this.arte=arte;this.modeloChave=modeloChave;
+        }
     }
 }

@@ -106,9 +106,20 @@ public class MapaCombateCoordinator {
 		}
 	}
 
+	private void limparDominiosAntesDeNovaArena(EstadoCombate estado) {
+		CombatManager cm = combatManagerSupplier.get();
+		if (cm != null) {
+			cm.getDomainManager().limparTodosOsDominios(estado);
+		} else {
+			forEachMap.accept(MapController::desativarTabuleiroHougou);
+			forEachMap.accept(MapController::limparTodosDominios);
+		}
+	}
+
 	public void carregarArenaProcedural(TileDefinition[][] matriz) {
 
 EstadoCombate estado = estadoSupplier.get();
+		limparDominiosAntesDeNovaArena(estado);
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
 		limparClonesDoCombate();
@@ -143,6 +154,7 @@ EstadoCombate estado = estadoSupplier.get();
 	public void carregarNovaArenaLogic() {
 		System.out.println(">>> Viajando para nova área...");
 		EstadoCombate estado = estadoSupplier.get();
+		limparDominiosAntesDeNovaArena(estado);
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
 		encerrarPosturasAnao();
@@ -156,6 +168,7 @@ EstadoCombate estado = estadoSupplier.get();
 	public void carregarNovaArenaLogic(File mapaFile) {
 
 EstadoCombate estado = estadoSupplier.get();
+		limparDominiosAntesDeNovaArena(estado);
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
 		limparClonesDoCombate();
@@ -175,6 +188,7 @@ EstadoCombate estado = estadoSupplier.get();
 
 	public void carregarNovaArenaLogic(String caminhoRecurso) {
 		EstadoCombate estado = estadoSupplier.get();
+		limparDominiosAntesDeNovaArena(estado);
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
 		limparClonesDoCombate();

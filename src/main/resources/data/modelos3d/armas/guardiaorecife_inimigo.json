@@ -1,0 +1,20 @@
+{
+  "id": "GuardiaoRecife[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.022, "velocidade": 0.8 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.65, "velocidade": 1.1 }
+  ],
+  "pecas": [
+    { "tipo": "box", "w": 0.065, "h": 0.065, "d": 0.065, "x": 0.0, "y": -0.032, "z": 0.0, "ry": 45.0, "cor": "#998a73" },
+    { "tipo": "cylinder", "r": 0.024, "h": 0.22, "div": 10, "x": 0.0, "y": -0.16, "z": 0.0, "cor": "#4f3e2d" },
+    { "tipo": "box", "w": 0.30, "h": 0.055, "d": 0.075, "x": 0.0, "y": -0.29, "z": 0.0, "cor": "#998a73" },
+    { "tipo": "sphere", "r": 0.045, "div": 10, "x": -0.15, "y": -0.29, "z": 0.0, "cor": "#bf3830" },
+    { "tipo": "sphere", "r": 0.045, "div": 10, "x": 0.15, "y": -0.29, "z": 0.0, "cor": "#bf3830" },
+    { "tipo": "box", "w": 0.13, "h": 0.82, "d": 0.034, "x": 0.0, "y": -0.72, "z": 0.0, "cor": "#7a6c59" },
+    { "tipo": "box", "w": 0.042, "h": 0.68, "d": 0.042, "x": 0.0, "y": -0.70, "z": 0.0, "cor": "#ff6e4a", "brilho": true },
+    { "tipo": "sphere", "r": 0.032, "div": 8, "x": -0.06, "y": -0.52, "z": 0.02, "cor": "#bf3830" },
+    { "tipo": "sphere", "r": 0.028, "div": 8, "x": 0.06, "y": -0.82, "z": -0.02, "cor": "#bf3830" },
+    { "tipo": "box", "w": 0.075, "h": 0.16, "d": 0.024, "x": 0.0, "y": -1.20, "z": 0.0, "cor": "#e05543" }
+  ]
+}

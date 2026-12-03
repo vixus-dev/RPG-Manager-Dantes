@@ -1,0 +1,17 @@
+{
+  "id": "Faca de Brinquedo",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.025, "velocidade": 0.9 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.7, "velocidade": 1.2 }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.028, "h": 0.04, "div": 10, "x": 0.0, "y": -0.02, "z": 0.0, "cor": "#a82436" },
+    { "tipo": "cylinder", "r": 0.022, "h": 0.16, "div": 10, "x": 0.0, "y": -0.12, "z": 0.0, "cor": "#c93838" },
+    { "tipo": "box", "w": 0.12, "h": 0.032, "d": 0.048, "x": 0.0, "y": -0.21, "z": 0.0, "cor": "#3d424d" },
+    { "tipo": "box", "w": 0.032, "h": 0.032, "d": 0.056, "x": 0.0, "y": -0.21, "z": 0.0, "rz": 45.0, "cor": "#ff2e4d", "brilho": true },
+    { "tipo": "box", "w": 0.068, "h": 0.34, "d": 0.02, "x": 0.0, "y": -0.40, "z": 0.0, "cor": "#4dc4e8" },
+    { "tipo": "box", "w": 0.042, "h": 0.30, "d": 0.024, "x": -0.012, "y": -0.39, "z": 0.0, "cor": "#7ae7ff" },
+    { "tipo": "box", "w": 0.045, "h": 0.08, "d": 0.018, "x": -0.008, "y": -0.60, "z": 0.0, "cor": "#9ef0ff" }
+  ]
+}

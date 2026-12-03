@@ -36,6 +36,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Map;
 import java.util.function.Consumer;
 import javafx.scene.input.MouseEvent;
@@ -57,7 +58,13 @@ import javax.imageio.ImageIO;
 import java.io.FileInputStream;
 
 public class MapController {
-    private br.com.dantesrpg.model.map.EstadoMapa estadoMapa = new br.com.dantesrpg.model.map.EstadoMapa();
+    private final br.com.dantesrpg.model.map.EstadoMapa estadoMapaPrincipal = new br.com.dantesrpg.model.map.EstadoMapa();
+    private br.com.dantesrpg.model.map.EstadoMapa estadoMapa = estadoMapaPrincipal;
+    private br.com.dantesrpg.model.map.EstadoMapa estadoMapaHougou;
+    private boolean visualizandoHougou;
+    private Dominio hougouAtivo;
+    private ToggleButton alternarTabuleiroHougou;
+    private javafx.scene.layout.HBox controlesInferiorDireito;
     private final Consumer<CoordenadaMapa> ouvinteMapa = this::sincronizarEstadoMapa;
     private br.com.dantesrpg.controller.map.RenderizadorMapa2D renderizador2D;
     private br.com.dantesrpg.controller.map.RenderizadorMapa3D renderizador3D;
@@ -126,6 +133,7 @@ public class MapController {
 
 	private boolean modoMovimentoLivre = false;
 	private Personagem peaoSelecionadoParaMover = null;
+	private br.com.dantesrpg.controller.map.RosaDosVentosOverlay rosaDosVentosOverlay;
 
 	// Fallback de modo mover/mirar quando os toggles do toolbar não existem
 	// (embedded).
@@ -178,6 +186,11 @@ public class MapController {
 	// Sistema genérico de domínios
 	private final Map<String, Dominio> dominiosAtivos = new HashMap<>();
 	private final Map<String, List<Pane>> celulasVisuaisDominios = new HashMap<>();
+	private final Map<CoordenadaMapa, Boolean> paredesOriginaisSuspensasPorDominio = new HashMap<>();
+	private final Pane dominio2DOverlay = new Pane();
+	private final javafx.scene.shape.Rectangle dominio2DOverlayClip = new javafx.scene.shape.Rectangle();
+	private String assinaturaDominios2D = "";
+	private Personagem atorTurnoAtual;
 
 	private int cargasSpawnRestantes = 0;
 	private List<Pane> celulasGuardiaoDestacadas = new ArrayList<>();
@@ -218,6 +231,13 @@ public class MapController {
 			clip.widthProperty().bind(mapViewport.widthProperty());
 			clip.heightProperty().bind(mapViewport.heightProperty());
 			mapViewport.setClip(clip);
+		}
+		if (mapContent != null && !mapContent.getChildren().contains(dominio2DOverlay)) {
+			dominio2DOverlay.setMouseTransparent(true);
+			dominio2DOverlay.setPickOnBounds(false);
+			dominio2DOverlay.setClip(dominio2DOverlayClip);
+			dominio2DOverlay.getStyleClass().add("dominio-2d-overlay");
+			mapContent.getChildren().add(dominio2DOverlay);
 		}
         inicializarRenderizadores();
         estadoMapa.observar(ouvinteMapa);
@@ -392,7 +412,7 @@ public class MapController {
 
 	public void limparCanvas() {
         previewAtual.clear();
-        if(renderizador3D!=null)renderizador3D.apresentarPreview(List.of(),"aoe",areasSelecionadasMultiAoE.stream().map(AcaoMestreInput.AreaSelecionada::epicentro).toList());
+        atualizarPreview3D();
 		if (aoeCanvas != null) {
 			GraphicsContext gc = aoeCanvas.getGraphicsContext2D();
 			gc.clearRect(0, 0, aoeCanvas.getWidth(), aoeCanvas.getHeight());
@@ -404,7 +424,7 @@ public class MapController {
 		if (atorAtual == null)
 			return;
 
-        if(aoeCalc!=null)previewAtual.addAll(aoeCalc.calcularForma((int)(mouseX/CELL_SIZE),(int)(mouseY/CELL_SIZE),habilidadeAtual,atorAtual));
+        if(aoeCalc!=null)previewAtual.addAll(aoeCalc.calcularForma((int)(mouseX/CELL_SIZE),(int)(mouseY/CELL_SIZE),habilidadeAtual,atorAtual,dominiosAtivos));
 
 		GraphicsContext gc = aoeCanvas.getGraphicsContext2D();
 		gc.setFill(Color.rgb(148, 0, 211, 0.3)); // Roxo translúcido
@@ -414,7 +434,7 @@ public class MapController {
 		double atorPixelX = (atorAtual.getPosX() * CELL_SIZE) + ((atorAtual.getTamanhoX() * CELL_SIZE) / 2.0);
 		double atorPixelY = (atorAtual.getPosY() * CELL_SIZE) + ((atorAtual.getTamanhoY() * CELL_SIZE) / 2.0);
 
-		double alcancePixels = habilidadeAtual.getAlcanceMaximo() * CELL_SIZE + (CELL_SIZE / 2.0);
+		double alcancePixels = habilidadeAtual.getAlcanceEfetivo(atorAtual) * CELL_SIZE + (CELL_SIZE / 2.0);
 
 		TipoAlvo tipo = habilidadeAtual.getTipoAlvoEfetivo();
 		if (tipo == TipoAlvo.AREA) {
@@ -569,7 +589,9 @@ public class MapController {
 				if (celularDiretamenteNoAlcance) desenharPreviewCone(x, y);
 				break;
 			default: // INDIVIDUAL ou MULTIPLOS
-				if (hoverTarget != null && (!hoverTarget.equals(atorAtual) || (habilidadeAtual != null && habilidadeAtual.afetaSiMesmo()))) {
+				if (hoverTarget != null
+						&& (!hoverTarget.equals(atorAtual) || (habilidadeAtual != null && habilidadeAtual.afetaSiMesmo()))
+						&& br.com.dantesrpg.model.combat.DomainManager.podemInteragir(atorAtual, hoverTarget, dominiosAtivos.values())) {
 					List<Personagem> lista = new ArrayList<>();
 					lista.add(hoverTarget);
 					mainController.alvosIdentificadosNoMapa(lista);
@@ -673,8 +695,11 @@ public class MapController {
 			event.consume();
 			return;
 		}
-		// 1. Botão Direito: Seleciona peão para movimento livre ou cancela seleção
+		// 1. Botão Direito: Seleciona peão para movimento livre ou cancela seleção (e fecha rosa dos ventos)
 		if (event.getButton() == javafx.scene.input.MouseButton.SECONDARY) {
+			if (rosaDosVentosOverlay != null && rosaDosVentosOverlay.isVisible()) {
+				rosaDosVentosOverlay.fechar();
+			}
 			if (modoEditor) {
 				event.consume();
 				return;
@@ -709,8 +734,11 @@ public class MapController {
 			return;
 		}
 
-		// 2. Botão Esquerdo com peão já selecionado para movimento livre: Posiciona
+		// 2. Botão Esquerdo com peão já selecionado para movimento livre: Posiciona (não abre rosa)
 		if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY && peaoSelecionadoParaMover != null) {
+			if (rosaDosVentosOverlay != null && rosaDosVentosOverlay.isVisible()) {
+				rosaDosVentosOverlay.fechar();
+			}
 			if (tentarCruzarBordaDominio(peaoSelecionadoParaMover, peaoSelecionadoParaMover.getPosX(),
 					peaoSelecionadoParaMover.getPosY(), x, y)) {
 				event.consume();
@@ -722,9 +750,12 @@ public class MapController {
 				return;
 			}
 
+			int oldX = peaoSelecionadoParaMover.getPosX();
+			int oldY = peaoSelecionadoParaMover.getPosY();
 			// Move
 			peaoSelecionadoParaMover.setPosX(x);
 			peaoSelecionadoParaMover.setPosY(y);
+			notificarMovimentoConcluidoNoMapa(peaoSelecionadoParaMover, oldX, oldY, x, y);
 
 			// Atualiza visual
 			if (mainController != null) {
@@ -808,9 +839,12 @@ public class MapController {
 				return;
 			}
 
+			int oldX = peaoSelecionadoParaMover.getPosX();
+			int oldY = peaoSelecionadoParaMover.getPosY();
 			// Move
 			peaoSelecionadoParaMover.setPosX(x);
 			peaoSelecionadoParaMover.setPosY(y);
+			notificarMovimentoConcluidoNoMapa(peaoSelecionadoParaMover, oldX, oldY, x, y);
 
 			// Atualiza visual
 			if (mainController != null) {
@@ -826,13 +860,25 @@ public class MapController {
 			return;
 		}
 
+		if (rosaDosVentosOverlay != null && rosaDosVentosOverlay.isVisible()) {
+			rosaDosVentosOverlay.fechar();
+		}
+
 		if (squadHandler != null && squadHandler.isModoSquad() && atorAtual != null) {
 			tratarCliqueSquad(cell, x, y);
 			return;
 		}
 
-		if (!modoSelecaoAlvo || atorAtual == null)
+		if (!modoSelecaoAlvo || atorAtual == null) {
+			if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY && !modoMovimentoLivre) {
+				Personagem alvoNaCelula = getPersonagemNaCelula(x, y);
+				if (alvoNaCelula != null) {
+					abrirRosaDosVentos(alvoNaCelula, event);
+					event.consume();
+				}
+			}
 			return;
+		}
 
 		// MODO MOVER
 		if (isMoverMode()) {
@@ -854,9 +900,12 @@ public class MapController {
 					return;
 
 
-atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - custoMovimento);
+				int oldX = atorAtual.getPosX();
+				int oldY = atorAtual.getPosY();
+				atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - custoMovimento);
 				atorAtual.setPosX(x);
 				atorAtual.setPosY(y);
+				notificarMovimentoConcluidoNoMapa(atorAtual, oldX, oldY, x, y);
 
 				mainController.forEachMap(m -> m.desenharPeoes(mainController.getCombatentes()));
 
@@ -907,7 +956,9 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 			}
 
 			if (alvoNoAlcance) {
-				if (alvo != null && (!alvo.equals(atorAtual) || (habilidadeAtual != null && habilidadeAtual.afetaSiMesmo()))) {
+				if (alvo != null
+						&& (!alvo.equals(atorAtual) || (habilidadeAtual != null && habilidadeAtual.afetaSiMesmo()))
+						&& br.com.dantesrpg.model.combat.DomainManager.podemInteragir(atorAtual, alvo, dominiosAtivos.values())) {
 					if (atorAtual.isClone() && alvo.isClone() && atorAtual.getCriador() == alvo.getCriador()) {
 						System.out.println("MAPA: Clone não pode atacar seu aliado clone!");
 						return;
@@ -938,16 +989,12 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 		if (cssClass.equals(CSS_ALCANCE_MOVIMENTO)) {
 			celulas = aoeCalc.calcularCelulasMovimento(startX, startY, maxDist, dominiosAtivos);
 		} else if (habilidadeAtual != null && habilidadeAtual.ignoraParedes()) {
-			celulas = new LinkedHashSet<>();
-			for (int x = 0; x < gridLargura; x++) {
-				for (int y = 0; y < gridAltura; y++) {
-					if (Math.max(Math.abs(x - startX), Math.abs(y - startY)) <= maxDist) {
-						celulas.add(new CoordenadaMapa(x, y));
-					}
-				}
+			celulas = aoeCalc.calcularCelulasAtaqueIgnorandoParedes(startX, startY, maxDist, dominiosAtivos);
+			if (habilidadeAtual.afetaSiMesmo()) {
+				celulas.add(new CoordenadaMapa(startX, startY));
 			}
 		} else {
-			celulas = aoeCalc.calcularCelulasAtaque(startX, startY, maxDist);
+			celulas = aoeCalc.calcularCelulasAtaque(startX, startY, maxDist, dominiosAtivos);
 			if (habilidadeAtual != null && habilidadeAtual.afetaSiMesmo()) {
 				celulas.add(new CoordenadaMapa(startX, startY));
 			}
@@ -1057,29 +1104,139 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
     }
 
     public void carregarMapaProcedural(TileDefinition[][] matrizTiles) {
-        estadoMapa.carregar(matrizTiles, TileRegistry.getInstance().getDefault());
+        if (this.hougouAtivo != null || this.visualizandoHougou || this.estadoMapa != this.estadoMapaPrincipal) {
+            limparEstadoHougouLocal();
+        }
+        estadoMapaPrincipal.carregar(matrizTiles, TileRegistry.getInstance().getDefault());
     }
 
     public br.com.dantesrpg.model.map.EstadoMapa getEstadoMapa() { return estadoMapa; }
 
+    public br.com.dantesrpg.model.map.EstadoMapa getEstadoMapaPrincipal() { return estadoMapaPrincipal; }
+
+    public boolean hasHougouAtivo() { return hougouAtivo != null && estadoMapaHougou != null; }
+
+    public boolean isVisualizandoHougou() { return visualizandoHougou && hasHougouAtivo(); }
+
+    public List<Personagem> filtrarCombatentesParaVisaoAtual(List<Personagem> combatentes) {
+        if (combatentes == null || combatentes.isEmpty()) return List.of();
+        if (!hasHougouAtivo()) {
+            return combatentes.stream().filter(java.util.Objects::nonNull).toList();
+        }
+        List<Personagem> visiveis = new ArrayList<>();
+        for (Personagem p : combatentes) {
+            if (p == null) continue;
+            boolean noHougou = hougouAtivo.contemParticipanteHougou(p);
+            if (visualizandoHougou == noHougou) {
+                visiveis.add(p);
+            }
+        }
+        return visiveis;
+    }
+
+    public void ativarTabuleiroHougou(Dominio hougou, br.com.dantesrpg.model.map.EstadoMapa tabuleiroHougou) {
+        if (hougou == null || tabuleiroHougou == null) {
+            desativarTabuleiroHougou();
+            return;
+        }
+        this.hougouAtivo = hougou;
+        this.estadoMapaHougou = tabuleiroHougou;
+        atualizarBotaoHougou();
+        if (this.visualizandoHougou && this.estadoMapa == tabuleiroHougou) {
+            recarregarVisualizacaoDoEstadoMapa(false);
+        } else {
+            definirVisualizacaoHougou(true);
+        }
+    }
+
+    public void desativarTabuleiroHougou() {
+        boolean haviaHougou = hasHougouAtivo() || visualizandoHougou || estadoMapa != estadoMapaPrincipal;
+        limparEstadoHougouLocal();
+        if (haviaHougou) {
+            recarregarVisualizacaoDoEstadoMapa(false);
+        }
+    }
+
+    private void limparEstadoHougouLocal() {
+        if (this.estadoMapa != null) {
+            this.estadoMapa.desobservar(ouvinteMapa);
+        }
+        this.hougouAtivo = null;
+        this.estadoMapaHougou = null;
+        this.visualizandoHougou = false;
+        this.estadoMapa = this.estadoMapaPrincipal;
+        this.estadoMapa.observar(ouvinteMapa);
+        atualizarBotaoHougou();
+    }
+
+    public void definirVisualizacaoHougou(boolean verHougou) {
+        boolean novoEstado = verHougou && hasHougouAtivo();
+        br.com.dantesrpg.model.map.EstadoMapa destino = novoEstado ? estadoMapaHougou : estadoMapaPrincipal;
+        if (this.visualizandoHougou == novoEstado && this.estadoMapa == destino) {
+            atualizarBotaoHougou();
+            return;
+        }
+        if (this.estadoMapa != null) {
+            this.estadoMapa.desobservar(ouvinteMapa);
+        }
+        this.visualizandoHougou = novoEstado;
+        this.estadoMapa = destino;
+        this.estadoMapa.observar(ouvinteMapa);
+        atualizarBotaoHougou();
+        recarregarVisualizacaoDoEstadoMapa(false);
+    }
+
+    private void atualizarBotaoHougou() {
+        if (alternarTabuleiroHougou == null) {
+            return;
+        }
+        boolean ativo = hasHougouAtivo();
+        alternarTabuleiroHougou.setVisible(ativo);
+        alternarTabuleiroHougou.setManaged(ativo);
+        alternarTabuleiroHougou.setDisable(!ativo);
+        alternarTabuleiroHougou.setSelected(ativo && visualizandoHougou);
+        alternarTabuleiroHougou.setText(visualizandoHougou ? "Hougou" : "Principal");
+    }
+
     private void sincronizarEstadoMapa(CoordenadaMapa c) {
         if (c == null) {
-            gridLargura=estadoMapa.getLargura(); gridAltura=estadoMapa.getAltura();
-            paredesGrid=estadoMapa.paredesParaConsulta(); gridTerreno=estadoMapa.terrenosParaConsulta();
-            gridEfeitos=estadoMapa.efeitosParaConsulta();
-            celulasAlcanceMovimento.clear(); efeitosDesenhados.clear(); celulasVisuaisDominios.clear(); dominiosAtivos.clear();
-            celulasGuardiaoDestacadas.clear(); celulasVigiliaDestacadas.clear(); celulasHarmoniaDestacadas.clear();
-            mapGrid.getChildren().clear(); mapGrid.getColumnConstraints().clear(); mapGrid.getRowConstraints().clear();
-            celulasDoGrid=new Pane[gridLargura][gridAltura];
-            aoeCanvas.setWidth(gridLargura*CELL_SIZE); aoeCanvas.setHeight(gridAltura*CELL_SIZE);
-            inicializarHelpers();
-            renderizador2D.carregar(estadoMapa);
-            if (renderizador3D!=null) renderizador3D.carregar(estadoMapa);
-            desenharPeoes(getCombatentes()); resetZoom();
+            recarregarVisualizacaoDoEstadoMapa(true);
         } else {
             sincronizarCelula(c.x(),c.y());
             if(renderizador3D!=null)renderizador3D.atualizarCelula(c);
         }
+    }
+
+    private void recarregarVisualizacaoDoEstadoMapa(boolean limparDominios) {
+        restaurarParedesOriginaisSuspensasPorDominio();
+        gridLargura=estadoMapa.getLargura(); gridAltura=estadoMapa.getAltura();
+        paredesGrid=estadoMapa.paredesParaConsulta(); gridTerreno=estadoMapa.terrenosParaConsulta();
+        gridEfeitos=estadoMapa.efeitosParaConsulta();
+        celulasAlcanceMovimento.clear(); efeitosDesenhados.clear(); celulasVisuaisDominios.clear();
+        if (limparDominios) {
+            dominiosAtivos.clear();
+        }
+        celulasGuardiaoDestacadas.clear(); celulasVigiliaDestacadas.clear(); celulasHarmoniaDestacadas.clear();
+        mapGrid.getChildren().clear(); mapGrid.getColumnConstraints().clear(); mapGrid.getRowConstraints().clear();
+        celulasDoGrid=new Pane[gridLargura][gridAltura];
+        aoeCanvas.setWidth(gridLargura*CELL_SIZE); aoeCanvas.setHeight(gridAltura*CELL_SIZE);
+        double larguraPx = gridLargura * CELL_SIZE;
+        double alturaPx = gridAltura * CELL_SIZE;
+        dominio2DOverlay.setMinSize(larguraPx, alturaPx);
+        dominio2DOverlay.setPrefSize(larguraPx, alturaPx);
+        dominio2DOverlay.setMaxSize(larguraPx, alturaPx);
+        dominio2DOverlayClip.setWidth(larguraPx);
+        dominio2DOverlayClip.setHeight(alturaPx);
+        assinaturaDominios2D = "";
+        limparCanvas();
+        inicializarHelpers();
+        renderizador2D.carregar(estadoMapa);
+        if (renderizador3D!=null) renderizador3D.carregar(estadoMapa);
+        if (!limparDominios) {
+            reaplicarVisuaisDominiosNoGrid();
+        }
+        desenharPeoes(getCombatentes()); resetZoom();
+        atualizarVisualDominiosGrau1();
     }
 
     private Pane obterCelula(int x,int y) {
@@ -1133,14 +1290,30 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
         ToggleButton alternar=new ToggleButton("3D"); alternarVisualizacao=alternar; alternar.getStyleClass().add("mapa-vista-toggle");
         alternar.setTooltip(new javafx.scene.control.Tooltip(suporta?"Alternar entre tabuleiro 2D e 3D":"3D indisponível neste dispositivo"));
         alternar.setDisable(!suporta);
+        ToggleButton alternarHougou = new ToggleButton("Principal");
+        alternarTabuleiroHougou = alternarHougou;
+        alternarHougou.getStyleClass().add("mapa-vista-toggle");
+        alternarHougou.setTooltip(new javafx.scene.control.Tooltip("Alternar visualização entre Tabuleiro Principal e Hougou"));
+        alternarHougou.setVisible(false);
+        alternarHougou.setManaged(false);
+        alternarHougou.setDisable(true);
+        alternarHougou.setOnAction(e -> definirVisualizacaoHougou(alternarHougou.isSelected()));
         if(suporta) {
             renderizador3D=new br.com.dantesrpg.controller.map.RenderizadorMapa3D(this::clicarEm3D,this::apontarEm3D,
-                    p -> mainController!=null && mainController.isPlayer(p),this::getAtorAtual);
+                    p -> mainController!=null && mainController.isPlayer(p),
+                    () -> mainController != null && mainController.getEstadoCombate() != null
+                            ? mainController.getEstadoCombate().getAtorAtual() : null);
             mapViewport.getChildren().add(renderizador3D.getNode());
         }
-        mapViewport.getChildren().add(alternar);
-        StackPane.setAlignment(alternar,javafx.geometry.Pos.BOTTOM_RIGHT);
-        StackPane.setMargin(alternar,new javafx.geometry.Insets(8));
+        rosaDosVentosOverlay = new br.com.dantesrpg.controller.map.RosaDosVentosOverlay();
+        mapViewport.getChildren().add(rosaDosVentosOverlay);
+        controlesInferiorDireito = new javafx.scene.layout.HBox(6, alternarHougou, alternar);
+        controlesInferiorDireito.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
+        controlesInferiorDireito.setPickOnBounds(false);
+        controlesInferiorDireito.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
+        mapViewport.getChildren().add(controlesInferiorDireito);
+        StackPane.setAlignment(controlesInferiorDireito,javafx.geometry.Pos.BOTTOM_RIGHT);
+        StackPane.setMargin(controlesInferiorDireito,new javafx.geometry.Insets(8));
         alternar.setOnAction(e -> definirVisualizacao3D(alternar.isSelected()));
         alternar.setSelected(suporta); definirVisualizacao3D(suporta);
         mapViewport.sceneProperty().addListener((o,anterior,nova) -> {
@@ -1153,7 +1326,8 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
     /** Mantém comandos acima do sombreado e do roster, sem interceptar o restante do mapa. */
     public void elevarControlesSobre(StackPane destino) {
         List<Node> controles=new ArrayList<>();
-        controles.add(alternarVisualizacao);
+        if(controlesInferiorDireito!=null)controles.add(controlesInferiorDireito);
+        else if(alternarVisualizacao!=null)controles.add(alternarVisualizacao);
         if(floatingToggleBox!=null)controles.add(floatingToggleBox);
         if(renderizador3D!=null)controles.add(renderizador3D.getControles());
         for(Node controle:controles) {
@@ -1182,15 +1356,25 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
                 || janelaObservada instanceof javafx.stage.Stage stage && stage.isIconified());
     }
 
+    public void iniciarTurnoCamera(Personagem ator) {
+        this.atorTurnoAtual = ator;
+        atualizarVisualDominiosGrau1();
+        if (renderizador3D != null) renderizador3D.iniciarTurno(ator);
+    }
+
     public void definirVisualizacao3D(boolean valor) {
+        if (rosaDosVentosOverlay != null) rosaDosVentosOverlay.fechar();
         visualizacao3D=valor && renderizador3D!=null;
-        if(alternarVisualizacao!=null)alternarVisualizacao.setSelected(visualizacao3D);
+        if(alternarVisualizacao!=null) {
+            alternarVisualizacao.setSelected(visualizacao3D);
+            alternarVisualizacao.setText(visualizacao3D ? "Vista 3D" : "Vista 2D");
+        }
         renderizador2D.ativar(!visualizacao3D);
         if(renderizador3D!=null)renderizador3D.ativar(visualizacao3D);
         if(!visualizacao3D && cursorGrade!=null && habilidadeAtual!=null && modoSelecaoAlvo && !isMoverMode())
             desenharVisualAoE((cursorGrade.x()+.5)*CELL_SIZE,(cursorGrade.y()+.5)*CELL_SIZE);
-        if(renderizador3D!=null)renderizador3D.apresentarPreview(previewAtual,"aoe",
-                areasSelecionadasMultiAoE.stream().map(AcaoMestreInput.AreaSelecionada::epicentro).toList());
+        atualizarPreview3D();
+        atualizarVisualDominiosGrau1();
     }
 
     public void sincronizarInteracaoDe(MapController origem) {
@@ -1212,8 +1396,9 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
             atualizarBotaoPularSquad();
             if(floatingToggleBox!=null){floatingToggleBox.setVisible(modoSelecaoAlvo);floatingToggleBox.setManaged(modoSelecaoAlvo);}
             if(modoSelecaoMultipla || modoSelecaoMultiAoE)criarLabelContador();else removerLabelContador();
+            cursorGrade=origem.cursorGrade;
             previewAtual.clear();previewAtual.addAll(origem.previewAtual);
-            if(renderizador3D!=null)renderizador3D.apresentarPreview(previewAtual,"aoe",areasSelecionadasMultiAoE.stream().map(AcaoMestreInput.AreaSelecionada::epicentro).toList());
+            atualizarPreview3D();
         } finally {sincronizandoInteracao=false;}
     }
 
@@ -1226,6 +1411,7 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
     }
 
     public void liberarRecursos() {
+        if (rosaDosVentosOverlay != null) rosaDosVentosOverlay.fechar();
         observarJanela(null);
         for(Node controle:controlesElevados)
             if(controle.getParent() instanceof Pane origem)origem.getChildren().remove(controle);
@@ -1237,10 +1423,13 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 
     private void clicarEm3D(CoordenadaMapa c, MouseEvent evento) {
         if(c!=null && dentroDoGrid(c.x(),c.y())) onGridCellClicked(evento,obterCelula(c.x(),c.y()),c.x(),c.y());
-        else if(evento.getButton()==javafx.scene.input.MouseButton.SECONDARY) {
-            if(modoSelecaoExplosaoAmbiental)cancelarModoSelecaoExplosaoAmbiental();
-            else if(modoSpawnInimigo && mainController!=null)mainController.notifySpawnConcluido();
-            else peaoSelecionadoParaMover=null;
+        else {
+            if(rosaDosVentosOverlay!=null)rosaDosVentosOverlay.fechar();
+            if(evento.getButton()==javafx.scene.input.MouseButton.SECONDARY) {
+                if(modoSelecaoExplosaoAmbiental)cancelarModoSelecaoExplosaoAmbiental();
+                else if(modoSpawnInimigo && mainController!=null)mainController.notifySpawnConcluido();
+                else peaoSelecionadoParaMover=null;
+            }
         }
         desenharPeoes(getCombatentes());
         if(cursorGrade!=null)apontarEm3D(cursorGrade);
@@ -1248,23 +1437,112 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 
     private void apontarEm3D(CoordenadaMapa c) {
         cursorGrade=c;
-        if(c==null || !dentroDoGrid(c.x(),c.y())) { limparCanvas(); return; }
+        if(c==null || !dentroDoGrid(c.x(),c.y())) {
+            limparCanvas();
+            exibirAreaAoRedorDoAtor();
+            return;
+        }
         onGridCellMouseEntered(obterCelula(c.x(),c.y()),c.x(),c.y());
         previewAtual.clear();
         if(modoSelecaoExplosaoAmbiental) {
             for(int x=c.x()-1;x<=c.x()+1;x++)for(int y=c.y()-1;y<=c.y()+1;y++)
                 if(dentroDoGrid(x,y) && Math.abs(x-c.x())+Math.abs(y-c.y())<=1)previewAtual.add(new CoordenadaMapa(x,y));
-        } else if(modoSelecaoAlvo && !isMoverMode() && habilidadeAtual!=null && aoeCalc!=null) {
-            previewAtual.addAll(aoeCalc.calcularForma(c.x(),c.y(),habilidadeAtual,atorAtual));
+        } else if(modoSelecaoAlvo && !isMoverMode() && habilidadeAtual!=null && aoeCalc!=null
+                && (habilidadeAtual.getTipoAlvoEfetivo()==TipoAlvo.AREA || celulasAlcanceMovimento.contains(c))) {
+            previewAtual.addAll(aoeCalc.calcularForma(c.x(),c.y(),habilidadeAtual,atorAtual,dominiosAtivos));
         }
-        if(renderizador3D!=null)renderizador3D.apresentarPreview(previewAtual,"aoe",
+        atualizarPreview3D();
+    }
+
+    private void abrirRosaDosVentos(Personagem alvoNaCelula, MouseEvent event) {
+        if (rosaDosVentosOverlay == null || alvoNaCelula == null || event == null) {
+            return;
+        }
+        javafx.geometry.Point2D pontoLocal = rosaDosVentosOverlay.calcularCentroLocalDeScene(
+                event.getSceneX(), event.getSceneY());
+        Double anguloAtualTela = null;
+        if (alvoNaCelula.isDirecaoDefinida()) {
+            anguloAtualTela = (visualizacao3D && renderizador3D != null)
+                    ? (((alvoNaCelula.getDirecaoMapa() - renderizador3D.getGiroCamera() - 180.0) % 360.0) + 360.0) % 360.0
+                    : (360.0 - alvoNaCelula.getDirecaoMapa()) % 360.0;
+        }
+        rosaDosVentosOverlay.abrir(
+                pontoLocal.getX(),
+                pontoLocal.getY(),
+                anguloAtualTela,
+                anguloTela -> {
+                    double direcaoMundo = (visualizacao3D && renderizador3D != null)
+                            ? renderizador3D.getGiroCamera() + 180.0 + anguloTela
+                            : (360.0 - anguloTela) % 360.0;
+                    alvoNaCelula.setDirecaoMapa(direcaoMundo);
+                    if (mainController != null) {
+                        mainController.forEachMap(m -> m.desenharPeoes(mainController.getCombatentes()));
+                    } else {
+                        desenharPeoes(getCombatentes());
+                    }
+                },
+                () -> {
+                    peaoSelecionadoParaMover = alvoNaCelula;
+                    System.out.println("MAPA (GM): 'Pegou' o peão (via rosa dos ventos): " + alvoNaCelula.getNome());
+                    setCombatCursor(javafx.scene.Cursor.CLOSED_HAND);
+                }
+        );
+    }
+
+    private void atualizarPreview3D() {
+        if (renderizador3D == null) return;
+        Set<CoordenadaMapa> confirmadas = new LinkedHashSet<>();
+        if (aoeCalc != null && habilidadeAtual != null && atorAtual != null) {
+            for (AcaoMestreInput.AreaSelecionada area : areasSelecionadasMultiAoE) {
+                CoordenadaMapa centro = area.epicentro();
+                confirmadas.addAll(aoeCalc.calcularForma(centro.x(), centro.y(), habilidadeAtual, atorAtual, dominiosAtivos));
+            }
+        }
+        renderizador3D.apresentarPreview(previewAtual, "aoe", confirmadas,
                 areasSelecionadasMultiAoE.stream().map(AcaoMestreInput.AreaSelecionada::epicentro).toList());
+        if (habilidadeAtual != null && atorAtual != null && modoSelecaoAlvo && !isMoverMode()) {
+            Set<br.com.dantesrpg.controller.map.GeometriaTabuleiro.Mascara> mascaras = new LinkedHashSet<>();
+            if (!previewAtual.isEmpty() && cursorGrade != null) adicionarMascaras(mascaras, cursorGrade);
+            for (AcaoMestreInput.AreaSelecionada area : areasSelecionadasMultiAoE)
+                adicionarMascaras(mascaras, area.epicentro());
+            renderizador3D.apresentarMascaras(mascaras);
+        }
+    }
+
+    private void adicionarMascaras(Collection<br.com.dantesrpg.controller.map.GeometriaTabuleiro.Mascara> mascaras,
+            CoordenadaMapa centro) {
+        TipoAlvo tipo=habilidadeAtual.getTipoAlvoEfetivo();
+        double atorX=atorAtual.getPosX()+atorAtual.getTamanhoX()/2.0;
+        double atorY=atorAtual.getPosY()+atorAtual.getTamanhoY()/2.0;
+        if (tipo==TipoAlvo.AREA || tipo==TipoAlvo.AREA_CIRCULAR) {
+            double x=tipo==TipoAlvo.AREA ? Math.round(atorX-.5)+.5 : centro.x()+.5;
+            double y=tipo==TipoAlvo.AREA ? Math.round(atorY-.5)+.5 : centro.y()+.5;
+            double raio=Math.max(0, habilidadeAtual.getTamanhoArea()/2)+.5;
+            mascaras.add(new br.com.dantesrpg.controller.map.GeometriaTabuleiro.Mascara(x,y,raio,0,2*Math.PI));
+        } else if (tipo==TipoAlvo.CONE) {
+            double angulo=Math.atan2(centro.y()+.5-atorY,centro.x()+.5-atorX);
+            double abertura=Math.toRadians(Math.max(0,Math.min(360,habilidadeAtual.getAnguloCone())));
+            double raio=Math.max(0,habilidadeAtual.getAlcanceEfetivo(atorAtual))
+                    + Math.max(atorAtual.getTamanhoX(),atorAtual.getTamanhoY())/2.0;
+            for (int desvio : habilidadeAtual.getAngulosDesvio())
+                mascaras.add(new br.com.dantesrpg.controller.map.GeometriaTabuleiro.Mascara(
+                        atorX,atorY,raio,angulo+Math.toRadians(desvio)-abertura/2,abertura));
+        }
+    }
+
+    private void exibirAreaAoRedorDoAtor() {
+        if (modoSelecaoAlvo && !isMoverMode() && habilidadeAtual!=null && atorAtual!=null && aoeCalc!=null
+                && habilidadeAtual.getTipoAlvoEfetivo()==TipoAlvo.AREA) {
+            cursorGrade=new CoordenadaMapa(atorAtual.getPosX(),atorAtual.getPosY());
+            previewAtual.addAll(aoeCalc.calcularForma(cursorGrade.x(),cursorGrade.y(),habilidadeAtual,atorAtual,dominiosAtivos));
+            atualizarPreview3D();
+        }
     }
 
 	private void inicializarHelpers() {
 		aoeCalc = new AoEShapeCalculator(paredesGrid, gridLargura, gridAltura,
 				this::getPersonagemNaCelula,
-				() -> mainController != null ? mainController.getCombatentes() : new ArrayList<>());
+				() -> filtrarCombatentesParaVisaoAtual(mainController != null ? mainController.getCombatentes() : List.of()));
 		tokenRenderer = new MapTokenRenderer(mapGrid, mainController, this::obterCelula,
 				gridLargura, gridAltura, CELL_SIZE, this::estaEmAguaProfunda);
 		// Recria squadHandler com a nova referência a aoeCalc
@@ -1566,16 +1844,25 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
     }
 
     public void desenharPeoes(List<Personagem> combatentes) {
-        List<Personagem> lista=combatentes.stream().filter(java.util.Objects::nonNull).toList();
+        List<Personagem> lista=filtrarCombatentesParaVisaoAtual(combatentes);
         if(tokenRenderer!=null && visualizacao3D)tokenRenderer.atualizarAuras(lista);
         if(renderizador2D!=null)renderizador2D.atualizarCombatentes(lista);
         if(renderizador3D!=null)renderizador3D.atualizarCombatentes(lista);
+        atualizarVisualDominiosGrau1();
     }
+
+	public void notificarMovimentoConcluidoNoMapa(Personagem p, int origemX, int origemY, int destinoX, int destinoY) {
+		if (p != null && mainController != null && mainController.getCombatManager() != null) {
+			mainController.getCombatManager().getDomainManager()
+					.aoSairDeDominio(p, origemX, origemY, destinoX, destinoY);
+			mainController.getCombatManager().atualizarAuras(mainController.getEstadoCombate());
+		}
+	}
 
 	public Personagem getPersonagemNaCelula(int x, int y) {
 		if (mainController == null)
 			return null;
-		for (Personagem p : mainController.getCombatentes()) {
+		for (Personagem p : filtrarCombatentesParaVisaoAtual(mainController.getCombatentes())) {
 			if (p.isAtivoNoCombate()) {
 				if (p.ocupa(x, y))
 					return p;
@@ -1942,7 +2229,7 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 
 		mapGrid.getScene().setCursor(javafx.scene.Cursor.CROSSHAIR);
 		limparCanvas();
-		limparDestaquesGridAtaque();
+		exibirAreaAoRedorDoAtor();
 		limparDestaquesPeoes();
 	}
 
@@ -2034,6 +2321,7 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 			AcaoMestreInput.AreaSelecionada area = new AcaoMestreInput.AreaSelecionada(
 					new CoordenadaMapa(epicentroX, epicentroY), alvosNaArea);
 			areasSelecionadasMultiAoE.add(area);
+			atualizarPreview3D();
 			areasRestantes--;
 			atualizarTextoContadorSelecao();
 			atualizarPreviewMultiAoE(List.of());
@@ -2131,7 +2419,7 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 	public List<Personagem> encontrarAlvosNaForma(int centroX, int centroY, Habilidade habilidade, Personagem ator) {
 		if (aoeCalc == null)
 			return new ArrayList<>();
-		return aoeCalc.encontrarAlvosNaForma(centroX, centroY, habilidade, ator);
+		return aoeCalc.encontrarAlvosNaForma(centroX, centroY, habilidade, ator, dominiosAtivos);
 	}
 
 	public void sairModoSelecao() {
@@ -2213,10 +2501,28 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 	 * ID, ele é removido antes.
 	 */
 	public void registrarDominio(Dominio dominio) {
+		if (dominio == null) {
+			return;
+		}
 		removerDominio(dominio.getId()); // Limpa qualquer domínio antigo com mesmo ID
 
 		dominiosAtivos.put(dominio.getId(), dominio);
+		if (dominio.isHougou() == isVisualizandoHougou()) {
+			aplicarVisualDominioNoGrid(dominio);
+		}
+		atualizarVisualDominiosGrau1();
+	}
 
+	private void reaplicarVisuaisDominiosNoGrid() {
+		boolean visaoHougou = isVisualizandoHougou();
+		for (Dominio dom : new ArrayList<>(dominiosAtivos.values())) {
+			if (dom != null && dom.isHougou() == visaoHougou) {
+				aplicarVisualDominioNoGrid(dom);
+			}
+		}
+	}
+
+	private void aplicarVisualDominioNoGrid(Dominio dominio) {
 		List<Pane> celulasVisuais = new ArrayList<>();
 
 		String donoNome = (dominio.getDono() != null) ? dominio.getDono().getNome() : "Fusão";
@@ -2271,17 +2577,268 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
         Dominio removido=dominiosAtivos.remove(dominioId);
         celulasVisuaisDominios.remove(dominioId);
         if(removido==null)return;
-        String fxId="dominio-fx-"+dominioId;
-        for(long chave:removido.getCoordenadas()) {
-            int x=(int)(chave>>32),y=(int)chave;
-            if(!dentroDoGrid(x,y))continue;
-            Pane cell=obterCelula(x,y);
-            boolean outraFonte=dominiosAtivos.values().stream().anyMatch(d ->
-                    java.util.Objects.equals(d.getCssClass(),removido.getCssClass()) && d.contemCoordenada(x,y));
-            if(!outraFonte)cell.getStyleClass().removeIf(c -> java.util.Objects.equals(c,removido.getCssClass()));
-            cell.getChildren().removeIf(n -> fxId.equals(n.getId()));
+        boolean visaoHougou = isVisualizandoHougou();
+        if (removido.isHougou() == visaoHougou) {
+            String fxId="dominio-fx-"+dominioId;
+            for(long chave:removido.getCoordenadas()) {
+                int x=(int)(chave>>32),y=(int)chave;
+                if(!dentroDoGrid(x,y))continue;
+                Pane cell=obterCelula(x,y);
+                boolean outraFonte=dominiosAtivos.values().stream().anyMatch(d ->
+                        d.isHougou() == visaoHougou
+                        && java.util.Objects.equals(d.getCssClass(),removido.getCssClass()) && d.contemCoordenada(x,y));
+                if(!outraFonte)cell.getStyleClass().removeIf(c -> java.util.Objects.equals(c,removido.getCssClass()));
+                cell.getChildren().removeIf(n -> fxId.equals(n.getId()));
+            }
+        } else if (!removido.isHougou()) {
+            String css = removido.getCssClass();
+            if (css != null) {
+                for (long chave : removido.getCoordenadas()) {
+                    int x = (int) (chave >> 32), y = (int) chave;
+                    if (!estadoMapaPrincipal.contem(x, y)) continue;
+                    boolean outraFonte = dominiosAtivos.values().stream().anyMatch(d ->
+                            !d.isHougou() && java.util.Objects.equals(css, d.getCssClass()) && d.contemCoordenada(x, y));
+                    if (!outraFonte) {
+                        List<String> marcas = new ArrayList<>(estadoMapaPrincipal.getMarcas(x, y));
+                        if (marcas.remove(css)) {
+                            estadoMapaPrincipal.definirMarcas(x, y, marcas);
+                        }
+                    }
+                }
+            }
         }
+        atualizarVisualDominiosGrau1();
     }
+
+	/** Retorna o domínio Grau 1 no qual o ator do turno atual está inserido, ou null (visão externa). */
+	public Dominio getDominioGrau1PerspectivaAtual() {
+		if (isVisualizandoHougou()) {
+			return null;
+		}
+		Personagem atorTurno = obterAtorTurnoAtual();
+		if (atorTurno == null || !atorTurno.isAtivoNoCombate()) {
+			return null;
+		}
+		for (Dominio dom : dominiosAtivos.values()) {
+			if (dom != null && dom.isGrau1() && dom.contemPersonagem(atorTurno)) {
+				return dom;
+			}
+		}
+		return null;
+	}
+
+	/** Camada 2D das esferas e máscara de escuridão de domínios Grau 1. */
+	public Pane getDominio2DOverlay() {
+		return dominio2DOverlay;
+	}
+
+	private Personagem obterAtorTurnoAtual() {
+		if (mainController != null && mainController.getEstadoCombate() != null) {
+			if (!mainController.getEstadoCombate().isCombateAtivo()) {
+				return null;
+			}
+			return mainController.getEstadoCombate().getAtorAtual();
+		}
+		return atorTurnoAtual;
+	}
+
+	private List<Dominio> getDominiosGrau1Ativos() {
+		if (isVisualizandoHougou() || dominiosAtivos.isEmpty()) {
+			return List.of();
+		}
+		List<Dominio> lista = new ArrayList<>();
+		for (Dominio dom : dominiosAtivos.values()) {
+			if (dom != null && dom.isGrau1()) {
+				lista.add(dom);
+			}
+		}
+		return lista;
+	}
+
+	private List<Dominio> getDominiosAtivosParaVisao3D() {
+		if (isVisualizandoHougou() || dominiosAtivos.isEmpty()) {
+			return List.of();
+		}
+		List<Dominio> lista = new ArrayList<>();
+		for (Dominio dom : dominiosAtivos.values()) {
+			if (dom != null && !dom.isHougou()) {
+				lista.add(dom);
+			}
+		}
+		return lista;
+	}
+
+	private void restaurarParedesOriginaisSuspensasPorDominio() {
+		if (paredesGrid != null && !paredesOriginaisSuspensasPorDominio.isEmpty()) {
+			for (Map.Entry<CoordenadaMapa, Boolean> entry : paredesOriginaisSuspensasPorDominio.entrySet()) {
+				CoordenadaMapa c = entry.getKey();
+				if (c.x() >= 0 && c.x() < paredesGrid.length && c.y() >= 0 && c.y() < paredesGrid[c.x()].length) {
+					paredesGrid[c.x()][c.y()] = Boolean.TRUE.equals(entry.getValue());
+				}
+			}
+		}
+		paredesOriginaisSuspensasPorDominio.clear();
+	}
+
+	private boolean dominioGeraPilaresGrade5(Dominio dom) {
+		if (dom == null) {
+			return false;
+		}
+		String id = dom.getId() == null ? "" : dom.getId().trim().toLowerCase(java.util.Locale.ROOT);
+		if (id.endsWith("_qa")) {
+			return false;
+		}
+		if (br.com.dantesrpg.controller.map.dominios.RegistroCenariosDominio3D.ID_FALSA_JUSTICA.equals(id)) {
+			return true;
+		}
+		String css = dom.getCssClass() == null ? "" : dom.getCssClass().trim().toLowerCase(java.util.Locale.ROOT);
+		return br.com.dantesrpg.controller.map.dominios.RegistroCenariosDominio3D.CSS_FALSA_JUSTICA.equals(css);
+	}
+
+	/**
+	 * Suspende paredes originais do mapa dentro de todos os domínios ativos e aplica apenas as paredes/pilares
+	 * criados pelo próprio domínio (ex.: pilares a cada 5 tiles de {@code And Justice.. FOR MY SELF!}).
+	 * Restaura integralmente {@code paredesGrid} quando os domínios encerram.
+	 */
+	private void sincronizarParedesDominiosAtivos() {
+		if (paredesGrid == null || gridLargura <= 0 || gridAltura <= 0) {
+			return;
+		}
+		if (isVisualizandoHougou()) {
+			return;
+		}
+		List<Dominio> ativos = getDominiosAtivosParaVisao3D();
+		if (ativos.isEmpty()) {
+			restaurarParedesOriginaisSuspensasPorDominio();
+			return;
+		}
+
+		Set<CoordenadaMapa> cobertas = new HashSet<>();
+		Set<CoordenadaMapa> pilaresProprios = new HashSet<>();
+		for (Dominio dom : ativos) {
+			for (long key : dom.getCoordenadas()) {
+				int x = (int) (key >> 32);
+				int y = (int) key;
+				if (dentroDoGrid(x, y)) {
+					cobertas.add(new CoordenadaMapa(x, y));
+				}
+			}
+			if (dominioGeraPilaresGrade5(dom)) {
+				pilaresProprios.addAll(
+						br.com.dantesrpg.controller.map.dominios.ContextoDominio3D.calcularPilaresGrade5(dom, estadoMapa));
+			}
+		}
+
+		// Restaura células que deixaram de estar cobertas por qualquer domínio ativo
+		for (CoordenadaMapa antiga : new ArrayList<>(paredesOriginaisSuspensasPorDominio.keySet())) {
+			if (!cobertas.contains(antiga)) {
+				Boolean original = paredesOriginaisSuspensasPorDominio.remove(antiga);
+				if (dentroDoGrid(antiga.x(), antiga.y())) {
+					paredesGrid[antiga.x()][antiga.y()] = Boolean.TRUE.equals(original);
+				}
+			}
+		}
+
+		// Aplica supressão de paredes do mapa original + pilares próprios do domínio nas células cobertas
+		for (CoordenadaMapa coord : cobertas) {
+			paredesOriginaisSuspensasPorDominio.putIfAbsent(coord, paredesGrid[coord.x()][coord.y()]);
+			paredesGrid[coord.x()][coord.y()] = pilaresProprios.contains(coord);
+		}
+	}
+
+	/** Sincroniza as esferas pretas, cenários 3D customizados e a perspectiva interior/exterior dos domínios em 2D e 3D. */
+	public void atualizarVisualDominiosGrau1() {
+		sincronizarParedesDominiosAtivos();
+		List<Dominio> todosDominios = getDominiosAtivosParaVisao3D();
+		List<Dominio> dominiosGrau1 = getDominiosGrau1Ativos();
+		Dominio focoInterior = getDominioGrau1PerspectivaAtual();
+		atualizarOverlayDominios2D(dominiosGrau1, focoInterior);
+		if (tokenRenderer != null) {
+			tokenRenderer.atualizarVisibilidadeDominios(todosDominios, dominiosGrau1, focoInterior);
+		}
+		if (renderizador3D != null) {
+			renderizador3D.atualizarDominios(todosDominios, focoInterior);
+		}
+	}
+
+	private void atualizarOverlayDominios2D(List<Dominio> dominiosGrau1, Dominio focoInterior) {
+		StringBuilder sb = new StringBuilder();
+		sb.append(gridLargura).append('x').append(gridAltura).append('|')
+				.append(focoInterior != null ? focoInterior.getId() : "EXT").append('#');
+		for (Dominio dom : dominiosGrau1) {
+			sb.append(dom.getId()).append(':').append(dom.getCentroX()).append(',')
+					.append(dom.getCentroY()).append(',').append(dom.getArea()).append(';');
+		}
+		String novaAssinatura = sb.toString();
+		if (novaAssinatura.equals(assinaturaDominios2D)) {
+			return;
+		}
+		assinaturaDominios2D = novaAssinatura;
+		dominio2DOverlay.getChildren().clear();
+
+		if (gridLargura <= 0 || gridAltura <= 0 || dominiosGrau1.isEmpty()) {
+			return;
+		}
+
+		if (focoInterior != null) {
+			br.com.dantesrpg.controller.map.EsferaDominio3D.Esfera esfera =
+					br.com.dantesrpg.controller.map.EsferaDominio3D.calcular(focoInterior);
+			double cx = esfera.centroX() * CELL_SIZE;
+			double cy = esfera.centroZ() * CELL_SIZE;
+			double raioPx = esfera.raio() * CELL_SIZE;
+			double larguraPx = gridLargura * CELL_SIZE;
+			double alturaPx = gridAltura * CELL_SIZE;
+
+			javafx.scene.shape.Shape mascaraEscura = javafx.scene.shape.Shape.subtract(
+					new javafx.scene.shape.Rectangle(-64, -64, larguraPx + 128, alturaPx + 128),
+					new javafx.scene.shape.Circle(cx, cy, raioPx));
+			mascaraEscura.setFill(Color.rgb(0, 0, 0, 0.90));
+			mascaraEscura.setEffect(new javafx.scene.effect.GaussianBlur(16.0));
+			mascaraEscura.setMouseTransparent(true);
+			mascaraEscura.getStyleClass().add("dominio-grau1-2d-exterior-escuro");
+
+			javafx.scene.shape.Shape haloBlur = javafx.scene.shape.Shape.subtract(
+					new javafx.scene.shape.Rectangle(-64, -64, larguraPx + 128, alturaPx + 128),
+					new javafx.scene.shape.Circle(cx, cy, Math.max(4.0, raioPx + 2.0)));
+			haloBlur.setFill(Color.rgb(0, 0, 0, 0.35));
+			haloBlur.setEffect(new javafx.scene.effect.GaussianBlur(28.0));
+			haloBlur.setMouseTransparent(true);
+			haloBlur.getStyleClass().add("dominio-grau1-2d-exterior-blur");
+
+			javafx.scene.shape.Circle borda = new javafx.scene.shape.Circle(cx, cy, raioPx);
+			borda.setFill(Color.TRANSPARENT);
+			borda.setStroke(Color.rgb(20, 20, 28, 0.88));
+			borda.setStrokeWidth(2.2);
+			borda.setMouseTransparent(true);
+			borda.getStyleClass().add("dominio-grau1-2d-borda");
+
+			dominio2DOverlay.getChildren().addAll(mascaraEscura, haloBlur, borda);
+		} else {
+			for (Dominio dom : dominiosGrau1) {
+				br.com.dantesrpg.controller.map.EsferaDominio3D.Esfera esfera =
+						br.com.dantesrpg.controller.map.EsferaDominio3D.calcular(dom);
+				double cx = esfera.centroX() * CELL_SIZE;
+				double cy = esfera.centroZ() * CELL_SIZE;
+				double raioPx = esfera.raio() * CELL_SIZE;
+
+				javafx.scene.shape.Circle esferaPreta = new javafx.scene.shape.Circle(cx, cy, raioPx);
+				esferaPreta.setFill(new javafx.scene.paint.RadialGradient(
+						0, 0, 0.36, 0.34, 0.72, true, javafx.scene.paint.CycleMethod.NO_CYCLE,
+						new javafx.scene.paint.Stop(0.0, Color.rgb(22, 22, 30, 1.0)),
+						new javafx.scene.paint.Stop(0.45, Color.rgb(6, 6, 10, 1.0)),
+						new javafx.scene.paint.Stop(1.0, Color.rgb(0, 0, 0, 1.0))));
+				esferaPreta.setStroke(Color.rgb(42, 42, 56, 0.92));
+				esferaPreta.setStrokeWidth(2.5);
+				esferaPreta.setEffect(new javafx.scene.effect.DropShadow(
+						javafx.scene.effect.BlurType.GAUSSIAN, Color.rgb(0, 0, 0, 0.92), 18.0, 0.45, 0, 0));
+				esferaPreta.setMouseTransparent(true);
+				esferaPreta.getStyleClass().add("dominio-grau1-2d-esfera-opaca");
+				esferaPreta.setUserData(dom);
+
+				dominio2DOverlay.getChildren().add(esferaPreta);
+			}
+		}
+	}
 
 	/** Remove todos os domínios ativos do mapa. */
 	public void limparTodosDominios() {
@@ -2328,6 +2885,8 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 	public void desenharRingueAlexei(Personagem centro, int tamanho) {
 		Dominio ringue = new Dominio("ringue_alexei", "Ringue da Vontade", centro, centro.getPosX(), centro.getPosY(),
 				tamanho, "zona-dominio-alexei");
+		ringue.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+		ringue.setCustoTUAtivacao(40);
 		registrarDominio(ringue);
 	}
 
@@ -2338,6 +2897,8 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 	public void desenharDominioLyria(Personagem centro, int tamanho) {
 		Dominio dominio = new Dominio("dominio_lyria", "Domínio: Idle Death Gamble", centro, centro.getPosX(),
 				centro.getPosY(), tamanho, "zona-dominio-lyria");
+		dominio.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+		dominio.setCustoTUAtivacao(50);
 		registrarDominio(dominio);
 	}
 
@@ -2379,7 +2940,8 @@ atorAtual.setMovimentoRestanteTurno(atorAtual.getMovimentoRestanteTurno() - cust
 				alcanceFinal = Math.max(alcanceHab, alcanceArma);
 			}
 		}
-		return alcanceFinal;
+		if (habilidade == null) return alcanceFinal + ator.getBonusAlcanceAtaques();
+		return alcanceFinal + habilidade.getBonusAlcance(ator);
 	}
 
 	public void entrarModoSpawn(String idMonstro, int quantidade) {

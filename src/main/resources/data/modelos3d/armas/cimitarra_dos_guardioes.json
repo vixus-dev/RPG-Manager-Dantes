@@ -1,0 +1,18 @@
+{
+  "id": "Cimitarra dos Guardiões",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.022, "velocidade": 0.85 },
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.65, "velocidade": 1.1 }
+  ],
+  "pecas": [
+    { "tipo": "sphere", "r": 0.032, "div": 10, "x": 0.0, "y": -0.03, "z": 0.0, "cor": "#c4984d" },
+    { "tipo": "cylinder", "r": 0.02, "h": 0.18, "div": 10, "x": 0.0, "y": -0.14, "z": 0.0, "cor": "#224a78" },
+    { "tipo": "box", "w": 0.06, "h": 0.04, "d": 0.22, "x": 0.0, "y": -0.25, "z": 0.0, "cor": "#c4984d" },
+    { "tipo": "box", "w": 0.024, "h": 0.26, "d": 0.09, "x": 0.0, "y": -0.39, "z": 0.0, "cor": "#dfe6ee" },
+    { "tipo": "box", "w": 0.022, "h": 0.28, "d": 0.105, "x": 0.0, "y": -0.64, "z": -0.03, "rx": 12.0, "cor": "#dfe6ee" },
+    { "tipo": "box", "w": 0.026, "h": 0.24, "d": 0.035, "x": 0.0, "y": -0.64, "z": -0.075, "rx": 12.0, "cor": "#5ce1ff", "brilho": true },
+    { "tipo": "box", "w": 0.02, "h": 0.24, "d": 0.09, "x": 0.0, "y": -0.86, "z": -0.095, "rx": 26.0, "cor": "#eef5fc" },
+    { "tipo": "box", "w": 0.018, "h": 0.12, "d": 0.048, "x": 0.0, "y": -1.01, "z": -0.16, "rx": 36.0, "cor": "#ffd24a", "brilho": true }
+  ]
+}

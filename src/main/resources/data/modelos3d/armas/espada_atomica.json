@@ -1,0 +1,138 @@
+{
+  "id": "Espada Atômica",
+  "escala": 1.04,
+  "animacoes": [
+    {
+      "tipo": "PULSAR_BRILHO",
+      "alvo": "atomica",
+      "amplitude": 0.85,
+      "velocidade": 1.5
+    }
+  ],
+  "pecas": [
+    {
+      "tipo": "cylinder",
+      "r": 0.028,
+      "h": 0.045,
+      "div": 10,
+      "x": 0,
+      "y": -0.03,
+      "z": 0,
+      "cor": "#d4a82a"
+    },
+    {
+      "tipo": "cylinder",
+      "r": 0.02,
+      "h": 0.21,
+      "div": 10,
+      "x": 0,
+      "y": -0.14,
+      "z": 0,
+      "cor": "#242830"
+    },
+    {
+      "tipo": "box",
+      "w": 0.24,
+      "h": 0.044,
+      "d": 0.06,
+      "x": 0,
+      "y": -0.26,
+      "z": 0,
+      "cor": "#d4a82a"
+    },
+    {
+      "tipo": "box",
+      "w": 0.12,
+      "h": 0.056,
+      "d": 0.068,
+      "x": 0,
+      "y": -0.26,
+      "z": 0,
+      "cor": "#242830"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.032,
+      "div": 10,
+      "x": 0,
+      "y": -0.26,
+      "z": -0.024,
+      "cor": "#59ff2e",
+      "brilho": true,
+      "tag": "atomica"
+    },
+    {
+      "tipo": "box",
+      "w": 0.088,
+      "h": 0.94,
+      "d": 0.022,
+      "x": 0,
+      "y": -0.75,
+      "z": 0,
+      "cor": "#38cc24",
+      "brilho": true,
+      "tag": "atomica"
+    },
+    {
+      "tipo": "box",
+      "w": 0.042,
+      "h": 0.9,
+      "d": 0.028,
+      "x": 0,
+      "y": -0.75,
+      "z": 0,
+      "cor": "#c8ff7a",
+      "brilho": true,
+      "tag": "atomica"
+    },
+    {
+      "tipo": "box",
+      "w": 0.048,
+      "h": 0.14,
+      "d": 0.018,
+      "x": 0,
+      "y": -1.28,
+      "z": 0,
+      "cor": "#9aff5c",
+      "brilho": true,
+      "tag": "atomica"
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.02,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.6,
+      "z": 0.0,
+      "cor": "#b8ff7a",
+      "brilho": true,
+      "animacoes": [
+        {
+          "tipo": "ORBITAR",
+          "eixo": "XZ",
+          "amplitude": 0.13,
+          "velocidade": 180.0
+        }
+      ]
+    },
+    {
+      "tipo": "sphere",
+      "r": 0.02,
+      "div": 10,
+      "x": 0.0,
+      "y": -0.82,
+      "z": 0.0,
+      "cor": "#7aff4d",
+      "brilho": true,
+      "animacoes": [
+        {
+          "tipo": "ORBITAR",
+          "eixo": "XZ",
+          "amplitude": 0.13,
+          "velocidade": 180.0,
+          "fase": 180.0
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "id": "Machado do 7 mares MALDITO[inimigo]",
+  "escala": 1.0,
+  "animacoes": [
+    { "tipo": "PULSAR_BRILHO", "alvo": "raiz", "amplitude": 0.85, "velocidade": 1.4 },
+    { "tipo": "FLUTUAR", "alvo": "raiz", "eixo": "Y", "amplitude": 0.026, "velocidade": 0.95 }
+  ],
+  "pecas": [
+    { "tipo": "cylinder", "r": 0.038, "h": 0.075, "div": 10, "x": 0.0, "y": -0.038, "z": 0.0, "cor": "#68ffff", "brilho": true },
+    { "tipo": "cylinder", "r": 0.028, "h": 1.12, "div": 10, "x": 0.0, "y": -0.60, "z": 0.0, "cor": "#172d33" },
+    { "tipo": "cylinder", "r": 0.042, "h": 0.085, "div": 10, "x": 0.0, "y": -0.90, "z": 0.0, "cor": "#26b3bd", "brilho": true },
+    { "tipo": "box", "w": 0.085, "h": 0.22, "d": 0.13, "x": 0.0, "y": -0.98, "z": 0.0, "cor": "#1c4b54" },
+    { "tipo": "box", "w": 0.05, "h": 0.09, "d": 0.09, "x": 0.0, "y": -0.98, "z": 0.0, "rx": 45.0, "cor": "#b83bff", "brilho": true },
+    { "tipo": "box", "w": 0.036, "h": 0.36, "d": 0.17, "x": 0.0, "y": -0.99, "z": -0.13, "cor": "#182838" },
+    { "tipo": "box", "w": 0.024, "h": 0.44, "d": 0.07, "x": 0.0, "y": -0.99, "z": -0.23, "cor": "#68ffff", "brilho": true },
+    { "tipo": "box", "w": 0.036, "h": 0.36, "d": 0.17, "x": 0.0, "y": -0.99, "z": 0.13, "cor": "#182838" },
+    { "tipo": "box", "w": 0.024, "h": 0.44, "d": 0.07, "x": 0.0, "y": -0.99, "z": 0.23, "cor": "#68ffff", "brilho": true },
+    { "tipo": "box", "w": 0.034, "h": 0.20, "d": 0.06, "x": 0.0, "y": -1.19, "z": 0.0, "cor": "#b83bff", "brilho": true },
+    { "tipo": "box", "w": 0.18, "h": 0.034, "d": 0.05, "x": 0.0, "y": -1.15, "z": 0.0, "cor": "#26b3bd", "brilho": true }
+  ]
+}
