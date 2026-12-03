@@ -2,6 +2,7 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Label?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.AnchorPane?>
 <?import javafx.scene.layout.HBox?> 
@@ -10,14 +11,26 @@
 <?import javafx.scene.layout.Pane?>
 <?import javafx.scene.shape.Polygon?>
 <?import javafx.scene.shape.Rectangle?>
+<?import javafx.scene.shape.SVGPath?>
+<?import javafx.scene.shape.Circle?>
+<?import javafx.scene.Group?>
 <?import javafx.scene.text.Font?>
 
-<AnchorPane prefHeight="90.0" prefWidth="260.0" styleClass="player-card" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="br.com.dantesrpg.controller.PlayerCardController">
+<AnchorPane minHeight="90.0" prefHeight="90.0" maxHeight="90.0" minWidth="280.0" prefWidth="280.0" maxWidth="280.0" styleClass="player-card" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="br.com.dantesrpg.controller.PlayerCardController">
    <children>
-      <Polygon fx:id="hpTrack" points="95,25, 250,25, 260,43, 95,43" styleClass="bar-track"/>
-      <Polygon fx:id="mpTrack" points="95,47, 260,47, 250,65, 95,65" styleClass="bar-track"/>
+      <Group fx:id="alterAura" managed="false" mouseTransparent="true" visible="false"/>
+      <Group fx:id="behemothFragments" managed="false" mouseTransparent="true" visible="false"/>
+      <!-- Só as barras têm trilho: o restante do card permanece transparente. -->
+      <Pane fx:id="resourceBars" prefWidth="280.0" prefHeight="90.0">
+         <clip>
+            <SVGPath fx:id="resourceClip" content="M 95 25 H 257 A 9 9 0 0 1 257 43 H 95 Z M 95 47 H 257 A 9 9 0 0 1 257 65 H 95 Z M 95 69 H 250 L 240 80 H 95 Z"/>
+         </clip>
+         <children>
+      <Polygon fx:id="hpTrack" points="95,25, 266,25, 266,43, 95,43" styleClass="bar-track"/>
+      <Polygon fx:id="mpTrack" points="95,47, 266,47, 266,65, 95,65" styleClass="bar-track"/>
       <Polygon fx:id="passiveTrack" points="95,69, 250,69, 240,80, 95,80" styleClass="bar-track"/>
       <Polygon fx:id="hpBarPolygon" styleClass="hp-bar-fill"/>
+      <Group fx:id="hpParticles" managed="false" mouseTransparent="true"/>
       <Polygon fx:id="contractBarPolygon" styleClass="contract-bar-fill" visible="false"/>
       <Polygon fx:id="curseBarPolygon" styleClass="curse-bar-fill" visible="false"/>
       <Label fx:id="labelContractCount" text="+1" visible="false" 
@@ -26,32 +39,78 @@
        AnchorPane.rightAnchor="10.0" AnchorPane.topAnchor="25.0"/>
 
       <Polygon fx:id="mpBarPolygon" styleClass="mp-bar-fill"/>
+      <Group fx:id="mpParticles" managed="false" mouseTransparent="true"/>
+      <Polygon fx:id="corruptionManaPolygon" styleClass="corruption-mana-lock" visible="false"/>
       <Polygon fx:id="passiveBarPolygon" styleClass="passive-bar-fill"/>
 
-      <Polygon fx:id="shieldTrack" points="95,25, 250,25, 260,43, 95,43" styleClass="shield-track"/>
+      <Polygon fx:id="shieldTrack" points="95,25, 266,25, 266,43, 95,43" styleClass="shield-track"/>
       <Polygon fx:id="divineShieldBarPolygon" styleClass="divine-shield-bar-fill"/>
       <Polygon fx:id="bloodShieldBarPolygon" styleClass="blood-shield-bar-fill"/>
       <Polygon fx:id="shieldBarPolygon" styleClass="shield-bar-fill"/>
-      <Pane fx:id="hpBarContainer" layoutX="95.0" layoutY="25.0" prefHeight="18.0" prefWidth="160.0" mouseTransparent="true" />
-      <Polygon fx:id="diamondShape" points="60,0, 120.5,45, 60,90, 0,45" styleClass="diamond-shape"/>
+      <Pane fx:id="hpBarContainer" layoutX="95.0" layoutY="25.0" prefHeight="18.0" prefWidth="171.0" mouseTransparent="true" />
+         </children>
+      </Pane>
+      <Group fx:id="standardResourceFrame" managed="false" mouseTransparent="true">
+      <SVGPath content="M 94 24 H 257 C 265 24 269 28 269 34 C 269 40 265 44 257 44 H 94 Z M 94 46 H 257 C 265 46 269 50 269 56 C 269 62 265 66 257 66 H 94 Z"
+               mouseTransparent="true" managed="false" styleClass="resource-frame"/>
+      <SVGPath content="M 255 23 Q 274 23 273 35 Q 273 41 265 44 M 255 45 Q 274 45 273 57 Q 273 63 265 66"
+               mouseTransparent="true" managed="false" styleClass="resource-frame-flourish"/>
+      <SVGPath content="M 94 24 H 102 Q 95 25 94 32 Z M 94 44 H 102 Q 95 43 94 36 Z M 94 46 H 102 Q 95 47 94 54 Z M 94 66 H 102 Q 95 65 94 58 Z"
+               mouseTransparent="true" managed="false" styleClass="resource-frame-tip"/>
+      </Group>
+      <Group fx:id="courtResourceFrame" managed="false" mouseTransparent="true" visible="false" translateY="8.0">
+         <SVGPath content="M 74 24 H 273 L 258 44 H 74 Z M 74 46 H 257 L 247 60 H 74 Z"
+                  styleClass="court-resource-frame"/>
+         <SVGPath content="M 77 25 H 270 L 256 43 H 77 M 77 47 H 254 L 246 59 H 77"
+                  styleClass="court-resource-inlay"/>
+      </Group>
 
-     <StackPane layoutX="0.0" layoutY="0.0" prefHeight="90.0" prefWidth="120.0">
-    <clip>
-        <Polygon points="60,0, 120,45, 60,90, 0,45" />
-    </clip>
+      <Group fx:id="alterResourceFrame" managed="false" mouseTransparent="true" visible="false"/>
+      <Group fx:id="ascensaoResourceFrame" managed="false" mouseTransparent="true" visible="false"/>
+      <Group fx:id="behemothResourceFrame" managed="false" mouseTransparent="true" visible="false"/>
+     <Pane fx:id="portraitHolder" layoutX="0.0" layoutY="0.0" prefHeight="90.0" prefWidth="90.0">
     <children>
+        <Group fx:id="courtPortraitBackdrop" managed="false" mouseTransparent="true" visible="false">
+            <SVGPath content="M 45 1 L 52 11 L 48 10 L 52 18 Q 60 24 66 21 Q 64 29 73 35 L 76 29 Q 87 38 84 48 Q 81 58 68 60 Q 60 65 58 72 L 64 70 Q 61 79 51 80 L 45 89 L 39 80 Q 29 79 26 70 L 32 72 Q 30 65 22 60 Q 9 58 6 48 Q 3 38 14 29 L 17 35 Q 26 29 24 21 Q 30 24 38 18 L 42 10 L 38 11 Z"
+                     styleClass="court-portrait-crest"/>
+            <Polygon points="45,9, 81,45, 45,81, 9,45" styleClass="court-portrait-base"/>
+        </Group>
+        <Group fx:id="ascensaoWings" managed="false" mouseTransparent="true" visible="false"/>
         <ImageView fx:id="imgPersonagem"
-                   fitWidth="120.0"
-                   fitHeight="90.0"
+                   layoutX="11.0" layoutY="11.0"
+                   fitWidth="68.0"
+                   fitHeight="68.0"
                    preserveRatio="false"
                    smooth="true"
-                   cache="true" />
-        <Rectangle fx:id="filtroRadianteRetrato" width="120.0" height="90.0" mouseTransparent="true"
-                   opacity="0.42" styleClass="portrait-radiante-overlay" visible="false" />
+                   cache="true">
+            <clip><Circle centerX="34.0" centerY="34.0" radius="32.0"/></clip>
+        </ImageView>
+        <Rectangle fx:id="filtroRadianteRetrato" layoutX="11.0" layoutY="11.0" width="68.0" height="68.0" mouseTransparent="true"
+                   opacity="0.42" styleClass="portrait-radiante-overlay" visible="false">
+            <clip><Circle centerX="34.0" centerY="34.0" radius="32.0"/></clip>
+        </Rectangle>
+        <Polygon fx:id="diamondShape" points="45,3, 87,45, 45,87, 3,45" mouseTransparent="true" styleClass="diamond-shape"/>
+        <Group fx:id="standardPortraitFrame" managed="false" mouseTransparent="true">
+        <SVGPath content="M 16 16 H 74 V 74 H 16 Z M 20 20 H 70 V 70 H 20 Z M 45 8 L 82 45 L 45 82 L 8 45 Z"
+                 mouseTransparent="true" styleClass="gothic-portrait-inlay"/>
+        <Circle centerX="45.0" centerY="45.0" radius="33.0" mouseTransparent="true" styleClass="gothic-portrait-ring"/>
+        <SVGPath content="M 45 3 L 48 8 L 45 12 L 42 8 Z M 45 78 L 48 82 L 45 87 L 42 82 Z"
+                 mouseTransparent="true" styleClass="gothic-portrait-seal"/>
+        </Group>
+        <Group fx:id="courtPortraitFrame" managed="false" mouseTransparent="true" visible="false">
+            <SVGPath content="M 45 10 L 80 45 L 45 80 L 10 45 Z" styleClass="court-portrait-rim"/>
+            <SVGPath content="M 45 13 L 77 45 L 45 77 L 13 45 Z" styleClass="court-portrait-inlay"/>
+            <SVGPath content="M 45 77 L 50 82 L 45 87 L 40 82 Z" styleClass="court-portrait-gem"/>
+        </Group>
+        <Group fx:id="alterPortraitFrame" managed="false" mouseTransparent="true" visible="false"/>
+        <Group fx:id="ascensaoPortraitFrame" managed="false" mouseTransparent="true" visible="false"/>
+        <Group fx:id="behemothPortraitFrame" managed="false" mouseTransparent="true" visible="false"/>
     </children>
-</StackPane>
+</Pane>
 
-      <Label fx:id="labelNome" layoutX="100.0" layoutY="5.0" styleClass="label-name" text="Nome Personagem" AnchorPane.topAnchor="5.0"/>
+      <Label fx:id="labelNome" layoutX="100.0" layoutY="5.0" maxWidth="152.0" styleClass="label-name" text="Nome Personagem" AnchorPane.topAnchor="5.0">
+         <tooltip><Tooltip text="${labelNome.text}"/></tooltip>
+      </Label>
       
       <Label fx:id="labelHPShieldText" text="100/100" styleClass="bar-text" layoutX="125.0" layoutY="28.0"/>
       

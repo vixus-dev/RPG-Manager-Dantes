@@ -17,6 +17,7 @@ public class Main extends Application {
     public void start(Stage primaryStage) {
         try {
             Application.setUserAgentStylesheet(new PrimerDark().getUserAgentStylesheet());
+            ButtonHoverService.install();
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/br/com/dantesrpg/view/CombatView.fxml"));
             Parent root = loader.load();
 
@@ -51,6 +52,7 @@ public class Main extends Application {
     @Override
     public void stop() {
         ApplicationWindowIconService.uninstall();
+        ButtonHoverService.uninstall();
         if(controller!=null)controller.forEachMap(br.com.dantesrpg.controller.MapController::liberarRecursos);
     }
 

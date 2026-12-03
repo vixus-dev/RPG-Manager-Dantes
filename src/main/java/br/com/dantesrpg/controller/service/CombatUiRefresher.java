@@ -98,8 +98,8 @@ public class CombatUiRefresher {
 		}
 
 		removerCardsInativos(jogadoresAtivos, inimigosAtivos);
-		sincronizarCards(playerListContainer, jogadoresAtivos, "player", 10, 70);
-		sincronizarCards(enemyListContainer, inimigosAtivos, "enemy", 0, 60);
+		sincronizarCards(playerListContainer, jogadoresAtivos, "player");
+		sincronizarCards(enemyListContainer, inimigosAtivos, "enemy");
 
 		controller.forEachMap(m -> m.desenharPeoes(estado.getCombatentes()));
 	}
@@ -118,8 +118,7 @@ public class CombatUiRefresher {
 		});
 	}
 
-	private void sincronizarCards(VBox container, List<Personagem> combatentes, String tipoCard,
-			int deslocamentoPar, int deslocamentoImpar) {
+	private void sincronizarCards(VBox container, List<Personagem> combatentes, String tipoCard) {
 		for (int indice = 0; indice < combatentes.size(); indice++) {
 			Personagem personagem = combatentes.get(indice);
 			AnchorPane card = obterOuCriarCard(personagem, tipoCard);
@@ -131,7 +130,6 @@ public class CombatUiRefresher {
 				if (indiceAtual >= 0) container.getChildren().remove(indiceAtual);
 				container.getChildren().add(indice, card);
 			}
-			card.setTranslateX(indice % 2 == 0 ? deslocamentoPar : deslocamentoImpar);
 		}
 	}
 
@@ -145,7 +143,12 @@ public class CombatUiRefresher {
 				VBox.setMargin(card, new javafx.geometry.Insets(0, 0, 0, 0));
 				cardsPorCombatente.put(personagem, card);
 			}
-			((PlayerCardController) card.getUserData()).setPersonagem(personagem, tipoCard);
+			PlayerCardController cardController = (PlayerCardController) card.getUserData();
+			cardController.setPersonagem(personagem, tipoCard);
+			EstadoCombate estado = estadoSupplier.get();
+			cardController.setAnimacaoRecursosAtiva(("player".equals(tipoCard)
+					|| (personagem.getRaca() != null && "ALTER".equals(personagem.getRaca().getNome())))
+					&& estado != null && estado.isCombateAtivo());
 			return card;
 		} catch (Exception e) {
 			System.err.println("Erro ao carregar PlayerCard.fxml para: " + personagem.getNome());
@@ -220,10 +223,9 @@ public class CombatUiRefresher {
 
 		// Balloon with TU
 		Label lblTU = new Label(String.valueOf(tuExibido));
+		lblTU.getStyleClass().add("timeline-tu-label");
 		if (isPreview) {
-			lblTU.setStyle("-fx-font-family: 'Oxanium'; -fx-font-size: 10px; -fx-text-fill: #00ff88; -fx-font-weight: bold;");
-		} else {
-			lblTU.setStyle("-fx-font-family: 'Oxanium'; -fx-font-size: 10px; -fx-text-fill: white; -fx-font-weight: bold;");
+			lblTU.getStyleClass().add("timeline-tu-preview");
 		}
 
 		StackPane balloon = new StackPane(lblTU);
@@ -545,7 +547,7 @@ public class CombatUiRefresher {
 			tick.setStrokeWidth(1.5);
 
 			Label lblTick = new Label(tu + " TU");
-			lblTick.setStyle("-fx-font-family: 'Oxanium'; -fx-font-size: 9px; -fx-text-fill: #555555; -fx-font-weight: bold;");
+			lblTick.getStyleClass().add("timeline-tick-label");
 			lblTick.setLayoutX(x - 15);
 			lblTick.setLayoutY(38);
 

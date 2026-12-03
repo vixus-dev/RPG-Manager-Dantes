@@ -700,7 +700,9 @@ public class GerenciadorCombateController {
 				if (intervalo > 0) novoEfeito.setIntervaloTickTU(intervalo);
 			}
 
-			selecionado.adicionarEfeito(novoEfeito);
+			selecionado.adicionarEfeito(novoEfeito,
+					mainController != null ? mainController.getEstadoCombate() : null,
+					mainController != null ? mainController.getCombatManager() : null);
 			selecionado.recalcularAtributosEstatisticas();
 
 			atualizarListaEfeitosAtivos();
@@ -715,7 +717,7 @@ public class GerenciadorCombateController {
 		if (selecionado == null) return;
 		List<String> nomes = new ArrayList<>(selecionado.getEfeitosAtivos().keySet());
 		for (String n : nomes)
-			selecionado.removerEfeito(n);
+			selecionado.removerEfeitoPeloMestre(n);
 		selecionado.recalcularAtributosEstatisticas();
 		atualizarListaEfeitosAtivos();
 		autoSaveAndRefresh();
@@ -728,6 +730,22 @@ public class GerenciadorCombateController {
 		if (efeito == null) return;
 
 		try {
+			if (br.com.dantesrpg.model.util.CorrupcaoUtils.NOME.equals(efeitoEditandoNome)) {
+				int desejados = Math.max(0, parseIntSeguro(inputEditStacks.getText()));
+				int atuais = efeito.getStacks();
+				if (desejados > atuais) {
+					selecionado.adicionarEfeito(br.com.dantesrpg.model.util.CorrupcaoUtils.criarEfeito(desejados - atuais),
+							mainController != null ? mainController.getEstadoCombate() : null,
+							mainController != null ? mainController.getCombatManager() : null);
+				} else if (desejados == 0) {
+					selecionado.removerEfeitoPeloMestre(efeitoEditandoNome);
+				} else {
+					selecionado.restaurarCorrupcao(desejados);
+				}
+				atualizarListaEfeitosAtivos();
+				autoSaveAndRefresh();
+				return;
+			}
 			// Atualiza duracao restante
 			String duracaoText = inputEditDuracao.getText();
 			if (duracaoText != null && !duracaoText.trim().isEmpty()) {
@@ -786,7 +804,7 @@ public class GerenciadorCombateController {
 	@FXML
 	private void onRemoverEfeitoClick() {
 		if (selecionado == null || efeitoEditandoNome == null) return;
-		selecionado.removerEfeito(efeitoEditandoNome);
+		selecionado.removerEfeitoPeloMestre(efeitoEditandoNome);
 		selecionado.recalcularAtributosEstatisticas();
 		efeitoEditandoNome = null;
 		painelEditorEfeito.setVisible(false);
@@ -993,7 +1011,9 @@ public class GerenciadorCombateController {
 					case DOT: sb.append("[DOT]  "); break;
 				}
 				sb.append(nomeEfeito);
-				sb.append("  |  ").append(ef.getDuracaoTURestante()).append(" TU rest.");
+				if (br.com.dantesrpg.model.util.CorrupcaoUtils.NOME.equals(ef.getNome())) {
+					sb.append("  |  Raro · Indefinido · Remoção pelo mestre");
+				} else sb.append("  |  ").append(ef.getDuracaoTURestante()).append(" TU rest.");
 
 				if (ef.getDanoPorTick() > 0) {
 					sb.append("  |  ").append(ef.getDanoPorTick()).append(" dmg/tick");
@@ -1047,6 +1067,12 @@ public class GerenciadorCombateController {
 			inputEditDanoPorTick.setText(String.valueOf(efeito.getDanoPorTick()));
 			inputEditIntervalo.setText(String.valueOf(efeito.getIntervaloTickTU()));
 			inputEditStacks.setText(String.valueOf(efeito.getStacks()));
+			boolean corrupcao = br.com.dantesrpg.model.util.CorrupcaoUtils.NOME.equals(newVal);
+			inputEditDuracao.setDisable(corrupcao);
+			inputEditDanoPorTick.setDisable(corrupcao);
+			inputEditIntervalo.setDisable(corrupcao);
+			inputEditModsTexto.setDisable(corrupcao);
+			if (corrupcao) lblNomeEfeitoEditando.setText("Corrupção [Raro] — edite os acúmulos");
 
 			// Carrega todos os modificadores
 			if (efeito.getModificadores() != null && !efeito.getModificadores().isEmpty()) {

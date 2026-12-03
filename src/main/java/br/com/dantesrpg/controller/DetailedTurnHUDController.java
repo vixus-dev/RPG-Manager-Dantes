@@ -4,112 +4,145 @@ import br.com.dantesrpg.controller.hud.ActionGridBuilder;
 import br.com.dantesrpg.controller.hud.CharacterInfoRenderer;
 import br.com.dantesrpg.controller.hud.DiceInputsBuilder;
 import br.com.dantesrpg.controller.hud.DiceInputsBuilder.DiceInputsResult;
-import br.com.dantesrpg.model.*;
+import br.com.dantesrpg.controller.hud.TurnHudPreviewCalculator;
+import br.com.dantesrpg.model.AcaoMestreInput;
+import br.com.dantesrpg.model.Arma;
+import br.com.dantesrpg.model.ArmaRanged;
+import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.CombatManager.PacoteMunicao;
-import br.com.dantesrpg.model.enums.*;
+import br.com.dantesrpg.model.EstadoCombate;
+import br.com.dantesrpg.model.FantasmaNobre;
+import br.com.dantesrpg.model.Habilidade;
+import br.com.dantesrpg.model.Item;
+import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.enums.Atributo;
+import br.com.dantesrpg.model.enums.ModoAtaque;
+import br.com.dantesrpg.model.enums.TipoAlvo;
+import br.com.dantesrpg.model.enums.TipoHabilidade;
+import br.com.dantesrpg.model.fantasmasnobres.GrandeRegente;
+import br.com.dantesrpg.model.fantasmasnobres.InvocacaoMurasame;
+import br.com.dantesrpg.model.fantasmasnobres.InvocacaoSangrenta;
+import br.com.dantesrpg.model.habilidades.PaletaDeCores;
+import br.com.dantesrpg.model.habilidades.classe.AprimorarPocao;
+import br.com.dantesrpg.model.habilidades.classe.ArremessarPocao;
+import br.com.dantesrpg.model.habilidades.classe.ManipulacaoElemental;
+import br.com.dantesrpg.model.habilidades.classe.QuebraOssos;
+import br.com.dantesrpg.model.habilidades.fantasmasnobres.Kamehameha;
+import br.com.dantesrpg.model.map.CoordenadaMapa;
+import br.com.dantesrpg.model.racas.HalfAngel;
+import br.com.dantesrpg.model.util.CharacterImageResolver;
 import br.com.dantesrpg.model.util.DiceRoller;
+import javafx.animation.Animation;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.geometry.Pos;
 import javafx.scene.Node;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
-import javafx.util.StringConverter;
-import java.util.*;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceDialog;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Dialog;
+import javafx.scene.control.DialogPane;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Slider;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.control.ToggleGroup;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
+import javafx.scene.layout.BorderPane;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
+import javafx.util.Duration;
+import javafx.util.StringConverter;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 public class DetailedTurnHUDController {
 
-	// --- Coluna 1 ---
-	@FXML
-	private Label labelNomeAtor, labelClasseRaca, labelHP, labelMP, labelTU;
-	@FXML
-	private VBox effectsContainer;
-	@FXML
-	private VBox municaoContainer;
-	@FXML
-	private ScrollPane detailedAttributesScrollPane;
-	@FXML
-	private VBox detailedAttributesPane;
-	@FXML
-	private Button btnDetalhes;
-	@FXML
-	private GridPane attributesGrid;
-	@FXML
-	private Label labelVidaFormula, labelManaFormula, labelMovimento, labelTaxaCritica, labelDanoCritico,
-			labelArmaduraTotal, labelReducaoArmadura, labelToporReducao, labelReducaoTotalHits, labelToporDotReducao;
+	private enum ModoInspetor {
+		VAZIO, ACAO, PASSAR_VEZ
+	}
 
-	// --- Coluna 2 ---
-	@FXML
-	private Button btnAbaAtaques, btnAbaItens;
-	@FXML
-	private GridPane actionsGrid;
-	@FXML
-	private HBox tacticalButtonsBox;
-	@FXML
-	private Button btnMovimentar, btnPassarVez, btnRecarregar;
+	// --- Header Superior ---
+	@FXML private BorderPane detailedTurnHudRoot;
+	@FXML private ImageView imgPortrait;
+	@FXML private Label lblPortraitInitials;
+	@FXML private Label labelNomeAtor, labelClasseRaca;
+	@FXML private HBox municaoContainer;
+	@FXML private Button btnRecarregar, btnDetalhes;
 
-	// --- Coluna 3 (Detalhes) ---
-	@FXML
-	private VBox actionDetailsColumn;
-	@FXML
-	private Label lblActionTitle, lblActionDesc;
-	@FXML
-	private HBox costInfoBox;
-	@FXML
-	private Label lblCustoTU, lblCustoMana;
+	// --- Coluna 1 (Vitais, Efeitos, DoT estimado, Atributos) ---
+	@FXML private Label labelHP, labelMP;
+	@FXML private ProgressBar hpProgressBar, mpProgressBar;
+	@FXML private FlowPane shieldsBox;
+	@FXML private VBox effectsSection, effectsContainer, detailedAttributesPane;
+	@FXML private HBox dotEstimateBox;
+	@FXML private SVGPath dotWarningTriangle;
+	@FXML private Label lblDotEstimateTitle, lblDotEstimateDetail;
+	@FXML private ScrollPane detailedAttributesScrollPane;
+	@FXML private GridPane attributesGrid;
+
+	// --- Coluna 2 (Painel de Comando) ---
+	@FXML private Button btnAbaAtaques, btnAbaItens, btnPassarVez, btnEncerrarDominio;
+	@FXML private GridPane actionsGrid;
+
+	// --- Coluna 3 (Inspetor & Passar a Vez) ---
+	@FXML private VBox emptyInspectorPane;
+	@FXML private BorderPane actionDetailsColumn, passarVezPreviewPane;
+	@FXML private Label lblActionTitle, lblActionDesc, lblCustoTU, lblCustoMana;
 
 	// Opções de Ataque
-	@FXML
-	private VBox attackOptionsBox;
-	@FXML
-	private VBox boxSelecaoArmas;
-	@FXML
-	private ComboBox<String> comboArmasAtaque;
-	@FXML
-	private ToggleGroup grupoModo;
-	@FXML
-	private ToggleButton toggleFraco, toggleNormal, toggleForte;
-	@FXML
-	private Label lblInfoModo;
-	@FXML
-	private Button btnCoronhada;
-	@FXML
-	private VBox boxRajada;
-	@FXML
-	private Slider sliderRajada;
-	@FXML
-	private Label lblInfoRajada;
-	@FXML
-	private VBox boxGrandeRegente;
-	@FXML
-	private Slider sliderGrandeRegente;
-	@FXML
-	private Label lblInfoGrandeRegente;
+	@FXML private VBox attackOptionsBox, boxRajada, boxGrandeRegente;
+	@FXML private HBox boxSelecaoArmas;
+	@FXML private ComboBox<String> comboArmasAtaque;
+	@FXML private ToggleGroup grupoModo;
+	@FXML private ToggleButton toggleFraco, toggleNormal, toggleForte, btnCoronhada;
+	@FXML private Label lblInfoModo, lblInfoRajada, lblInfoGrandeRegente;
+	@FXML private Slider sliderRajada, sliderGrandeRegente;
 
-	// Inputs e Confirmação
-	@FXML
-	private VBox diceInputsBox;
-	@FXML
-	private Label labelEstimativaDano;
-	@FXML
-	private Button btnSelecionarAlvo;
-	@FXML
-	private Button btnConfirmarAcao;
+	// Rolagem Principal, Crítico & Dados Modulares
+	@FXML private HBox diceRollRow;
+	@FXML private VBox mainRollInputSlot, diceInputsBox;
+	@FXML private Label lblDiceType, lblCritRate, lblCritResult;
 
-	// --- Coluna 4 (Rolagem de Dados) ---
-	@FXML
-	private VBox diceRollColumn;
-	@FXML
-	private Label lblDiceType, lblDiceResult, lblCritRate, lblCritResult;
-	@FXML
-	private Button btnRolarDado, btnRolarCritico;
+	// Rodapé de Prévia & Confirmação
+	@FXML private HBox damagePreviewBox;
+	@FXML private Label labelEstimativaDano, labelPreviewAlvo;
+	@FXML private Button btnSelecionarAlvo, btnConfirmarAcao;
 
-	// --- Lógica Interna ---
+	// Prévia de Passar a Vez
+	@FXML private ImageView imgPassarPortrait;
+	@FXML private Label lblPassarInitials, lblPassarNome, lblPassarHpResumo, lblPassarHpGanho;
+	@FXML private Label lblPassarMpResumo, lblPassarMpGanho, lblPassarResumoTemporal;
+	@FXML private StackPane passarHpBarTrack, passarMpBarTrack;
+	@FXML private Region passarHpFillActual, passarHpFillPulse, passarMpFillActual, passarMpFillPulse;
+
+	// --- Estado Interno ---
 	private Personagem atorAtual;
 	private CombatController mainController;
+	private EstadoCombate estadoFallback;
 	private ToggleGroup toggleGroupOpcoes;
 
-	// Estado da Ação Preparada
 	private Habilidade habilidadeSelecionada;
 	private Item itemSelecionado;
 	private FantasmaNobre fantasmaNobreSelecionado;
@@ -120,28 +153,24 @@ public class DetailedTurnHUDController {
 	private record SelecaoRecarga(Arma arma, PacoteMunicao pacote) {
 	}
 
-	// Inputs Dinâmicos
 	private TextField inputDadoAtributo;
 	private Map<String, TextField> inputsExtras = new HashMap<>();
 
-	// Estado de Rolagem Manual
-	private int tipoDadoAtual = 20;
 	private boolean criticoFoiRolado = false;
 	private boolean criticoManualRolado = false;
 
-	// Alvos selecionados no mapa
 	private List<Personagem> alvosNoMapa = new ArrayList<>();
 	private List<AcaoMestreInput.AreaSelecionada> areasNoMapa = new ArrayList<>();
 	private int epicentroX = -1, epicentroY = -1;
 
-	// --- Subsystems (instanciados em initialize()) ---
 	private ActionGridBuilder actionGridBuilder;
 	private DiceInputsBuilder diceInputsBuilder;
 	private CharacterInfoRenderer characterInfoRenderer;
+	private Tooltip tooltipAlvosMultiplos;
+	private Timeline passarVezPulseTimeline;
 
 	@FXML
 	public void initialize() {
-		// Listener para o Slider de Rajada
 		sliderRajada.valueProperty().addListener((obs, oldVal, newVal) -> {
 			int tiros = newVal.intValue();
 			lblInfoRajada.setText("+" + tiros + " Tiros (+" + (tiros * 10) + "% TU)");
@@ -151,59 +180,75 @@ public class DetailedTurnHUDController {
 		});
 		sliderGrandeRegente.valueProperty().addListener((obs, oldVal, newVal) -> atualizarReservaGrandeRegente());
 
-		// Listener para o Grupo de Modos
 		grupoModo.selectedToggleProperty().addListener((obs, oldVal, newVal) -> {
 			if (newVal == null) {
 				toggleNormal.setSelected(true);
-			} else {
-				atualizarTextoModo();
-				atualizarEstimativaDano();
+				return;
 			}
+			this.isModoCoronhadaSelecionado = (newVal == btnCoronhada);
+			atualizarTextoModo();
+			atualizarEstimativaDano();
 		});
 
-		// Instancia subsystems com referências aos nós FXML
 		comboArmasAtaque.valueProperty().addListener((obs, oldVal, newVal) -> {
 			configurarOpcoesArma();
 			atualizarCustosExibidos();
 			atualizarEstimativaDano();
 			enviarTUPreview();
 		});
-		actionGridBuilder = new ActionGridBuilder(actionsGrid, null); // mainController definido em setAtor
-		diceInputsBuilder = new DiceInputsBuilder(diceInputsBox, diceRollColumn,
-				lblDiceType, lblDiceResult, lblCritRate, lblCritResult);
-		characterInfoRenderer = new CharacterInfoRenderer(labelNomeAtor, labelClasseRaca,
-				labelHP, labelMP, labelTU,
-				effectsContainer, detailedAttributesScrollPane,
-				detailedAttributesPane, attributesGrid);
+
+		actionGridBuilder = new ActionGridBuilder(actionsGrid, null);
+		diceInputsBuilder = new DiceInputsBuilder(diceInputsBox, diceRollRow, mainRollInputSlot,
+				lblDiceType, lblCritRate, lblCritResult);
+		characterInfoRenderer = new CharacterInfoRenderer(
+				imgPortrait, lblPortraitInitials,
+				labelNomeAtor, labelClasseRaca,
+				labelHP, hpProgressBar, shieldsBox,
+				labelMP, mpProgressBar,
+				effectsContainer,
+				dotEstimateBox, dotWarningTriangle, lblDotEstimateTitle, lblDotEstimateDetail,
+				detailedAttributesScrollPane, detailedAttributesPane, attributesGrid);
+
+		detailedTurnHudRoot.sceneProperty().addListener((obs, oldScene, newScene) -> {
+			if (newScene != null && newScene.getWindow() != null) {
+				newScene.getWindow().setOnHidden(e -> pararAnimacaoPassarVez());
+			}
+		});
 	}
 
 	public void setAtor(Personagem ator, CombatController controller) {
+		setAtor(ator, controller, controller != null ? controller.getEstadoCombate() : null);
+	}
+
+	/** Overload útil para testes/showcases que fornecem um EstadoCombate sem CombatController completo. */
+	public void setAtor(Personagem ator, CombatController controller, EstadoCombate estadoCombate) {
+		pararAnimacaoPassarVez();
 		this.atorAtual = ator;
 		this.mainController = controller;
+		this.estadoFallback = estadoCombate;
 		this.alvosNoMapa.clear();
 		this.areasNoMapa.clear();
 
-		// Reconstrói ActionGridBuilder com o controller correto
 		actionGridBuilder = new ActionGridBuilder(actionsGrid, mainController);
-
+		resetarDrawerAtributos();
 		atualizarInfoPersonagem();
-
-		// Abre na aba de ataques por padrão
 		onAbaAtaquesClick();
+		mostrarModoInspetor(ModoInspetor.VAZIO);
 
-		// Esconde a coluna de detalhes até selecionar algo
-		actionDetailsColumn.setVisible(false);
-		actionDetailsColumn.setManaged(false);
-		diceRollColumn.setVisible(false);
-		diceRollColumn.setManaged(false);
-
-		// Limpa TU preview anterior
 		if (mainController != null) mainController.limparTUPreview();
 
-		// Configura botão Recarregar (só visível se arma usa munição)
-		boolean mostrarRecarregar = ator.getArmasEquipadas().stream().anyMatch(Arma::isRequerMunicao);
+		boolean mostrarRecarregar = ator != null
+				&& ator.getArmasEquipadas().stream().anyMatch(Arma::isRequerMunicao);
 		btnRecarregar.setVisible(mostrarRecarregar);
 		btnRecarregar.setManaged(mostrarRecarregar);
+		atualizarBotaoEncerrarDominio();
+	}
+
+	public void pararAnimacaoPassarVez() {
+		if (passarVezPulseTimeline != null) {
+			passarVezPulseTimeline.stop();
+			passarVezPulseTimeline = null;
+		}
 	}
 
 	// --- ABAS ---
@@ -214,7 +259,7 @@ public class DetailedTurnHUDController {
 		estilizarBotaoAba(btnAbaItens, false);
 		actionGridBuilder.popularAbaAtaques(atorAtual,
 				(titulo, hab, item, fn, isBasic) -> prepararAcao(titulo, hab, item, fn, isBasic),
-				fn -> lidarComInvocacaoAyame(fn));
+				this::lidarComInvocacaoAyame);
 	}
 
 	@FXML
@@ -226,13 +271,13 @@ public class DetailedTurnHUDController {
 	}
 
 	private void lidarComInvocacaoAyame(FantasmaNobre fn) {
-		// Busca essências no inventário
+		if (mainController == null || atorAtual == null) return;
 		List<br.com.dantesrpg.model.items.EssenciaInimigo> essencias = new ArrayList<>();
 		if (atorAtual.getInventario() != null) {
 			for (String key : atorAtual.getInventario().getItensAgrupados().keySet()) {
 				Item item = mainController.getItem(key);
-				if (item instanceof br.com.dantesrpg.model.items.EssenciaInimigo) {
-					essencias.add((br.com.dantesrpg.model.items.EssenciaInimigo) item);
+				if (item instanceof br.com.dantesrpg.model.items.EssenciaInimigo essencia) {
+					essencias.add(essencia);
 				}
 			}
 		}
@@ -252,8 +297,6 @@ public class DetailedTurnHUDController {
 		dialog.setHeaderText("Escolha a alma para invocar:");
 		dialog.setContentText("Essência:");
 		dialog.setResultConverter(bt -> bt == ButtonType.OK ? dialog.getSelectedItem() : null);
-		dialog.getDialogPane().setStyle("-fx-background-color: #222;");
-		dialog.getDialogPane().lookup(".label").setStyle("-fx-text-fill: white;");
 
 		Optional<br.com.dantesrpg.model.items.EssenciaInimigo> result = dialog.showAndWait();
 		if (result.isPresent()) {
@@ -268,18 +311,171 @@ public class DetailedTurnHUDController {
 		}
 	}
 
-	@FXML
-	private void onMovimentarClick() {
-		mainController.iniciarMovimentoTaticoComRetorno(atorAtual);
-	}
+	// --- PASSAR A VEZ (COM PRÉVIA PULSANTE) ---
 
 	@FXML
 	private void onPassarVezClick() {
-		mainController.resolverAcaoPassarVez(new AcaoMestreInput(atorAtual, new ArrayList<>(), (Habilidade) null));
+		if (atorAtual == null) return;
+		actionGridBuilder.limparSelecao();
+		configurarPreviewPassarVez();
+		mostrarModoInspetor(ModoInspetor.PASSAR_VEZ);
 	}
 
 	@FXML
+	private void onEncerrarDominioClick() {
+		if (atorAtual == null || mainController == null) {
+			return;
+		}
+		br.com.dantesrpg.model.map.Dominio dominioAtivo = mainController.getDominioAtivoDoDono(atorAtual);
+		if (dominioAtivo == null) {
+			atualizarBotaoEncerrarDominio();
+			return;
+		}
+		mainController.resolverAcaoEncerrarDominio(atorAtual);
+	}
+
+	private void atualizarBotaoEncerrarDominio() {
+		if (btnEncerrarDominio == null) {
+			return;
+		}
+		br.com.dantesrpg.model.map.Dominio dominioAtivo = (atorAtual != null && mainController != null)
+				? mainController.getDominioAtivoDoDono(atorAtual)
+				: null;
+		boolean mostrar = (dominioAtivo != null);
+		btnEncerrarDominio.setVisible(mostrar);
+		btnEncerrarDominio.setManaged(mostrar);
+		if (!mostrar) {
+			btnEncerrarDominio.setTooltip(null);
+			return;
+		}
+		int custoTU = Math.max(0, dominioAtivo.getCustoTUAtivacao());
+		btnEncerrarDominio.setText("Encerrar Domínio (" + custoTU + " TU)");
+		StringBuilder tip = new StringBuilder("Encerra ")
+				.append(dominioAtivo.getNomeEfeito())
+				.append(" prematuramente gastando ")
+				.append(custoTU)
+				.append(" TU.");
+		if (dominioAtivo.isHougou()) {
+			tip.append("\nDevolve todos ao tabuleiro principal e espelha posições.");
+		}
+		btnEncerrarDominio.setTooltip(new Tooltip(tip.toString()));
+	}
+
+	@FXML
+	private void onCancelarPassarVezClick() {
+		pararAnimacaoPassarVez();
+		mostrarModoInspetor(ModoInspetor.VAZIO);
+	}
+
+	@FXML
+	private void onConfirmarPassarVezClick() {
+		pararAnimacaoPassarVez();
+		if (mainController != null && atorAtual != null) {
+			mainController.resolverAcaoPassarVez(new AcaoMestreInput(atorAtual, new ArrayList<>(), (Habilidade) null));
+		}
+	}
+
+	private void configurarPreviewPassarVez() {
+		pararAnimacaoPassarVez();
+		TurnHudPreviewCalculator.PassarVezPreview prev =
+				TurnHudPreviewCalculator.calcularPreviaPassarVez(atorAtual, obterEstadoCombateAtual());
+
+		lblPassarNome.setText(atorAtual.getNome());
+		Image portrait = CharacterImageResolver.getPortrait(atorAtual, 40, 40);
+		if (portrait != null && !portrait.isError()) {
+			imgPassarPortrait.setImage(portrait);
+			imgPassarPortrait.setVisible(true);
+			lblPassarInitials.setVisible(false);
+		} else {
+			imgPassarPortrait.setImage(null);
+			imgPassarPortrait.setVisible(false);
+			lblPassarInitials.setText(atorAtual.getNome().substring(0, 1).toUpperCase());
+			lblPassarInitials.setVisible(true);
+		}
+
+		double hpAtual = Math.max(0, atorAtual.getVidaAtual());
+		double hpMax = Math.max(1, atorAtual.getVidaMaxima());
+		double mpAtual = Math.max(0, atorAtual.getManaAtual());
+		double mpMax = Math.max(1, atorAtual.getManaMaxima());
+
+		if (atorAtual.isProtagonista() || atorAtual.isPoderoso()) {
+			lblPassarHpResumo.setText("HP: ?/?");
+		} else {
+			lblPassarHpResumo.setText(String.format("HP: %s → %s / %s",
+					formatarNumero(hpAtual), formatarNumero(hpAtual + prev.curaLiquida()), formatarNumero(hpMax)));
+		}
+		lblPassarHpGanho.setText(prev.isMarionette()
+				? "0 HP (Marionette)"
+				: String.format("+%s HP (+5%%)", formatarNumero(prev.curaNominal())));
+
+		if (atorAtual.isProtagonista()) {
+			lblPassarMpResumo.setText("MP: ?/?");
+		} else {
+			lblPassarMpResumo.setText(String.format("MP: %s → %s / %s",
+					formatarNumero(mpAtual), formatarNumero(mpAtual + prev.manaRecuperada()), formatarNumero(mpMax)));
+		}
+		lblPassarMpGanho.setText(String.format("+%s MP", formatarNumero(prev.manaRecuperada())));
+
+		vincularSegmentosBarra(passarHpBarTrack, passarHpFillActual, passarHpFillPulse,
+				hpAtual / hpMax, prev.curaLiquida() / hpMax);
+		vincularSegmentosBarra(passarMpBarTrack, passarMpFillActual, passarMpFillPulse,
+				mpAtual / mpMax, prev.manaRecuperada() / mpMax);
+
+		StringBuilder resumoTempo = new StringBuilder();
+		resumoTempo.append("Novo TU: ").append(prev.novoTU());
+		resumoTempo.append(" • DoTs (+100 TU): ");
+		if (prev.danoDotIntervalo() > 0) {
+			resumoTempo.append("-").append(formatarNumero(prev.danoDotIntervalo())).append(" HP");
+			if (prev.dotLetal()) resumoTempo.append(" (LETAL!)");
+		} else {
+			resumoTempo.append("0 HP");
+		}
+		if (!prev.observacaoRacial().isBlank()) {
+			resumoTempo.append(" • ").append(prev.observacaoRacial());
+		}
+		lblPassarResumoTemporal.setText(resumoTempo.toString());
+		lblPassarResumoTemporal.getStyleClass().removeAll("hud-result-banner-danger");
+		if (prev.dotLetal()) {
+			lblPassarResumoTemporal.getStyleClass().add("hud-result-banner-danger");
+		}
+
+		passarVezPulseTimeline = new Timeline(
+				new KeyFrame(Duration.ZERO,
+						new KeyValue(passarHpFillPulse.opacityProperty(), 1.0),
+						new KeyValue(passarMpFillPulse.opacityProperty(), 1.0)),
+				new KeyFrame(Duration.millis(650),
+						new KeyValue(passarHpFillPulse.opacityProperty(), 0.30),
+						new KeyValue(passarMpFillPulse.opacityProperty(), 0.30))
+		);
+		passarVezPulseTimeline.setAutoReverse(true);
+		passarVezPulseTimeline.setCycleCount(Animation.INDEFINITE);
+		passarVezPulseTimeline.play();
+	}
+
+	private void vincularSegmentosBarra(StackPane track, Region fillActual, Region fillPulse,
+			double ratioAtual, double ratioGanho) {
+		double atualClamped = Math.max(0.0, Math.min(1.0, ratioAtual));
+		double ganhoClamped = Math.max(0.0, Math.min(1.0 - atualClamped, ratioGanho));
+
+		fillActual.prefWidthProperty().unbind();
+		fillPulse.prefWidthProperty().unbind();
+
+		fillActual.prefWidthProperty().bind(Bindings.createDoubleBinding(
+				() -> Math.max(0.0, (track.getWidth() - 6.0) * atualClamped),
+				track.widthProperty()));
+		fillPulse.prefWidthProperty().bind(Bindings.createDoubleBinding(
+				() -> Math.max(0.0, (track.getWidth() - 6.0) * ganhoClamped),
+				track.widthProperty()));
+
+		fillPulse.setVisible(ganhoClamped > 0.001);
+		fillPulse.setManaged(ganhoClamped > 0.001);
+	}
+
+	// --- RECARGA ---
+
+	@FXML
 	private void onRecarregarClick() {
+		if (mainController == null || atorAtual == null) return;
 		CombatManager manager = mainController.getCombatManager();
 		List<Arma> armas = manager.getArmasDeFogoParaRecarregar(atorAtual);
 		List<PacoteMunicao> pacotes = manager.getPacotesMunicaoDisponiveis(atorAtual);
@@ -296,9 +492,7 @@ public class DetailedTurnHUDController {
 		}
 
 		Optional<SelecaoRecarga> selecao = obterSelecaoRecarga(armas, pacotes);
-		if (selecao.isEmpty()) {
-			return;
-		}
+		if (selecao.isEmpty()) return;
 
 		boolean recarregou = manager.resolverAcaoRecarregar(atorAtual, selecao.get().arma(), selecao.get().pacote());
 		if (!recarregou) {
@@ -378,9 +572,36 @@ public class DetailedTurnHUDController {
 		alert.showAndWait();
 	}
 
+	// --- SLIDERS (- / +) ---
+
+	@FXML
+	private void onRajadaMenosClick() {
+		if (sliderRajada != null) sliderRajada.setValue(Math.max(sliderRajada.getMin(), sliderRajada.getValue() - 1));
+	}
+
+	@FXML
+	private void onRajadaMaisClick() {
+		if (sliderRajada != null) sliderRajada.setValue(Math.min(sliderRajada.getMax(), sliderRajada.getValue() + 1));
+	}
+
+	@FXML
+	private void onGrandeRegenteMenosClick() {
+		if (sliderGrandeRegente != null) {
+			sliderGrandeRegente.setValue(Math.max(sliderGrandeRegente.getMin(), sliderGrandeRegente.getValue() - 1));
+		}
+	}
+
+	@FXML
+	private void onGrandeRegenteMaisClick() {
+		if (sliderGrandeRegente != null) {
+			sliderGrandeRegente.setValue(Math.min(sliderGrandeRegente.getMax(), sliderGrandeRegente.getValue() + 1));
+		}
+	}
+
 	// --- PREPARAÇÃO DA AÇÃO (Coluna 3) ---
 
 	private void prepararAcao(String titulo, Habilidade hab, Item item, FantasmaNobre fn, boolean isBasicAttack) {
+		pararAnimacaoPassarVez();
 		this.habilidadeSelecionada = hab;
 		this.itemSelecionado = item;
 		this.fantasmaNobreSelecionado = fn;
@@ -390,21 +611,16 @@ public class DetailedTurnHUDController {
 		this.epicentroX = -1;
 		this.epicentroY = -1;
 
-		// Mostra painel
-		actionDetailsColumn.setVisible(true);
-		actionDetailsColumn.setManaged(true);
+		mostrarModoInspetor(ModoInspetor.ACAO);
 		lblActionTitle.setText(titulo);
+		btnConfirmarAcao.setText("CONFIRMAR AÇÃO");
+		btnConfirmarAcao.setOnAction(ev -> onConfirmarAcaoClick());
 
-		// Visual ciano para arma overclockada
 		if (isBasicAttack && atorAtual.getArmaEquipada() != null && atorAtual.getArmaEquipada().isOverclockado()) {
 			Arma armaOC = atorAtual.getArmaEquipada();
 			lblActionTitle.setText(armaOC.getNomeComOverclock());
-			lblActionTitle.setStyle("-fx-text-fill: cyan; -fx-effect: dropshadow(gaussian, cyan, 4, 0.3, 0, 0);");
-		} else {
-			lblActionTitle.setStyle("");
 		}
 
-		// Descrição
 		if (hab != null) lblActionDesc.setText(hab.getDescricao());
 		else if (item != null) lblActionDesc.setText(item.getDescricao());
 		else if (fn != null) lblActionDesc.setText(fn.getDescricao());
@@ -412,7 +628,6 @@ public class DetailedTurnHUDController {
 
 		atualizarCustosExibidos();
 
-		// Opções de Ataque (apenas para armas)
 		if (isBasicAttack) {
 			attackOptionsBox.setVisible(true);
 			attackOptionsBox.setManaged(true);
@@ -423,15 +638,23 @@ public class DetailedTurnHUDController {
 			attackOptionsBox.setManaged(false);
 			boxSelecaoArmas.setVisible(false);
 			boxSelecaoArmas.setManaged(false);
+			boxRajada.setVisible(false);
+			boxRajada.setManaged(false);
 		}
 		configurarReservaGrandeRegente();
-
-		// Inputs de Dados (delegado ao builder)
 		gerarInputsDeDados();
-
 		configurarBotaoAlvo();
 		atualizarEstimativaDano();
 		enviarTUPreview();
+	}
+
+	private void mostrarModoInspetor(ModoInspetor modo) {
+		emptyInspectorPane.setVisible(modo == ModoInspetor.VAZIO);
+		emptyInspectorPane.setManaged(modo == ModoInspetor.VAZIO);
+		actionDetailsColumn.setVisible(modo == ModoInspetor.ACAO);
+		actionDetailsColumn.setManaged(modo == ModoInspetor.ACAO);
+		passarVezPreviewPane.setVisible(modo == ModoInspetor.PASSAR_VEZ);
+		passarVezPreviewPane.setManaged(modo == ModoInspetor.PASSAR_VEZ);
 	}
 
 	private int obterCustoTUAtual() {
@@ -445,11 +668,11 @@ public class DetailedTurnHUDController {
 				if (armaPrincipal != null) {
 					base = (int) (base * armaPrincipal.getCustoTUMultiplierAtaqueAlternativo());
 				}
-			} else if (toggleFraco.isSelected()) base = (int)(base * 0.80);
-			else if (toggleForte.isSelected()) base = (int)(base * 1.20);
+			} else if (toggleFraco.isSelected()) base = (int) (base * 0.80);
+			else if (toggleForte.isSelected()) base = (int) (base * 1.20);
 			if (boxRajada.isVisible()) {
 				int tirosExtras = (int) sliderRajada.getValue();
-				base = (int)(base * (1.0 + tirosExtras * 0.10));
+				base = (int) (base * (1.0 + tirosExtras * 0.10));
 			}
 		} else if (habilidadeSelecionada != null) {
 			base = habilidadeSelecionada.getCustoTUModificado(atorAtual);
@@ -478,13 +701,10 @@ public class DetailedTurnHUDController {
 		lblCustoTU.setText(String.valueOf(custoTU));
 		if (custoMana > 0) {
 			lblCustoMana.setText("-" + custoMana);
-			lblCustoMana.setStyle("-fx-text-fill: #66bbff; -fx-font-weight: bold; -fx-font-size: 13px;");
 		} else if (custoMana == 0 && isAtaqueBasico) {
 			lblCustoMana.setText("+0");
-			lblCustoMana.setStyle("-fx-text-fill: #888; -fx-font-weight: bold; -fx-font-size: 13px;");
 		} else {
 			lblCustoMana.setText("0");
-			lblCustoMana.setStyle("-fx-text-fill: #888; -fx-font-weight: bold; -fx-font-size: 13px;");
 		}
 	}
 
@@ -496,6 +716,7 @@ public class DetailedTurnHUDController {
 
 	private void configurarBotaoAlvo() {
 		boolean precisaAlvo = verificaSePrecisaAlvo();
+		btnSelecionarAlvo.getStyleClass().remove("hud-target-btn-ready");
 		if (precisaAlvo) {
 			btnSelecionarAlvo.setDisable(false);
 			btnSelecionarAlvo.setText("Selecionar Alvo (Mapa)");
@@ -516,9 +737,8 @@ public class DetailedTurnHUDController {
 		else if (itemSelecionado != null) return false;
 
 		return (tipo == TipoAlvo.INDIVIDUAL || tipo == TipoAlvo.MULTIPLOS || tipo == TipoAlvo.MULTI_AOE
-				|| tipo == TipoAlvo.AREA_QUADRADA
-				|| tipo == TipoAlvo.AREA_CIRCULAR || tipo == TipoAlvo.AREA || tipo == TipoAlvo.LINHA
-				|| tipo == TipoAlvo.CONE);
+				|| tipo == TipoAlvo.AREA_QUADRADA || tipo == TipoAlvo.AREA_CIRCULAR
+				|| tipo == TipoAlvo.AREA || tipo == TipoAlvo.LINHA || tipo == TipoAlvo.CONE);
 	}
 
 	private void configurarSelecaoArmas() {
@@ -529,9 +749,7 @@ public class DetailedTurnHUDController {
 		if (armas.size() < 2) {
 			boxSelecaoArmas.setVisible(false);
 			boxSelecaoArmas.setManaged(false);
-			if (!armas.isEmpty()) {
-				opcoesArmasAtaque.add(new ArrayList<>(armas));
-			}
+			if (!armas.isEmpty()) opcoesArmasAtaque.add(new ArrayList<>(armas));
 			return;
 		}
 
@@ -541,9 +759,7 @@ public class DetailedTurnHUDController {
 		for (int mascara = 1; mascara < totalCombinacoes; mascara++) {
 			List<Arma> combinacao = new ArrayList<>();
 			for (int i = 0; i < armas.size(); i++) {
-				if ((mascara & (1 << i)) != 0) {
-					combinacao.add(armas.get(i));
-				}
+				if ((mascara & (1 << i)) != 0) combinacao.add(armas.get(i));
 			}
 			opcoesArmasAtaque.add(combinacao);
 			comboArmasAtaque.getItems().add(formatarOpcaoArmas(combinacao));
@@ -552,36 +768,28 @@ public class DetailedTurnHUDController {
 	}
 
 	private List<Arma> obterArmasSelecionadasAtaque() {
-		if (!isAtaqueBasico || atorAtual == null) {
-			return new ArrayList<>();
-		}
-		if (opcoesArmasAtaque.isEmpty()) {
-			return new ArrayList<>(atorAtual.getArmasEquipadas());
-		}
+		if (!isAtaqueBasico || atorAtual == null) return new ArrayList<>();
+		if (opcoesArmasAtaque.isEmpty()) return new ArrayList<>(atorAtual.getArmasEquipadas());
 		int indice = comboArmasAtaque.getSelectionModel().getSelectedIndex();
-		if (indice < 0 || indice >= opcoesArmasAtaque.size()) {
-			indice = opcoesArmasAtaque.size() - 1;
-		}
+		if (indice < 0 || indice >= opcoesArmasAtaque.size()) indice = opcoesArmasAtaque.size() - 1;
 		return new ArrayList<>(opcoesArmasAtaque.get(indice));
 	}
 
 	private String formatarOpcaoArmas(List<Arma> armas) {
-		return armas.stream()
-				.map(Arma::getNome)
-				.reduce((a, b) -> a + " + " + b)
-				.orElse("Desarmado");
+		return armas.stream().map(Arma::getNome).reduce((a, b) -> a + " + " + b).orElse("Desarmado");
 	}
 
 	private void configurarOpcoesArma() {
 		List<Arma> armasSelecionadas = obterArmasSelecionadasAtaque();
 		Arma arma = armasSelecionadas.isEmpty() ? atorAtual.getArmaEquipada() : armasSelecionadas.get(0);
 		boolean temAtaqueAlternativo = arma != null && arma.hasAtaqueAlternativoBasico();
-		boolean isRanged = armasSelecionadas.stream().anyMatch(a -> a instanceof br.com.dantesrpg.model.ArmaRanged || "Ranged".equalsIgnoreCase(a.getTipo()));
+		boolean isRanged = armasSelecionadas.stream()
+				.anyMatch(a -> a instanceof ArmaRanged || "Ranged".equalsIgnoreCase(a.getTipo()));
 
 		this.isModoCoronhadaSelecionado = false;
 		btnCoronhada.setText((arma != null) ? arma.getNomeAtaqueAlternativoBasico() : "Coronhada");
-		btnCoronhada.setStyle("");
-		lblActionDesc.setStyle("");
+		btnCoronhada.setVisible(temAtaqueAlternativo);
+		btnCoronhada.setManaged(temAtaqueAlternativo);
 
 		if (isRanged) {
 			toggleFraco.setVisible(false);
@@ -590,25 +798,20 @@ public class DetailedTurnHUDController {
 			toggleNormal.setManaged(true);
 			toggleForte.setVisible(true);
 			toggleForte.setManaged(true);
-			btnCoronhada.setVisible(temAtaqueAlternativo);
-			btnCoronhada.setManaged(temAtaqueAlternativo);
 
 			StringBuilder desc = new StringBuilder();
-			boolean semMunicao = false;
 			for (Arma a : armasSelecionadas) {
 				if (desc.length() > 0) desc.append("\n");
 				desc.append(a.getNome()).append(": ").append(a.getDescricao());
 				if (a.isRequerMunicao()) {
 					desc.append(" (Munição: ").append(a.getMunicaoAtual()).append("/").append(a.getMunicaoMaxima()).append(")");
-					if (a.getMunicaoAtual() <= 0) semMunicao = true;
 				}
 			}
 			lblActionDesc.setText(desc.toString());
-			if (semMunicao) lblActionDesc.setStyle("-fx-text-fill: red;");
 
 			int maxTirosExtras = 0;
 			for (Arma a : armasSelecionadas) {
-				if (a.isRequerMunicao() && (a instanceof br.com.dantesrpg.model.ArmaRanged || "Ranged".equalsIgnoreCase(a.getTipo()))) {
+				if (a.isRequerMunicao() && (a instanceof ArmaRanged || "Ranged".equalsIgnoreCase(a.getTipo()))) {
 					maxTirosExtras = Math.max(maxTirosExtras, a.getMunicaoAtual() - 1);
 				}
 			}
@@ -618,37 +821,30 @@ public class DetailedTurnHUDController {
 				boxRajada.setManaged(true);
 				sliderRajada.setMax(maxTirosExtras);
 				sliderRajada.setValue(0);
-				lblInfoRajada.setText("+0 Tiros");
+				lblInfoRajada.setText("+0 Tiros (+0% TU)");
 			} else {
 				boxRajada.setVisible(false);
 				boxRajada.setManaged(false);
 			}
 
 			boolean armaPrincipalSemMunicao = arma != null && arma.isRequerMunicao() && arma.getMunicaoAtual() <= 0;
-			if (armaPrincipalSemMunicao) {
-				toggleNormal.setDisable(true);
-				toggleForte.setDisable(true);
-				if (temAtaqueAlternativo) btnCoronhada.fire();
+			toggleNormal.setDisable(armaPrincipalSemMunicao);
+			toggleForte.setDisable(armaPrincipalSemMunicao);
+			if (armaPrincipalSemMunicao && temAtaqueAlternativo) {
+				btnCoronhada.setSelected(true);
 			} else {
-				toggleNormal.setDisable(false);
-				toggleForte.setDisable(false);
+				toggleNormal.setSelected(true);
 			}
-
-			btnCoronhada.setOnAction(e -> {
-				btnCoronhada.setStyle("-fx-base: #AA5500; -fx-border-color: white;");
-				this.isModoCoronhadaSelecionado = true;
-				atualizarTextoModo();
-				atualizarEstimativaDano();
-			});
-			toggleNormal.setOnAction(e -> resetarCoronhada());
-			toggleForte.setOnAction(e -> resetarCoronhada());
 		} else {
-			// Melee
-			toggleFraco.setVisible(true);  toggleFraco.setManaged(true);
-			toggleNormal.setVisible(true); toggleNormal.setManaged(true);
-			toggleForte.setVisible(true);  toggleForte.setManaged(true);
-			btnCoronhada.setVisible(temAtaqueAlternativo);
-			btnCoronhada.setManaged(temAtaqueAlternativo);
+			toggleFraco.setVisible(true);
+			toggleFraco.setManaged(true);
+			toggleNormal.setVisible(true);
+			toggleNormal.setManaged(true);
+			toggleForte.setVisible(true);
+			toggleForte.setManaged(true);
+			toggleFraco.setDisable(false);
+			toggleNormal.setDisable(false);
+			toggleForte.setDisable(false);
 			boxRajada.setVisible(false);
 			boxRajada.setManaged(false);
 
@@ -658,33 +854,11 @@ public class DetailedTurnHUDController {
 				desc.append(a.getNome()).append(": ").append(a.getDescricao());
 			}
 			lblActionDesc.setText(desc.toString());
-			toggleNormal.setDisable(false);
-			toggleForte.setDisable(false);
-			toggleFraco.setDisable(false);
+			toggleNormal.setSelected(true);
 		}
 
-		toggleFraco.setOnAction(e -> resetarCoronhada());
-		toggleNormal.setOnAction(e -> resetarCoronhada());
-		toggleForte.setOnAction(e -> resetarCoronhada());
-		btnCoronhada.setOnAction(e -> {
-			this.isModoCoronhadaSelecionado = true;
-			btnCoronhada.setStyle("-fx-base: #AA5500; -fx-border-color: white;");
-			atualizarTextoModo();
-			atualizarEstimativaDano();
-		});
-
-		toggleNormal.setSelected(true);
 		atualizarTextoModo();
 	}
-
-	private void resetarCoronhada() {
-		this.isModoCoronhadaSelecionado = false;
-		btnCoronhada.setStyle("");
-		atualizarTextoModo();
-		atualizarEstimativaDano();
-	}
-
-	// --- INPUTS DE DADOS (delegado ao DiceInputsBuilder) ---
 
 	private void gerarInputsDeDados() {
 		this.criticoFoiRolado = false;
@@ -695,15 +869,22 @@ public class DetailedTurnHUDController {
 				habilidadeSelecionada,
 				fantasmaNobreSelecionado,
 				isAtaqueBasico,
-				() -> atualizarEstimativaDano(),
+				this::atualizarEstimativaDano,
 				val -> {
-					if (habilidadeSelecionada instanceof br.com.dantesrpg.model.habilidades.PaletaDeCores paleta) {
-						paleta.setOpcaoSelecionada(val);
+					if (habilidadeSelecionada instanceof QuebraOssos quebra) {
+						boolean areaAntes = quebra.isArea();
+						quebra.setOpcaoSelecionada(val);
+						if (areaAntes != quebra.isArea()) {
+							limparAlvosHover();
+							areasNoMapa.clear();
+							epicentroX = epicentroY = -1;
+						}
+						atualizarEstimativaDano();
+						configurarBotaoAlvo();
 					}
-					if (habilidadeSelecionada instanceof br.com.dantesrpg.model.habilidades.classe.ManipulacaoElemental manipulacao) {
-						manipulacao.setOpcaoSelecionada(val);
-					}
-					if (habilidadeSelecionada instanceof br.com.dantesrpg.model.habilidades.fantasmasnobres.Kamehameha kamehameha) {
+					if (habilidadeSelecionada instanceof PaletaDeCores paleta) paleta.setOpcaoSelecionada(val);
+					if (habilidadeSelecionada instanceof ManipulacaoElemental manipulacao) manipulacao.setOpcaoSelecionada(val);
+					if (habilidadeSelecionada instanceof Kamehameha kamehameha) {
 						try {
 							kamehameha.selecionarCarga(Integer.parseInt(val));
 						} catch (NumberFormatException ignored) {
@@ -719,31 +900,19 @@ public class DetailedTurnHUDController {
 
 		this.inputDadoAtributo = result.inputDadoAtributo;
 		this.inputsExtras = result.inputsExtras;
-		this.tipoDadoAtual = result.tipoDado;
 		this.toggleGroupOpcoes = result.toggleGroupOpcoes;
 	}
 
 	private void atualizarDescricaoPorOpcao(String escolha) {
-		if (fantasmaNobreSelecionado instanceof br.com.dantesrpg.model.fantasmasnobres.InvocacaoSangrenta) {
+		if (fantasmaNobreSelecionado instanceof InvocacaoSangrenta) {
 			switch (escolha) {
-			case "Golem":
-				lblActionDesc.setText("Golem: Tanque robusto.\nVida: 1.25x | Dano: 0.5x\nCusto: 100TU / 2 Mana");
-				break;
-			case "Vigilante":
-				lblActionDesc.setText("Vigilante: Entidade narrativa.\nSem combate direto.\nCusto: 500TU / 5 Mana");
-				break;
-			case "Ecos":
-				lblActionDesc.setText("Ecos: Ataques rápidos com Sangramento (50%).\nVida: 0.75x | Dano: 0.75x\nCusto: 120TU / 2 Mana");
-				break;
-			case "Portador de Selo":
-				lblActionDesc.setText("Portador: Concede +1 Mana por turno enquanto vivo.\nVida: 0.5x | Dano: 0.01x\nCusto: 80TU / 4 Mana");
-				break;
-			case "Tecelão":
-				lblActionDesc.setText("Tecelão: Dano massivo a distância.\nVida: 0.5x | Dano: 1.5x\nCusto: 125TU / 3 Mana");
-				break;
-			case "Dominus Albus":
-				lblActionDesc.setText("DOMINUS ALBUS: Entidade Suprema.\nBloqueia outras invocações.\nVida: 2.5x | Dano: 1.5x\nCusto: 50TU / 8 Mana");
-				break;
+				case "Golem" -> lblActionDesc.setText("Golem: Tanque robusto.\nVida: 1.25x | Dano: 0.5x\nCusto: 100TU / 2 Mana");
+				case "Vigilante" -> lblActionDesc.setText("Vigilante: Entidade narrativa.\nSem combate direto.\nCusto: 500TU / 5 Mana");
+				case "Ecos" -> lblActionDesc.setText("Ecos: Ataques rápidos com Sangramento (50%).\nVida: 0.75x | Dano: 0.75x\nCusto: 120TU / 2 Mana");
+				case "Portador de Selo" -> lblActionDesc.setText("Portador: Concede +1 Mana por turno enquanto vivo.\nVida: 0.5x | Dano: 0.01x\nCusto: 80TU / 4 Mana");
+				case "Tecelão" -> lblActionDesc.setText("Tecelão: Dano massivo a distância.\nVida: 0.5x | Dano: 1.5x\nCusto: 125TU / 3 Mana");
+				case "Dominus Albus" -> lblActionDesc.setText("DOMINUS ALBUS: Entidade Suprema.\nBloqueia outras invocações.\nVida: 2.5x | Dano: 1.5x\nCusto: 50TU / 8 Mana");
+				default -> {}
 			}
 		}
 	}
@@ -751,7 +920,7 @@ public class DetailedTurnHUDController {
 	private int obterRolagemAtributoAtual() {
 		if (inputDadoAtributo == null || inputDadoAtributo.getText().isEmpty()) return 0;
 		try {
-			return Integer.parseInt(inputDadoAtributo.getText());
+			return Integer.parseInt(inputDadoAtributo.getText().trim());
 		} catch (Exception e) {
 			return 0;
 		}
@@ -782,29 +951,22 @@ public class DetailedTurnHUDController {
 	}
 
 	private int obterMovimentoReservadoGrandeRegente() {
-		if (sliderGrandeRegente == null || !podeUsarReservaGrandeRegente()) {
-			return 0;
-		}
+		if (sliderGrandeRegente == null || !podeUsarReservaGrandeRegente()) return 0;
 		return (int) Math.round(sliderGrandeRegente.getValue());
 	}
 
 	private boolean podeUsarReservaGrandeRegente() {
-		if (atorAtual == null || !(atorAtual.getFantasmaNobre()
-				instanceof br.com.dantesrpg.model.fantasmasnobres.GrandeRegente)) {
-			return false;
-		}
-		return isAtaqueBasico || (habilidadeSelecionada != null
-				&& habilidadeSelecionada.getMultiplicadorDeDano() > 0);
+		if (atorAtual == null || !(atorAtual.getFantasmaNobre() instanceof GrandeRegente)) return false;
+		return isAtaqueBasico || (habilidadeSelecionada != null && habilidadeSelecionada.getMultiplicadorDeDano() > 0);
 	}
 
-	/** Mantém a reserva compatível com o movimento que restar depois de deslocar no mapa. */
 	public void atualizarReservaGrandeRegente() {
 		if (sliderGrandeRegente == null || lblInfoGrandeRegente == null || !podeUsarReservaGrandeRegente()) return;
 		int disponivel = atorAtual == null ? 0 : atorAtual.getMovimentoRestanteTurno();
 		sliderGrandeRegente.setMax(disponivel);
 		if (sliderGrandeRegente.getValue() > disponivel) sliderGrandeRegente.setValue(disponivel);
 		int reservado = obterMovimentoReservadoGrandeRegente();
-		int diametro = br.com.dantesrpg.model.fantasmasnobres.GrandeRegente.calcularDiametro(reservado);
+		int diametro = GrandeRegente.calcularDiametro(reservado);
 		lblInfoGrandeRegente.setText(reservado + " quadrado(s): +" + (reservado * 10)
 				+ "% dano, +" + (reservado * 5) + "% TU, Bola " + diametro + "x" + diametro + ".");
 		atualizarEstimativaDano();
@@ -814,7 +976,8 @@ public class DetailedTurnHUDController {
 
 	@FXML
 	private void onConfirmarAcaoClick() {
-		if (atorAtual != null && atorAtual.isClone() && habilidadeSelecionada != null && !verificaSePrecisaAlvo()) {
+		if (atorAtual != null && atorAtual.isClone() && habilidadeSelecionada != null && !verificaSePrecisaAlvo()
+				&& mainController != null) {
 			mainController.executarAcaoClonesSemAlvo(habilidadeSelecionada, obterRolagemAtributoAtual());
 			return;
 		}
@@ -835,120 +998,19 @@ public class DetailedTurnHUDController {
 		if (toggleGroupOpcoes != null && toggleGroupOpcoes.getSelectedToggle() != null) {
 			String opcao = (String) toggleGroupOpcoes.getSelectedToggle().getUserData();
 			input.setOpcaoEscolhida(opcao);
-			if (habilidadeSelecionada instanceof br.com.dantesrpg.model.habilidades.PaletaDeCores paleta) {
-				paleta.setOpcaoSelecionada(opcao);
-			}
-			if (habilidadeSelecionada instanceof br.com.dantesrpg.model.habilidades.classe.ManipulacaoElemental manipulacao) {
-				manipulacao.setOpcaoSelecionada(opcao);
-			}
+			if (habilidadeSelecionada instanceof PaletaDeCores paleta) paleta.setOpcaoSelecionada(opcao);
+			if (habilidadeSelecionada instanceof ManipulacaoElemental manipulacao) manipulacao.setOpcaoSelecionada(opcao);
 		}
 
-		if (habilidadeSelecionada instanceof br.com.dantesrpg.model.habilidades.classe.AprimorarPocao) {
-			List<String> opcoesPotions = new ArrayList<>();
-			if (atorAtual.getInventario() != null) {
-				for (String key : atorAtual.getInventario().getItensAgrupados().keySet()) {
-					if (key.startsWith("PocaoAlquimica_") && !key.contains("_V2_")) {
-						opcoesPotions.add(key);
-					}
-				}
-			}
+		if (habilidadeSelecionada instanceof AprimorarPocao && !resolverEscolhaAprimorarPocao(input)) return;
+		if (habilidadeSelecionada instanceof ArremessarPocao && !resolverEscolhaArremessarPocao(input)) return;
 
-			if (opcoesPotions.isEmpty()) {
-				Alert alert = new Alert(Alert.AlertType.WARNING);
-				alert.setTitle("Aprimorar Poção");
-				alert.setHeaderText("Nenhuma poção aprimorável.");
-				alert.setContentText("Você não possui poções alquímicas básicas no inventário.");
-				alert.showAndWait();
-				return;
-			}
+		if (!areasNoMapa.isEmpty()) input.setAreasSelecionadas(areasNoMapa);
+		else if (epicentroX != -1) input.setEpicentro(epicentroX, epicentroY);
 
-			Map<String, String> idToName = new HashMap<>();
-			List<String> displayNames = new ArrayList<>();
-			for (String id : opcoesPotions) {
-				String displayName = formatarNomeOpcao(id);
-				idToName.put(displayName, id);
-				displayNames.add(displayName);
-			}
-
-			ChoiceDialog<String> choiceDialog = new ChoiceDialog<>(displayNames.get(0), displayNames);
-			choiceDialog.setTitle("Aprimorar Poção");
-			choiceDialog.setHeaderText("Selecione a poção do inventário para aprimorar:");
-			choiceDialog.setContentText("Poção:");
-			choiceDialog.getDialogPane().setStyle("-fx-background-color: #222;");
-			DialogPane dp = choiceDialog.getDialogPane();
-			if (dp.lookup(".label") != null) {
-				dp.lookup(".label").setStyle("-fx-text-fill: white;");
-			}
-
-			Optional<String> choiceResult = choiceDialog.showAndWait();
-			if (choiceResult.isEmpty()) {
-				return;
-			}
-
-			String selectedId = idToName.get(choiceResult.get());
-			input.setOpcaoEscolhida(selectedId);
-		}
-
-		if (habilidadeSelecionada instanceof br.com.dantesrpg.model.habilidades.classe.ArremessarPocao) {
-			List<String> opcoesPotions = new ArrayList<>();
-			if (atorAtual.getInventario() != null) {
-				for (String key : atorAtual.getInventario().getItensAgrupados().keySet()) {
-					Item item = mainController.getItem(key);
-					if (isPocao(key, item)) {
-						opcoesPotions.add(key);
-					}
-				}
-			}
-
-			if (opcoesPotions.isEmpty()) {
-				Alert alert = new Alert(Alert.AlertType.WARNING);
-				alert.setTitle("Arremessar Poção");
-				alert.setHeaderText("Nenhuma poção disponível.");
-				alert.setContentText("Você não possui poções no inventário para arremessar.");
-				alert.showAndWait();
-				return;
-			}
-
-			Map<String, String> idToName = new HashMap<>();
-			List<String> displayNames = new ArrayList<>();
-			for (String id : opcoesPotions) {
-				Item item = mainController.getItem(id);
-				String displayName = item != null ? item.getNome() : formatarNomeOpcao(id);
-				int count = atorAtual.getInventario().getItensAgrupados().getOrDefault(id, 1);
-				String uniqueName = displayName + " (x" + count + ")";
-				idToName.put(uniqueName, id);
-				displayNames.add(uniqueName);
-			}
-
-			ChoiceDialog<String> choiceDialog = new ChoiceDialog<>(displayNames.get(0), displayNames);
-			choiceDialog.setTitle("Arremessar Poção");
-			choiceDialog.setHeaderText("Selecione a poção do inventário para arremessar:");
-			choiceDialog.setContentText("Poção:");
-			choiceDialog.getDialogPane().setStyle("-fx-background-color: #222;");
-			DialogPane dp = choiceDialog.getDialogPane();
-			if (dp.lookup(".label") != null) {
-				dp.lookup(".label").setStyle("-fx-text-fill: white;");
-			}
-
-			Optional<String> choiceResult = choiceDialog.showAndWait();
-			if (choiceResult.isEmpty()) {
-				return;
-			}
-
-			String selectedId = idToName.get(choiceResult.get());
-			input.setOpcaoEscolhida(selectedId);
-		}
-
-		if (!areasNoMapa.isEmpty()) {
-			input.setAreasSelecionadas(areasNoMapa);
-		} else if (epicentroX != -1) {
-			input.setEpicentro(epicentroX, epicentroY);
-		}
-
-		// Dado de atributo principal
 		if (inputDadoAtributo != null && !inputDadoAtributo.getText().isEmpty()) {
 			try {
-				int rolagemBruta = Integer.parseInt(inputDadoAtributo.getText());
+				int rolagemBruta = Integer.parseInt(inputDadoAtributo.getText().trim());
 				Atributo atr = DiceInputsBuilder.resolverAtributo(atorAtual, habilidadeSelecionada);
 				int valorAtr = atorAtual.getAtributosFinais().getOrDefault(atr, 1);
 				int valorSorte = atorAtual.getAtributosFinais().getOrDefault(Atributo.SORTE, 1);
@@ -958,74 +1020,136 @@ public class DetailedTurnHUDController {
 			} catch (Exception ignored) {}
 		}
 
-		// Inputs extras
 		for (Map.Entry<String, TextField> entry : inputsExtras.entrySet()) {
 			if (!entry.getValue().getText().isEmpty()) {
 				try {
-					input.adicionarResultadoDado(entry.getKey(), Integer.parseInt(entry.getValue().getText()));
+					input.adicionarResultadoDado(entry.getKey(), Integer.parseInt(entry.getValue().getText().trim()));
 				} catch (Exception ignored) {}
 			}
 		}
 
-		// Crítico manual
+		if (isAtaqueBasico && HalfAngel.usaDadosAscensao(atorAtual)) {
+			try {
+				HalfAngel.prepararDadosAtaqueBasico(input);
+			} catch (IllegalArgumentException erro) {
+				labelPreviewAlvo.setVisible(true);
+				labelPreviewAlvo.setManaged(true);
+				labelPreviewAlvo.setText("Preencha os 3 dados da Ascensão.");
+				return;
+			}
+		}
+
 		if (criticoFoiRolado) input.setCriticoManual(criticoManualRolado);
 
-		// Modos de ataque
 		if (isAtaqueBasico) {
 			input.setArmasSelecionadas(obterArmasSelecionadasAtaque());
 			input.setModoAtaque(obterModoAtaqueAtual());
 			if (boxRajada.isVisible()) input.setTirosExtras((int) sliderRajada.getValue());
 		}
 
-		// Despacha para o controller principal
+		if (mainController == null) return;
 		if (fantasmaNobreSelecionado != null) mainController.resolverAcaoFantasmaNobre(input);
 		else if (itemSelecionado != null) mainController.resolverAcaoItem(input);
 		else mainController.resolverAcaoDoMestre(input);
 	}
 
-	// --- ROLAGEM MANUAL DE DADOS ---
-
-	@FXML
-	private void onRolarDadoClick() {
-		int resultado = DiceRoller.rolarDado(tipoDadoAtual);
-		lblDiceResult.setText(String.valueOf(resultado));
-
-		if (resultado == tipoDadoAtual) {
-			lblDiceResult.setStyle("-fx-text-fill: gold; -fx-font-size: 28px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, gold, 6, 0.4, 0, 0);");
-		} else {
-			lblDiceResult.setStyle("-fx-text-fill: cyan; -fx-font-size: 28px; -fx-font-weight: bold;");
+	private boolean resolverEscolhaAprimorarPocao(AcaoMestreInput input) {
+		List<String> opcoesPotions = new ArrayList<>();
+		if (atorAtual.getInventario() != null) {
+			for (String key : atorAtual.getInventario().getItensAgrupados().keySet()) {
+				if (key.startsWith("PocaoAlquimica_") && !key.contains("_V2_")) opcoesPotions.add(key);
+			}
 		}
+		if (opcoesPotions.isEmpty()) {
+			Alert alert = new Alert(Alert.AlertType.WARNING);
+			alert.setTitle("Aprimorar Poção");
+			alert.setHeaderText("Nenhuma poção aprimorável.");
+			alert.setContentText("Você não possui poções alquímicas básicas no inventário.");
+			alert.showAndWait();
+			return false;
+		}
+		Map<String, String> idToName = new HashMap<>();
+		List<String> displayNames = new ArrayList<>();
+		for (String id : opcoesPotions) {
+			String displayName = formatarNomeOpcao(id);
+			idToName.put(displayName, id);
+			displayNames.add(displayName);
+		}
+		ChoiceDialog<String> choiceDialog = new ChoiceDialog<>(displayNames.get(0), displayNames);
+		choiceDialog.setTitle("Aprimorar Poção");
+		choiceDialog.setHeaderText("Selecione a poção do inventário para aprimorar:");
+		choiceDialog.setContentText("Poção:");
+		Optional<String> choiceResult = choiceDialog.showAndWait();
+		if (choiceResult.isEmpty()) return false;
+		input.setOpcaoEscolhida(idToName.get(choiceResult.get()));
+		return true;
+	}
 
-		if (inputDadoAtributo != null) inputDadoAtributo.setText(String.valueOf(resultado));
+	private boolean resolverEscolhaArremessarPocao(AcaoMestreInput input) {
+		List<String> opcoesPotions = new ArrayList<>();
+		if (atorAtual.getInventario() != null) {
+			for (String key : atorAtual.getInventario().getItensAgrupados().keySet()) {
+				Item item = mainController != null ? mainController.getItem(key) : null;
+				if (isPocao(key, item)) opcoesPotions.add(key);
+			}
+		}
+		if (opcoesPotions.isEmpty()) {
+			Alert alert = new Alert(Alert.AlertType.WARNING);
+			alert.setTitle("Arremessar Poção");
+			alert.setHeaderText("Nenhuma poção disponível.");
+			alert.setContentText("Você não possui poções no inventário para arremessar.");
+			alert.showAndWait();
+			return false;
+		}
+		Map<String, String> idToName = new HashMap<>();
+		List<String> displayNames = new ArrayList<>();
+		for (String id : opcoesPotions) {
+			Item item = mainController != null ? mainController.getItem(id) : null;
+			String displayName = item != null ? item.getNome() : formatarNomeOpcao(id);
+			int count = atorAtual.getInventario().getItensAgrupados().getOrDefault(id, 1);
+			String uniqueName = displayName + " (x" + count + ")";
+			idToName.put(uniqueName, id);
+			displayNames.add(uniqueName);
+		}
+		ChoiceDialog<String> choiceDialog = new ChoiceDialog<>(displayNames.get(0), displayNames);
+		choiceDialog.setTitle("Arremessar Poção");
+		choiceDialog.setHeaderText("Selecione a poção do inventário para arremessar:");
+		choiceDialog.setContentText("Poção:");
+		Optional<String> choiceResult = choiceDialog.showAndWait();
+		if (choiceResult.isEmpty()) return false;
+		input.setOpcaoEscolhida(idToName.get(choiceResult.get()));
+		return true;
 	}
 
 	@FXML
 	private void onRolarCriticoClick() {
+		if (atorAtual == null) return;
 		double rolagem = Math.random();
 		boolean critico = rolagem < atorAtual.getTaxaCritica();
 
 		this.criticoFoiRolado = true;
 		this.criticoManualRolado = critico;
 
+		lblCritResult.getStyleClass().removeAll("hud-result-banner-gold", "hud-result-banner-danger");
 		if (critico) {
 			lblCritResult.setText("CRÍTICO!");
-			lblCritResult.setStyle("-fx-text-fill: #ff4444; -fx-font-size: 18px; -fx-font-weight: bold; -fx-effect: dropshadow(gaussian, red, 6, 0.4, 0, 0);");
+			lblCritResult.getStyleClass().add("hud-result-banner-danger");
 		} else {
 			lblCritResult.setText("Normal");
-			lblCritResult.setStyle("-fx-text-fill: #888888; -fx-font-size: 18px; -fx-font-weight: bold;");
 		}
-
 		atualizarEstimativaDano();
 	}
 
-	// --- AUXILIARES VISUAIS ---
+	// --- ESTIMATIVA REALISTA DE DANO ---
 
 	private void atualizarEstimativaDano() {
+		if (atorAtual == null) return;
+
 		int rolagem = 0;
 		int rolagemBruta = 0;
 		try {
 			if (inputDadoAtributo != null && !inputDadoAtributo.getText().isEmpty()) {
-				rolagemBruta = Integer.parseInt(inputDadoAtributo.getText());
+				rolagemBruta = Integer.parseInt(inputDadoAtributo.getText().trim());
 				Atributo atr = DiceInputsBuilder.resolverAtributo(atorAtual, habilidadeSelecionada);
 				int valorAtr = atorAtual.getAtributosFinais().getOrDefault(atr, 1);
 				int valorSorte = atorAtual.getAtributosFinais().getOrDefault(Atributo.SORTE, 1);
@@ -1033,57 +1157,130 @@ public class DetailedTurnHUDController {
 			}
 		} catch (Exception ignored) {}
 
-		int dano = mainController.getCombatManager().estimarDano(atorAtual, habilidadeSelecionada, null, rolagem, rolagemBruta, 0);
+		if (isAtaqueBasico && HalfAngel.usaDadosAscensao(atorAtual)) {
+			AcaoMestreInput previa = new AcaoMestreInput(atorAtual, List.of(), (Habilidade) null);
+			try {
+				for (Atributo atributo : HalfAngel.ATRIBUTOS_ASCENSAO) {
+					String chave = HalfAngel.chaveDadoAscensao(atributo);
+					previa.adicionarResultadoDado(chave, Integer.parseInt(inputsExtras.get(chave).getText().trim()));
+				}
+				HalfAngel.prepararDadosAtaqueBasico(previa);
+				rolagem = previa.getResultadoDado("DADO_ATRIBUTO");
+				rolagemBruta = previa.getResultadoDado("DADO_ATRIBUTO_NATURAL");
+			} catch (Exception erro) {
+				labelEstimativaDano.setText("Informe os 3 dados");
+				atualizarPreviewAlvos(0);
+				return;
+			}
+		}
+
+		CombatManager cm = mainController != null ? mainController.getCombatManager() : null;
+		int dano = (cm != null)
+				? cm.estimarDano(atorAtual, habilidadeSelecionada, null, rolagem, rolagemBruta, 0)
+				: 0;
+
 		double modVisual = 1.0;
 		if (isAtaqueBasico) {
-			Arma arma = atorAtual != null ? atorAtual.getArmaEquipada() : null;
-			if (this.isModoCoronhadaSelecionado && arma != null)
-				modVisual = arma.getMultiplicadorAtaqueAlternativoBasico();
+			Arma arma = atorAtual.getArmaEquipada();
+			if (this.isModoCoronhadaSelecionado && arma != null) modVisual = arma.getMultiplicadorAtaqueAlternativoBasico();
 			else if (toggleFraco.isSelected()) modVisual = 0.75;
 			else if (toggleForte.isSelected()) modVisual = 1.25;
 		}
 
-		int danoFinal = (int) (dano * modVisual);
+		int danoFinal = (int) Math.round(dano * modVisual);
 		if (podeUsarReservaGrandeRegente()) {
 			danoFinal = (int) Math.round(danoFinal * (1.0 + 0.10 * obterMovimentoReservadoGrandeRegente()));
 		}
 
-		if (criticoFoiRolado && criticoManualRolado && atorAtual != null) {
-			danoFinal = (int) (danoFinal * (1 + atorAtual.getDanoCritico()));
-			labelEstimativaDano.setText("Dano Est. (CRIT): " + danoFinal);
-			labelEstimativaDano.setStyle("-fx-font-weight: bold; -fx-text-fill: #ff4444;");
+		if (criticoFoiRolado && criticoManualRolado) {
+			danoFinal = (int) Math.round(danoFinal * (1 + atorAtual.getDanoCritico()));
+			labelEstimativaDano.setText("Dano Base (CRIT): " + danoFinal);
+			labelEstimativaDano.getStyleClass().remove("hud-value-positive");
+			labelEstimativaDano.getStyleClass().add("hud-value-tu");
 		} else {
-			labelEstimativaDano.setText("Dano Base Est.: " + danoFinal);
-			labelEstimativaDano.setStyle("-fx-font-weight: bold; -fx-text-fill: lightgreen;");
+			labelEstimativaDano.setText("Dano Base: " + danoFinal);
+			labelEstimativaDano.getStyleClass().remove("hud-value-tu");
+			if (!labelEstimativaDano.getStyleClass().contains("hud-value-positive")) {
+				labelEstimativaDano.getStyleClass().add("hud-value-positive");
+			}
 		}
+
+		atualizarPreviewAlvos(danoFinal);
+	}
+
+	private void atualizarPreviewAlvos(int danoBase) {
+		if (alvosNoMapa == null || alvosNoMapa.isEmpty()) {
+			labelPreviewAlvo.setVisible(false);
+			labelPreviewAlvo.setManaged(false);
+			if (tooltipAlvosMultiplos != null) {
+				Tooltip.uninstall(damagePreviewBox, tooltipAlvosMultiplos);
+			}
+			return;
+		}
+
+		List<Arma> armas = obterArmasSelecionadasAtaque();
+		Arma armaPrincipal = armas.isEmpty() ? atorAtual.getArmaEquipada() : armas.get(0);
+		CombatManager cm = mainController != null ? mainController.getCombatManager() : null;
+		List<TurnHudPreviewCalculator.TargetDamagePreview> previews =
+				TurnHudPreviewCalculator.calcularDanoRealistaAlvos(
+						atorAtual, habilidadeSelecionada, armaPrincipal, danoBase,
+						alvosNoMapa, obterEstadoCombateAtual(), cm);
+
+		if (previews.isEmpty()) {
+			labelPreviewAlvo.setVisible(false);
+			labelPreviewAlvo.setManaged(false);
+			return;
+		}
+
+		labelPreviewAlvo.setVisible(true);
+		labelPreviewAlvo.setManaged(true);
+
+		if (previews.size() == 1) {
+			TurnHudPreviewCalculator.TargetDamagePreview p = previews.get(0);
+			labelPreviewAlvo.setText("Alvo: " + p.alvo().getNome() + " → ~" + p.danoTotal() + " real (" + p.resumoMitigacao() + ")");
+			instalarTooltipTabelaAlvos(danoBase, previews);
+		} else {
+			labelPreviewAlvo.setText(previews.size() + " alvos selecionados (passe o mouse)");
+			instalarTooltipTabelaAlvos(danoBase, previews);
+		}
+	}
+
+	private void instalarTooltipTabelaAlvos(int danoBase, List<TurnHudPreviewCalculator.TargetDamagePreview> previews) {
+		StringBuilder sb = new StringBuilder();
+		sb.append("Dano Base: ").append(danoBase).append("\n");
+		for (TurnHudPreviewCalculator.TargetDamagePreview p : previews) {
+			sb.append(p.alvo().getNome()).append(" → ~").append(p.danoTotal());
+			if (p.impactos() > 1) sb.append(" (").append(p.impactos()).append("x)");
+			if (p.danoEmEscudo() > 0 && p.danoEmHP() > 0) {
+				sb.append(" [Escudo: ").append(p.danoEmEscudo()).append(" | HP: ").append(p.danoEmHP()).append("]");
+			} else if (p.danoEmEscudo() > 0) {
+				sb.append(" [absorvido por escudo]");
+			}
+			sb.append(" • ").append(p.resumoMitigacao()).append("\n");
+		}
+		if (tooltipAlvosMultiplos == null) {
+			tooltipAlvosMultiplos = new Tooltip();
+			tooltipAlvosMultiplos.setShowDelay(Duration.millis(120));
+			Tooltip.install(damagePreviewBox, tooltipAlvosMultiplos);
+		}
+		tooltipAlvosMultiplos.setText(sb.toString().trim());
 	}
 
 	private void atualizarTextoModo() {
 		Arma arma = atorAtual != null ? atorAtual.getArmaEquipada() : null;
-		if (this.isModoCoronhadaSelecionado && arma != null)
+		if (this.isModoCoronhadaSelecionado && arma != null) {
 			lblInfoModo.setText(arma.getNomeAtaqueAlternativoBasico() + ": " + arma.getDescricaoAtaqueAlternativoBasico());
-		else if (toggleFraco.isSelected())  lblInfoModo.setText("0.75x Dano, -20% TU");
-		else if (toggleForte.isSelected())  lblInfoModo.setText("1.25x Dano, +20% TU, +1 Alcance");
-		else                                lblInfoModo.setText("Dano Normal, TU Normal");
+		} else if (toggleFraco.isSelected()) lblInfoModo.setText("0.75x Dano, -20% TU");
+		else if (toggleForte.isSelected()) lblInfoModo.setText("1.25x Dano, +20% TU, +1 Alcance");
+		else lblInfoModo.setText("Dano Normal, TU Normal");
 
 		atualizarCustosExibidos();
 		enviarTUPreview();
 	}
 
-	private Button criarBotaoAcao(String texto, String style) {
-		Button btn = new Button(texto);
-		btn.setMaxWidth(Double.MAX_VALUE);
-		btn.setPrefHeight(60);
-		btn.setWrapText(true);
-		btn.setStyle(style + " -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5;");
-		return btn;
-	}
-
 	private void estilizarBotaoAba(Button btn, boolean ativo) {
 		btn.getStyleClass().remove("hud-tab-active");
-		if (ativo) {
-			btn.getStyleClass().add("hud-tab-active");
-		}
+		if (ativo) btn.getStyleClass().add("hud-tab-active");
 	}
 
 	private Habilidade criarHabilidadeSelecaoAtaqueBasico() {
@@ -1109,8 +1306,7 @@ public class DetailedTurnHUDController {
 			areaFinal = arma.getTamanhoAreaAtaqueAlternativoBasico();
 		}
 		if (podeUsarReservaGrandeRegente() && tipoAlvoFinal.isFormatoAreaComEpicentro()) {
-			areaFinal = br.com.dantesrpg.model.fantasmasnobres.GrandeRegente
-					.calcularDiametro(obterMovimentoReservadoGrandeRegente());
+			areaFinal = GrandeRegente.calcularDiametro(obterMovimentoReservadoGrandeRegente());
 		}
 
 		return new Habilidade("Ataque Basico", "", TipoHabilidade.ATIVA, 0, 0, 0, tipoAlvoFinal,
@@ -1130,25 +1326,21 @@ public class DetailedTurnHUDController {
 
 	private Habilidade criarHabilidadeSelecaoComGrandeRegente(Habilidade origem) {
 		Habilidade origemSelecao = origem;
-		if (origem instanceof br.com.dantesrpg.model.habilidades.PaletaDeCores paleta) {
+		if (origem instanceof PaletaDeCores paleta) {
 			String opcao = paleta.getOpcaoSelecionada();
 			if (toggleGroupOpcoes != null && toggleGroupOpcoes.getSelectedToggle() != null) {
 				opcao = (String) toggleGroupOpcoes.getSelectedToggle().getUserData();
 				paleta.setOpcaoSelecionada(opcao);
 			}
-			final String corSelecionada = opcao != null
-					? opcao : br.com.dantesrpg.model.habilidades.PaletaDeCores.VERMELHO;
+			final String corSelecionada = opcao != null ? opcao : PaletaDeCores.VERMELHO;
 			final TipoAlvo tipoCor = switch (corSelecionada) {
-			case br.com.dantesrpg.model.habilidades.PaletaDeCores.AMARELO -> TipoAlvo.AREA_QUADRADA;
-			case br.com.dantesrpg.model.habilidades.PaletaDeCores.PRETO -> TipoAlvo.LINHA;
-			default -> TipoAlvo.INDIVIDUAL;
+				case PaletaDeCores.AMARELO -> TipoAlvo.AREA_QUADRADA;
+				case PaletaDeCores.PRETO -> TipoAlvo.LINHA;
+				default -> TipoAlvo.INDIVIDUAL;
 			};
-			final int tamanhoCor = corSelecionada.equals(br.com.dantesrpg.model.habilidades.PaletaDeCores.AMARELO)
-					? 3 : 0;
-			final int alcanceCor = corSelecionada.equals(br.com.dantesrpg.model.habilidades.PaletaDeCores.PRETO)
-					? 4 : 3;
-			final double multiplicadorCor = corSelecionada.equals(br.com.dantesrpg.model.habilidades.PaletaDeCores.PRETO)
-					? 0.75 : 0.0;
+			final int tamanhoCor = corSelecionada.equals(PaletaDeCores.AMARELO) ? 3 : 0;
+			final int alcanceCor = corSelecionada.equals(PaletaDeCores.PRETO) ? 4 : 3;
+			final double multiplicadorCor = corSelecionada.equals(PaletaDeCores.PRETO) ? 0.75 : 0.0;
 			origemSelecao = new Habilidade(paleta.getNome(), paleta.getDescricao(), paleta.getTipo(),
 					paleta.getCustoMana(), paleta.getCustoTU(), paleta.getNivelNecessario(), tipoCor,
 					tamanhoCor, multiplicadorCor, paleta.getTicksDeDano(), paleta.getEfeitosAplicados()) {
@@ -1157,10 +1349,10 @@ public class DetailedTurnHUDController {
 				@Override public boolean afetaAliados() { return paleta.afetaAliados(); }
 				@Override public boolean afetaSiMesmo() { return paleta.afetaSiMesmo(); }
 				@Override public boolean ignoraParedes() { return paleta.ignoraParedes(); }
-				@Override public void executar(Personagem c, List<Personagem> a, EstadoCombate es, CombatManager m) { }
+				@Override public void executar(Personagem c, List<Personagem> a, EstadoCombate es, CombatManager m) {}
 			};
 		}
-		if (origem instanceof br.com.dantesrpg.model.habilidades.classe.ManipulacaoElemental manipulacao) {
+		if (origem instanceof ManipulacaoElemental manipulacao) {
 			String opcao = manipulacao.getOpcaoSelecionada();
 			if (toggleGroupOpcoes != null && toggleGroupOpcoes.getSelectedToggle() != null) {
 				opcao = (String) toggleGroupOpcoes.getSelectedToggle().getUserData();
@@ -1180,15 +1372,14 @@ public class DetailedTurnHUDController {
 				@Override public boolean afetaAliados() { return manipulacao.afetaAliados(); }
 				@Override public boolean afetaSiMesmo() { return manipulacao.afetaSiMesmo(); }
 				@Override public boolean ignoraParedes() { return manipulacao.ignoraParedes(); }
-				@Override public void executar(Personagem c, List<Personagem> a, EstadoCombate es, CombatManager m) { }
+				@Override public void executar(Personagem c, List<Personagem> a, EstadoCombate es, CombatManager m) {}
 			};
 		}
 
 		if (!podeUsarReservaGrandeRegente() || !origemSelecao.getTipoAlvoEfetivo().isFormatoAreaComEpicentro()) {
 			return origemSelecao;
 		}
-		int diametro = br.com.dantesrpg.model.fantasmasnobres.GrandeRegente
-				.calcularDiametro(obterMovimentoReservadoGrandeRegente());
+		int diametro = GrandeRegente.calcularDiametro(obterMovimentoReservadoGrandeRegente());
 		final Habilidade origemFinal = origemSelecao;
 		return new Habilidade(origemFinal.getNome(), origemFinal.getDescricao(), origemFinal.getTipo(),
 				origemFinal.getCustoMana(), origemFinal.getCustoTUModificado(atorAtual), origemFinal.getNivelNecessario(),
@@ -1204,7 +1395,7 @@ public class DetailedTurnHUDController {
 			@Override public boolean afetaInimigos() { return origemFinal.afetaInimigos(); }
 			@Override public boolean afetaAliados() { return origemFinal.afetaAliados(); }
 			@Override public boolean afetaSiMesmo() { return origemFinal.afetaSiMesmo(); }
-			@Override public void executar(Personagem c, List<Personagem> a, EstadoCombate es, CombatManager m) { }
+			@Override public void executar(Personagem c, List<Personagem> a, EstadoCombate es, CombatManager m) {}
 		};
 	}
 
@@ -1219,32 +1410,31 @@ public class DetailedTurnHUDController {
 			habilidadeParaExecutar = null;
 			habilidadeParaSelecionar = criarHabilidadeSelecaoAtaqueBasico();
 		} else if (habilidadeSelecionada != null) {
-			if (habilidadeSelecionada instanceof br.com.dantesrpg.model.habilidades.PaletaDeCores paleta
+			if (habilidadeSelecionada instanceof PaletaDeCores paleta
 					&& toggleGroupOpcoes != null && toggleGroupOpcoes.getSelectedToggle() != null) {
 				paleta.setOpcaoSelecionada((String) toggleGroupOpcoes.getSelectedToggle().getUserData());
 			}
-			if (habilidadeSelecionada instanceof br.com.dantesrpg.model.habilidades.classe.ManipulacaoElemental manipulacao
+			if (habilidadeSelecionada instanceof ManipulacaoElemental manipulacao
 					&& toggleGroupOpcoes != null && toggleGroupOpcoes.getSelectedToggle() != null) {
 				manipulacao.setOpcaoSelecionada((String) toggleGroupOpcoes.getSelectedToggle().getUserData());
 			}
 			habilidadeParaSelecionar = criarHabilidadeSelecaoComGrandeRegente(habilidadeSelecionada);
 		} else if (fantasmaNobreSelecionado != null) {
 			FantasmaNobre fnRef = fantasmaNobreSelecionado;
-			final int tamanhoArea = fnRef instanceof br.com.dantesrpg.model.fantasmasnobres.GrandeRegente
-					? br.com.dantesrpg.model.fantasmasnobres.GrandeRegente.calcularDiametro(obterMovimentoReservadoGrandeRegente())
+			final int tamanhoArea = fnRef instanceof GrandeRegente
+					? GrandeRegente.calcularDiametro(obterMovimentoReservadoGrandeRegente())
 					: fnRef.getTamanhoArea();
-			Habilidade dummyFN = new Habilidade(fnRef.getNome(), "", TipoHabilidade.ATIVA, 0, 0, 0,
+			habilidadeParaSelecionar = new Habilidade(fnRef.getNome(), "", TipoHabilidade.ATIVA, 0, 0, 0,
 					fnRef.getTipoAlvo(), tamanhoArea, 0, 0, null) {
 				@Override public int getAlcanceMaximo() { return fnRef.getAlcanceMaximo(); }
 				@Override public TipoAlvo getSubtipoArea() { return fnRef.getSubtipoArea(); }
 				@Override public int getNumeroDeAreas() { return fnRef.getNumeroDeAreas(); }
 				@Override public boolean ignoraParedes() {
-					return fnRef instanceof br.com.dantesrpg.model.fantasmasnobres.AArteDoCaos
-							&& ((br.com.dantesrpg.model.fantasmasnobres.AArteDoCaos) fnRef).ignoraParedes();
+					return fnRef instanceof br.com.dantesrpg.model.fantasmasnobres.AArteDoCaos ca
+							&& ca.ignoraParedes();
 				}
 				@Override public void executar(Personagem c, List<Personagem> a, EstadoCombate es, CombatManager m) {}
 			};
-			habilidadeParaSelecionar = dummyFN;
 		}
 
 		if (atorAtual != null && atorAtual.isClone() && habilidadeParaSelecionar != null) {
@@ -1260,15 +1450,18 @@ public class DetailedTurnHUDController {
 	public void adicionarAlvos(List<Personagem> alvos) {
 		this.alvosNoMapa = alvos == null ? new ArrayList<>() : new ArrayList<>(alvos);
 		btnSelecionarAlvo.setText("Alvos: " + this.alvosNoMapa.size());
-		btnSelecionarAlvo.setStyle("-fx-background-color: #004400; -fx-text-fill: white;");
+		if (!btnSelecionarAlvo.getStyleClass().contains("hud-target-btn-ready")) {
+			btnSelecionarAlvo.getStyleClass().add("hud-target-btn-ready");
+		}
 		btnConfirmarAcao.setDisable(false);
+		atualizarEstimativaDano();
 	}
 
 	public void adicionarAlvosArea(List<Personagem> alvos, int x, int y) {
 		this.epicentroX = x;
 		this.epicentroY = y;
 		this.areasNoMapa = new ArrayList<>(List.of(new AcaoMestreInput.AreaSelecionada(
-				new br.com.dantesrpg.model.map.CoordenadaMapa(x, y), alvos)));
+				new CoordenadaMapa(x, y), alvos)));
 		adicionarAlvos(alvos);
 	}
 
@@ -1285,10 +1478,12 @@ public class DetailedTurnHUDController {
 			this.epicentroX = this.areasNoMapa.get(0).epicentro().x();
 			this.epicentroY = this.areasNoMapa.get(0).epicentro().y();
 		}
-		btnSelecionarAlvo.setText("Áreas: " + this.areasNoMapa.size()
-				+ " | impactos: " + this.alvosNoMapa.size());
-		btnSelecionarAlvo.setStyle("-fx-background-color: #004400; -fx-text-fill: white;");
+		btnSelecionarAlvo.setText("Áreas: " + this.areasNoMapa.size() + " | impactos: " + this.alvosNoMapa.size());
+		if (!btnSelecionarAlvo.getStyleClass().contains("hud-target-btn-ready")) {
+			btnSelecionarAlvo.getStyleClass().add("hud-target-btn-ready");
+		}
 		btnConfirmarAcao.setDisable(false);
+		atualizarEstimativaDano();
 	}
 
 	public void adicionarAlvo(Personagem alvo) {
@@ -1299,7 +1494,9 @@ public class DetailedTurnHUDController {
 		this.epicentroY = -1;
 		this.alvosNoMapa.add(alvo);
 		btnSelecionarAlvo.setText("Alvo: " + alvo.getNome());
-		btnSelecionarAlvo.setStyle("-fx-background-color: #004400; -fx-text-fill: white;");
+		if (!btnSelecionarAlvo.getStyleClass().contains("hud-target-btn-ready")) {
+			btnSelecionarAlvo.getStyleClass().add("hud-target-btn-ready");
+		}
 		btnConfirmarAcao.setDisable(false);
 		atualizarEstimativaDano();
 	}
@@ -1307,39 +1504,50 @@ public class DetailedTurnHUDController {
 	public void limparAlvosHover() {
 		this.alvosNoMapa.clear();
 		btnSelecionarAlvo.setText("Selecionar Alvo (Mapa)");
-		btnSelecionarAlvo.setStyle("");
+		btnSelecionarAlvo.getStyleClass().remove("hud-target-btn-ready");
 		if (verificaSePrecisaAlvo()) btnConfirmarAcao.setDisable(true);
+		atualizarEstimativaDano();
 	}
 
 	public void configurarConfirmacaoSquad(int qtdAtaques) {
-		actionDetailsColumn.setVisible(true);
-		actionDetailsColumn.setManaged(true);
+		mostrarModoInspetor(ModoInspetor.ACAO);
 		lblActionTitle.setText("Ataque Coordenado");
 		lblActionDesc.setText(qtdAtaques + " clones posicionados e mirando.");
 		attackOptionsBox.setVisible(false);
 		attackOptionsBox.setManaged(false);
+		diceRollRow.setVisible(false);
+		diceRollRow.setManaged(false);
 		diceInputsBox.getChildren().clear();
 		btnConfirmarAcao.setText("EXECUTAR SQUAD");
-		btnConfirmarAcao.setStyle("-fx-base: #AA0000; -fx-font-weight: bold;");
 		btnConfirmarAcao.setDisable(false);
 		btnConfirmarAcao.setOnAction(e -> {
-			mainController.executarAtaqueSquadFinal();
+			if (mainController != null) mainController.executarAtaqueSquadFinal();
 			btnConfirmarAcao.setOnAction(ev -> onConfirmarAcaoClick());
 		});
 	}
 
 	@FXML
 	private void onDetalhesClick() {
-		boolean isVisible = detailedAttributesScrollPane.isVisible();
-		detailedAttributesScrollPane.setVisible(!isVisible);
-		detailedAttributesScrollPane.setManaged(!isVisible);
+		boolean abrirAtributos = !detailedAttributesScrollPane.isVisible();
+		detailedAttributesScrollPane.setVisible(abrirAtributos);
+		detailedAttributesScrollPane.setManaged(abrirAtributos);
+		effectsSection.setVisible(!abrirAtributos);
+		effectsSection.setManaged(!abrirAtributos);
 
-		if (!isVisible) {
-			btnDetalhes.setText("Ocultar Detalhes");
+		if (abrirAtributos) {
+			btnDetalhes.setText("Ver Efeitos Ativos");
 			preencherAtributosDetalhados();
 		} else {
-			btnDetalhes.setText("Ver Atributos Detalhados");
+			btnDetalhes.setText("Atributos (S.P.E.C.I.A.L.I.S.T.)");
 		}
+	}
+
+	private void resetarDrawerAtributos() {
+		detailedAttributesScrollPane.setVisible(false);
+		detailedAttributesScrollPane.setManaged(false);
+		effectsSection.setVisible(true);
+		effectsSection.setManaged(true);
+		btnDetalhes.setText("Atributos (S.P.E.C.I.A.L.I.S.T.)");
 	}
 
 	// --- DELEGAÇÃO AO CharacterInfoRenderer ---
@@ -1349,63 +1557,58 @@ public class DetailedTurnHUDController {
 	}
 
 	private void atualizarInfoPersonagem() {
-		characterInfoRenderer.renderInfo(atorAtual);
+		characterInfoRenderer.renderInfo(atorAtual, obterEstadoCombateAtual());
 		renderizarMunicaoEquipadas();
 	}
 
-	private void updateEffects() {
-		characterInfoRenderer.renderEffects(atorAtual);
+	private EstadoCombate obterEstadoCombateAtual() {
+		if (mainController != null && mainController.getEstadoCombate() != null) {
+			return mainController.getEstadoCombate();
+		}
+		return estadoFallback;
 	}
 
 	private void renderizarMunicaoEquipadas() {
 		municaoContainer.getChildren().clear();
-		if (atorAtual == null) {
-			municaoContainer.setVisible(false);
-			municaoContainer.setManaged(false);
-			return;
-		}
+		if (atorAtual == null) return;
 
 		List<Arma> armasComMunicao = atorAtual.getArmasEquipadas().stream()
 				.filter(Arma::isRequerMunicao)
 				.toList();
-		boolean mostrar = !armasComMunicao.isEmpty();
-		municaoContainer.setVisible(mostrar);
-		municaoContainer.setManaged(mostrar);
-		if (!mostrar) {
+
+		if (armasComMunicao.isEmpty()) {
+			Arma principal = atorAtual.getArmaEquipada();
+			if (principal != null) {
+				Label lblArma = new Label("Arma: " + principal.getNome());
+				lblArma.getStyleClass().addAll("hud-header-chip", "hud-text-muted", "hud-small-label");
+				municaoContainer.getChildren().add(lblArma);
+			}
 			return;
 		}
 
-		Label titulo = new Label("Munição");
-		titulo.setStyle("-fx-font-weight: bold; -fx-text-fill: #cccccc;");
-		municaoContainer.getChildren().add(titulo);
-
 		for (Arma arma : armasComMunicao) {
 			Label nomeArma = new Label(arma.getNome());
-			nomeArma.setStyle("-fx-text-fill: #aaaaaa; -fx-font-size: 11px;");
+			nomeArma.getStyleClass().addAll("hud-section-label", "hud-small-label");
 
 			ProgressBar barra = new ProgressBar(calcularProgressoMunicao(arma));
-			barra.setMaxWidth(Double.MAX_VALUE);
-			HBox.setHgrow(barra, Priority.ALWAYS);
+			barra.setPrefWidth(72);
+			barra.getStyleClass().addAll("hud-vital-bar", "hud-mp-bar");
 
-			Label contador = new Label("[" + arma.getMunicaoAtual() + " / " + arma.getMunicaoMaxima() + "]");
-			contador.setMinWidth(58);
-			contador.setStyle("-fx-text-fill: white; -fx-font-size: 11px; -fx-font-family: monospace;");
+			Label contador = new Label(arma.getMunicaoAtual() + "/" + arma.getMunicaoMaxima());
+			contador.getStyleClass().addAll("hud-value-mana", "hud-small-label");
 
-			HBox linha = new HBox(8, barra, contador);
-			linha.setAlignment(javafx.geometry.Pos.CENTER_LEFT);
-			VBox bloco = new VBox(3, nomeArma, linha);
-			municaoContainer.getChildren().add(bloco);
+			HBox linha = new HBox(6, barra, contador);
+			linha.setAlignment(Pos.CENTER_LEFT);
+			VBox pill = new VBox(2, nomeArma, linha);
+			pill.getStyleClass().add("hud-ammo-pill");
+			municaoContainer.getChildren().add(pill);
 		}
 	}
 
 	private double calcularProgressoMunicao(Arma arma) {
-		if (arma.getMunicaoMaxima() <= 0) {
-			return 0;
-		}
+		if (arma.getMunicaoMaxima() <= 0) return 0;
 		return Math.max(0.0, Math.min(1.0, (double) arma.getMunicaoAtual() / arma.getMunicaoMaxima()));
 	}
-
-	// --- UTILITÁRIO ---
 
 	private String formatarNumero(double valor) {
 		if (valor >= 1000) return String.format("%.1fk", valor / 1000.0).replace(",", ".");
@@ -1415,9 +1618,7 @@ public class DetailedTurnHUDController {
 	private static String formatarNomeOpcao(String opt) {
 		if (opt != null && opt.startsWith("PocaoAlquimica_")) {
 			String[] parts = opt.split("_");
-			if (parts.length >= 3) {
-				return parts[1] + " (IS: " + parts[2] + ")";
-			}
+			if (parts.length >= 3) return parts[1] + " (IS: " + parts[2] + ")";
 		}
 		return opt;
 	}
@@ -1430,11 +1631,9 @@ public class DetailedTurnHUDController {
 		String n = item.getNome().toLowerCase();
 		return k.contains("pocao") || k.contains("poção")
 				|| n.contains("pocao") || n.contains("poção")
-				|| n.contains("seringa")
-				|| n.contains("antídoto") || n.contains("antidoto")
+				|| n.contains("seringa") || n.contains("antídoto") || n.contains("antidoto")
 				|| n.contains("tônico") || n.contains("tonico")
 				|| n.contains("bálsamo") || n.contains("balsamo")
-				|| n.contains("soro")
-				|| n.contains("água benta") || n.contains("agua benta");
+				|| n.contains("soro") || n.contains("água benta") || n.contains("agua benta");
 	}
 }

@@ -180,14 +180,24 @@ public class DamageResolutionController {
 
 		// Aplica os danos
 		double danoTotalCausado = 0;
+		Map<Personagem, Double> danosPorAlvo = new LinkedHashMap<>();
 		for (DamageTargetRow linha : linhasDeDano) {
-			danoTotalCausado += linha.aplicarDanos();
+			double dano = linha.aplicarDanos();
+			danoTotalCausado += dano;
+			danosPorAlvo.merge(linha.alvo, dano, Double::sum);
 		}
 
 		// Hook: Bash Strike — retorno de dano ao atacante
 		if (habilidade instanceof BashStrike && atacante != null && danoTotalCausado > 0 && mainController != null) {
-			BashStrike.aplicarRetornoDeDano(atacante, danoTotalCausado, estado,
-					mainController.getCombatManager());
+			if (atacante.getClasse() instanceof br.com.dantesrpg.model.classes.Campeao && atacante.getNivel() >= 10) {
+				for (Map.Entry<Personagem, Double> entrada : danosPorAlvo.entrySet()) {
+					BashStrike.aplicarRetornoDeDano(atacante, entrada.getKey(), entrada.getValue(), estado,
+							mainController.getCombatManager());
+				}
+			} else {
+				BashStrike.aplicarRetornoDeDano(atacante, danoTotalCausado, estado,
+						mainController.getCombatManager());
+			}
 		}
 
 		// --- CONTRA-ATAQUE ---
@@ -243,7 +253,7 @@ public class DamageResolutionController {
 				alvoNode.getChildren().add(checkboxContraAtaque);
 			}
 
-			lblQuantidadeTotal.setText(eventos.size() + " ataques");
+			lblQuantidadeTotal.setText(eventosPrevistos().size() + " ataques");
 			lblQuantidadeTotal.setTextFill(Color.LIGHTGRAY);
 			lblQuantidadeTotal.setFont(Font.font("System", 11));
 
@@ -257,15 +267,15 @@ public class DamageResolutionController {
 			txtInputDado.setManaged(false);
 
 			sliderTicksAfetados.setMin(0);
-			sliderTicksAfetados.setMax(eventos.size());
-			sliderTicksAfetados.setValue(eventos.size());
-			sliderTicksAfetados.setMajorTickUnit(Math.max(1, eventos.size()));
-			sliderTicksAfetados.setMinorTickCount(Math.max(0, Math.min(4, eventos.size() - 1)));
+			sliderTicksAfetados.setMax(eventosPrevistos().size());
+			sliderTicksAfetados.setValue(eventosPrevistos().size());
+			sliderTicksAfetados.setMajorTickUnit(Math.max(1, eventosPrevistos().size()));
+			sliderTicksAfetados.setMinorTickCount(Math.max(0, Math.min(4, eventosPrevistos().size() - 1)));
 			sliderTicksAfetados.setSnapToTicks(true);
 			sliderTicksAfetados.setShowTickMarks(false);
 			sliderTicksAfetados.setPrefWidth(165);
 			sliderTicksAfetados.valueProperty().addListener((obs, antigo, novo) -> atualizarResumo());
-			lblQuantidadeTicks.setText(eventos.size() + "/" + eventos.size());
+			lblQuantidadeTicks.setText(eventosPrevistos().size() + "/" + eventosPrevistos().size());
 			lblQuantidadeTicks.setTextFill(Color.CYAN);
 			lblQuantidadeTicks.setFont(Font.font("System", FontWeight.BOLD, 11));
 			sliderNode.setAlignment(Pos.CENTER_LEFT);
@@ -325,7 +335,7 @@ public class DamageResolutionController {
 
 		private void atualizarResumo() {
 			int quantidadeAfetada = obterQuantidadeTicksAfetados();
-			lblQuantidadeTicks.setText(quantidadeAfetada + "/" + eventos.size());
+			lblQuantidadeTicks.setText(quantidadeAfetada + "/" + eventosPrevistos().size());
 			double danoPrevisto = calcularDanoPrevisto(quantidadeAfetada);
 			lblResumo.setText("Dano previsto: " + Math.round(danoPrevisto));
 			lblResumo.setTextFill("Nada".equals(cmbReacao.getValue()) ? Color.WHITE : Color.ORANGE);
@@ -358,8 +368,9 @@ public class DamageResolutionController {
 			int valorDado = obterValorDado();
 			int dificuldade = 2 + ((atacante != null ? atacante.getGrau() : 0) * 2);
 			double danoTotal = 0;
-			for (int i = 0; i < eventos.size(); i++) {
-				double dano = aplicarMultiplicadorDanoAtacante(eventos.get(i).getValorDano());
+			List<DamageEvent> previstos = eventosPrevistos();
+			for (int i = 0; i < previstos.size(); i++) {
+				double dano = aplicarMultiplicadorDanoAtacante(previstos.get(i).getValorDano());
 				if (i < quantidadeAfetada && "Esquiva".equals(selecao) && valorDado >= dificuldade) {
 					dano = 0;
 				} else if (i < quantidadeAfetada && "Bloqueio".equals(selecao)) {
@@ -371,11 +382,29 @@ public class DamageResolutionController {
 			return danoTotal;
 		}
 
+		private List<DamageEvent> eventosPrevistos() {
+			List<DamageEvent> previstos = new java.util.ArrayList<>();
+			for (DamageEvent evento : eventos) {
+				previstos.add(evento);
+				previstos.addAll(evento.preverEventosAposAcerto());
+			}
+			return previstos;
+		}
+
 		double aplicarDanos() {
 			int quantidadeAfetada = obterQuantidadeTicksAfetados();
+			int indice = 0;
 			double danoTotal = 0;
-			for (int i = 0; i < eventos.size(); i++) {
-				danoTotal += aplicarDanoFinal(eventos.get(i), i < quantidadeAfetada);
+			for (DamageEvent evento : eventos) {
+				if (!alvo.isVivo()) break;
+				double dano = aplicarDanoFinal(evento, indice++ < quantidadeAfetada);
+				danoTotal += dano;
+				if (dano > 0) {
+					for (DamageEvent copia : evento.criarEventosAposAcerto()) {
+						if (!alvo.isVivo()) break;
+						danoTotal += aplicarDanoFinal(copia, indice++ < quantidadeAfetada);
+					}
+				}
 			}
 			return danoTotal;
 		}

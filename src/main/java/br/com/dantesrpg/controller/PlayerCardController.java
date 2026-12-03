@@ -17,11 +17,32 @@ import br.com.dantesrpg.model.util.CharacterImageResolver;
 import br.com.dantesrpg.model.util.ImageCache;
 import br.com.dantesrpg.model.util.EffectIconResolver;
 import br.com.dantesrpg.model.util.IdoloUtils;
+import br.com.dantesrpg.model.util.CorrupcaoUtils;
+import br.com.dantesrpg.controller.hud.CorrupcaoBarRenderer;
+import br.com.dantesrpg.controller.hud.AlterCardRenderer;
+import br.com.dantesrpg.controller.hud.AscensaoCardRenderer;
+import br.com.dantesrpg.controller.hud.BehemothCardRenderer;
+import br.com.dantesrpg.model.fantasmasnobres.ProfetaDeBehemoth;
+import br.com.dantesrpg.model.racas.Lobisomem;
+import br.com.dantesrpg.model.racas.HalfAngel;
 import javafx.scene.image.Image;
 import javafx.scene.layout.VBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.Node;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.Circle;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.Group;
+import javafx.scene.paint.Color;
+import javafx.animation.Animation;
+import javafx.animation.Interpolator;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
+import javafx.beans.binding.Bindings;
+import javafx.beans.property.DoubleProperty;
+import javafx.beans.property.SimpleDoubleProperty;
+import javafx.util.Duration;
 
 public class PlayerCardController {
 
@@ -67,10 +88,44 @@ public class PlayerCardController {
 	private Polygon contractBarPolygon;
 	@FXML
 	private Polygon curseBarPolygon;
+	@FXML private Polygon corruptionManaPolygon;
+	private CorrupcaoBarRenderer corrupcaoRenderer;
+	private final Tooltip tooltipManaCorrupcao = new Tooltip();
 	@FXML
 	private Label labelContractCount;
 	@FXML
 	private Pane hpBarContainer;
+	@FXML private Group hpParticles;
+	@FXML private Group mpParticles;
+	@FXML private Pane resourceBars;
+	@FXML private SVGPath resourceClip;
+	@FXML private Group standardResourceFrame;
+	@FXML private Group courtResourceFrame;
+	@FXML private Group standardPortraitFrame;
+	@FXML private Group courtPortraitBackdrop;
+	@FXML private Group courtPortraitFrame;
+	@FXML private Group alterAura;
+	@FXML private Group alterResourceFrame;
+	@FXML private Group alterPortraitFrame;
+	private AlterCardRenderer alterRenderer;
+	@FXML private Group ascensaoResourceFrame;
+	@FXML private Group ascensaoPortraitFrame;
+	@FXML private Group ascensaoWings;
+	private AscensaoCardRenderer ascensaoRenderer;
+	@FXML private Group behemothResourceFrame;
+	@FXML private Group behemothPortraitFrame;
+	@FXML private Group behemothFragments;
+	private BehemothCardRenderer behemothRenderer;
+	private boolean behemoth;
+	private boolean ascendido;
+	private boolean alter;
+	private boolean corteInfernal;
+	private String tipoMolduraAtual;
+	private final Polygon hpParticleClip = new Polygon();
+	private final Polygon mpParticleClip = new Polygon();
+	private final DoubleProperty particlePhase = new SimpleDoubleProperty();
+	private Timeline resourceAnimation;
+	private boolean animacaoRecursosAtiva;
 
 	private Personagem personagem;
 	private String assinaturaEfeitosExibidos;
@@ -80,7 +135,59 @@ public class PlayerCardController {
 	 * Deve ser chamado antes de o card ser removido da cena.
 	 */
 	public void descartar() {
-		// Mantido como ponto de ciclo de vida para os controladores que descartam os cards.
+		animacaoRecursosAtiva = false;
+		atualizarAnimacaoRecursos();
+	}
+
+	@FXML
+	private void initialize() {
+		corrupcaoRenderer = new CorrupcaoBarRenderer(particlePhase);
+		resourceBars.getChildren().add(resourceBars.getChildren().indexOf(hpParticles) + 1, corrupcaoRenderer);
+		Tooltip.install(corruptionManaPolygon, tooltipManaCorrupcao);
+		hpParticles.setClip(hpParticleClip);
+		mpParticles.setClip(mpParticleClip);
+		Rectangle brilhoMana = new Rectangle(95, 47, 171, 18);
+		brilhoMana.setFill(Color.web("#bdeaff"));
+		brilhoMana.opacityProperty().bind(Bindings.createDoubleBinding(
+				() -> 0.07 + 0.08 * (1 + Math.sin(particlePhase.get() * Math.PI * 2)) / 2,
+				particlePhase));
+		mpParticles.getChildren().add(brilhoMana);
+		criarParticulas(hpParticles, 25, Color.web("#d4ffb8"));
+		criarParticulas(mpParticles, 47, Color.web("#d8f4ff"));
+		resourceAnimation = new Timeline(
+				new KeyFrame(Duration.ZERO, new KeyValue(particlePhase, 0)),
+				new KeyFrame(Duration.seconds(4), new KeyValue(particlePhase, 1, Interpolator.LINEAR)));
+		resourceAnimation.setCycleCount(Animation.INDEFINITE);
+		resourceBars.sceneProperty().addListener((obs, anterior, atual) -> atualizarAnimacaoRecursos());
+		atualizarAnimacaoRecursos();
+	}
+
+	private void criarParticulas(Group grupo, double topo, Color cor) {
+		for (int i = 0; i < 9; i++) {
+			final double fase = i * 0.173;
+			Circle particula = new Circle(103 + i * 19, topo + 9, i % 3 == 0 ? 1.3 : 0.8, cor);
+			particula.setOpacity(i % 2 == 0 ? 0.55 : 0.35);
+			particula.centerYProperty().bind(Bindings.createDoubleBinding(
+					() -> topo + 18 - ((particlePhase.get() + fase) % 1) * 18, particlePhase));
+			grupo.getChildren().add(particula);
+		}
+	}
+
+	public void setAnimacaoRecursosAtiva(boolean ativa) {
+		animacaoRecursosAtiva = ativa;
+		atualizarAnimacaoRecursos();
+	}
+
+	private void atualizarAnimacaoRecursos() {
+		if (resourceAnimation == null) return;
+		boolean exibir = animacaoRecursosAtiva && resourceBars.getScene() != null;
+		hpParticles.setVisible(exibir);
+		mpParticles.setVisible(exibir);
+		if (exibir) {
+			if (resourceAnimation.getStatus() != Animation.Status.RUNNING) resourceAnimation.play();
+		} else {
+			resourceAnimation.stop();
+		}
 	}
 
 	public void setPersonagem(Personagem personagem, String cardType) {
@@ -90,6 +197,7 @@ public class PlayerCardController {
 		}
 
 		labelNome.setText(personagem.getNome());
+		configurarMoldura(cardType);
 		configurarImagem(personagem, cardType);
 
 		if (personagem.isProtagonista()) {
@@ -97,7 +205,7 @@ public class PlayerCardController {
 			labelMPText.setText("? / ?");
 		} else if (personagem.isPoderoso()) {
 			labelHPShieldText.setText("? / ?");
-			labelMPText.setText((int) personagem.getManaAtual() + "/" + (int) personagem.getManaMaxima());
+			labelMPText.setText(formatarNumero(personagem.getManaAtual()) + "/" + formatarNumero(personagem.getManaMaxima()));
 		} else {
 			String hpAtualTexto = formatarNumero(personagem.getVidaAtual());
 			String hpMaxTexto = formatarNumero(personagem.getVidaMaxima());
@@ -132,19 +240,27 @@ public class PlayerCardController {
 				labelHPShieldText.setStyle("");
 			}
 
-			labelMPText.setText((int) personagem.getManaAtual() + "/" + (int) personagem.getManaMaxima());
+			labelMPText.setText(formatarNumero(personagem.getManaAtual()) + "/" + formatarNumero(personagem.getManaMaxima()));
 		}
 
 		updateHpBarShape(); // Lógica principal do Contrato está aqui dentro
 		updateMpBarShape();
+		int corrupcao = CorrupcaoUtils.getAcumulos(personagem);
+		corrupcaoRenderer.atualizar(corrupcao, inicioBarra(), fimBarraVida() - inicioBarra(), hpBarPolygon);
+		if (!personagem.isProtagonista() && CorrupcaoUtils.getReducaoMana(personagem) > 0) {
+			labelMPText.setText(formatarNumero(personagem.getManaAtual()) + "/"
+					+ formatarNumero(personagem.getManaMaxima()) + " (-" + CorrupcaoUtils.getReducaoMana(personagem) + ")");
+		}
+		if (personagem.getVidaAtual() > 0) hpParticleClip.getPoints().setAll(hpBarPolygon.getPoints());
+		else hpParticleClip.getPoints().clear();
+		mpParticleClip.getPoints().setAll(mpBarPolygon.getPoints());
 		updatePassiveBarShape();
 		updateShieldBarShape();
 		updateEffects();
 
 		// Estilo do Diamante
 		if (diamondShape != null) {
-			diamondShape.getStyleClass().clear();
-			diamondShape.getStyleClass().add("diamond-shape");
+			diamondShape.getStyleClass().removeAll("diamond-shape-player", "diamond-shape-enemy");
 			if ("player".equals(cardType))
 				diamondShape.getStyleClass().add("diamond-shape-player");
 			else
@@ -176,6 +292,76 @@ public class PlayerCardController {
 		});
 	}
 
+	private void configurarMoldura(String cardType) {
+		ascendido = personagem.getRaca() instanceof HalfAngel anjo && anjo.isTransformed();
+		behemoth = personagem.getRaca() instanceof Lobisomem lobo && lobo.isV2()
+				&& lobo.isTransformed() && personagem.getFantasmaNobre() instanceof ProfetaDeBehemoth;
+		corteInfernal = "enemy".equals(cardType) && personagem.getRaca() != null
+				&& "Corte Infernal".equals(personagem.getRaca().getNome());
+		alter = "enemy".equals(cardType) && personagem.getRaca() != null
+				&& "ALTER".equals(personagem.getRaca().getNome());
+		String tipo = behemoth ? "behemoth" : ascendido ? "ascensao" : alter ? "alter" : corteInfernal ? "corte-infernal" : "padrao";
+		if (tipo.equals(tipoMolduraAtual)) return;
+		tipoMolduraAtual = tipo;
+		boolean angular = corteInfernal || alter;
+		standardPortraitFrame.setVisible(!angular && !ascendido && !behemoth);
+		standardResourceFrame.setVisible(!angular && !ascendido && !behemoth);
+		courtPortraitBackdrop.setVisible(corteInfernal);
+		courtPortraitFrame.setVisible(corteInfernal);
+		courtResourceFrame.setVisible(corteInfernal);
+		Pane card = (Pane) resourceBars.getParent();
+		card.getStyleClass().removeAll("infernal-court-card", "alter-card", "half-angel-ascended-card", "behemoth-card");
+		if (behemoth) {
+			card.getStyleClass().add("behemoth-card");
+			if (behemothRenderer == null) behemothRenderer = new BehemothCardRenderer(
+					behemothResourceFrame, behemothPortraitFrame, behemothFragments, particlePhase);
+		}
+		if (behemothRenderer != null) behemothRenderer.setAtivo(behemoth);
+		if (ascendido) {
+			card.getStyleClass().add("half-angel-ascended-card");
+			if (ascensaoRenderer == null) ascensaoRenderer = new AscensaoCardRenderer(
+					ascensaoResourceFrame, ascensaoPortraitFrame, ascensaoWings);
+		}
+		if (ascensaoRenderer != null) ascensaoRenderer.setAtivo(ascendido);
+		if (corteInfernal) card.getStyleClass().add("infernal-court-card");
+		if (alter) {
+			card.getStyleClass().add("alter-card");
+			if (alterRenderer == null) alterRenderer = new AlterCardRenderer(
+					alterAura, alterResourceFrame, alterPortraitFrame, particlePhase);
+		}
+		if (alterRenderer != null) alterRenderer.setAtivo(alter);
+		resourceBars.setTranslateY(angular ? 8 : 0);
+		labelNome.setTranslateY(alter ? 2 : corteInfernal ? 8 : 0);
+		labelNome.setPrefWidth(angular ? 152 : javafx.scene.layout.Region.USE_COMPUTED_SIZE);
+		labelNome.setAlignment(angular ? javafx.geometry.Pos.CENTER : javafx.geometry.Pos.CENTER_LEFT);
+		labelHPShieldText.setTranslateY(angular ? 8 : 0);
+		labelMPText.setTranslateY(angular ? 3 : 0);
+		resourceClip.setContent(angular
+				? "M 75 25 H 270 L 256 43 H 75 Z M 75 47 H 254 L 246 59 H 75 Z M 95 69 H 250 L 240 80 H 95 Z"
+				: behemoth ? "M 95 25 H 257 L 266 27 L 263 39 L 257 43 H 95 Z M 95 47 H 257 L 266 49 L 263 61 L 257 65 H 95 Z M 95 69 H 250 L 240 80 H 95 Z"
+				: "M 95 25 H 257 A 9 9 0 0 1 257 43 H 95 Z M 95 47 H 257 A 9 9 0 0 1 257 65 H 95 Z M 95 69 H 250 L 240 80 H 95 Z");
+		hpTrack.getPoints().setAll(inicioBarra(), 25.0, fimBarraVida(), 25.0,
+				fimBarraVida(), 43.0, inicioBarra(), 43.0);
+		shieldTrack.getPoints().setAll(hpTrack.getPoints());
+		mpTrack.getPoints().setAll(inicioBarra(), 47.0, fimBarraMana(), 47.0,
+				fimBarraMana(), 65.0, inicioBarra(), 65.0);
+		hpBarContainer.setLayoutX(inicioBarra());
+		hpBarContainer.setPrefWidth(fimBarraVida() - inicioBarra());
+		imgPersonagem.setClip(criarRecorteRetrato());
+		filtroRadianteRetrato.setClip(criarRecorteRetrato());
+		diamondShape.getPoints().setAll(angular || ascendido || behemoth
+				? new Double[]{45.0, 9.0, 81.0, 45.0, 45.0, 81.0, 9.0, 45.0}
+				: new Double[]{45.0, 3.0, 87.0, 45.0, 45.0, 87.0, 3.0, 45.0});
+	}
+
+	private javafx.scene.shape.Shape criarRecorteRetrato() {
+		return corteInfernal || alter || ascendido || behemoth ? new Polygon(34, 0, 68, 34, 34, 68, 0, 34) : new Circle(34, 34, 32);
+	}
+
+	private double inicioBarra() { return corteInfernal || alter ? 75.0 : 95.0; }
+	private double fimBarraVida() { return corteInfernal || alter ? 270.0 : 266.0; }
+	private double fimBarraMana() { return corteInfernal || alter ? 254.0 : 266.0; }
+
 	private void desenharSegmentosVida(int qtdSegmentos) {
 
 		if (personagem != null && personagem.getNome().equals("Swordsmachine")) {
@@ -192,20 +378,11 @@ public class PlayerCardController {
 		double larguraTotal = hpBarContainer.getPrefWidth();
 		double altura = hpBarContainer.getPrefHeight(); // Deve ser 18.0 conforme o FXML
 
-		// A inclinação baseada no seu Polygon (250 -> 260) é de +10px
-		double inclinacao = 10.0;
-
 		double tamanhoSegmento = larguraTotal / (double) qtdSegmentos;
 
 		for (int i = 1; i < qtdSegmentos; i++) {
-			// Posição X base (no topo)
 			double xTopo = tamanhoSegmento * i;
-
-			// Posição X final (no fundo) = X base + inclinação
-			double xFundo = xTopo + inclinacao;
-
-			// Cria a linha diagonal
-			javafx.scene.shape.Line linha = new javafx.scene.shape.Line(xTopo, 0, xFundo, altura);
+			javafx.scene.shape.Line linha = new javafx.scene.shape.Line(xTopo, 0, xTopo, altura);
 
 			linha.setStroke(javafx.scene.paint.Color.BLACK);
 			linha.setStrokeWidth(2.0);
@@ -222,11 +399,11 @@ public class PlayerCardController {
 		double vida = personagem.getVidaAtual();
 		double vidaMaxBase = personagem.getVidaMaxima();
 
-		double startX = 95.0;
+		double startX = inicioBarra();
 		double topY = 25.0;
 		double bottomY = 43.0;
-		double fullWidthRect = 155.0; // (250 - 95)
-		double fullWidthAngled = 165.0;
+		double fullWidthRect = fimBarraVida() - startX;
+		double fullWidthAngled = fullWidthRect;
 
 		if (curseBarPolygon != null) {
 			curseBarPolygon.setVisible(false);
@@ -388,12 +565,12 @@ public class PlayerCardController {
 
 		shieldTrack.setVisible(true);
 
-		// Geometria do track: inclinação +10px (retângulo 95..250 → ângulo 95..260)
-		double startX = 95.0;
+		// O preenchimento é recortado pelo mesmo contorno arredondado do HP.
+		double startX = inicioBarra();
 		double topY = 25.0;
 		double bottomY = 43.0;
-		double endXRectBase = 250.0;
-		double endXAngledBase = 260.0;
+		double endXRectBase = fimBarraVida();
+		double endXAngledBase = endXRectBase;
 		double maxWidthRect = endXRectBase - startX;
 		double maxWidthAngled = endXAngledBase - startX;
 
@@ -477,15 +654,24 @@ public class PlayerCardController {
 	private void updateMpBarShape() {
 		if (personagem == null || mpBarPolygon == null)
 			return;
-		double progress = (personagem.getManaMaxima() <= 0) ? 0
-				: Math.max(0, Math.min(1, (double) personagem.getManaAtual() / personagem.getManaMaxima()));
-		double startX = 95.0;
+		double reducao = CorrupcaoUtils.getReducaoMana(personagem);
+		double total = personagem.getManaMaxima() + reducao;
+		double progress = total <= 0 ? 0 : Math.max(0, Math.min(1, personagem.getManaAtual() / total));
+		double startX = inicioBarra();
 		double topY = 47.0;
 		double bottomY = 65.0;
-		double endXRectBase = 250.0;
-		double endXAngledBase = 260.0;
+		double endXRectBase = fimBarraMana();
+		double endXAngledBase = endXRectBase;
 		double maxWidthRect = endXRectBase - startX;
 		double maxWidthAngled = endXAngledBase - startX;
+		corruptionManaPolygon.setVisible(reducao > 0);
+		if (reducao > 0) {
+			double inicioBloqueio = startX + maxWidthRect * (personagem.getManaMaxima() / total);
+			corruptionManaPolygon.getPoints().setAll(inicioBloqueio, topY, endXRectBase, topY,
+					endXRectBase, bottomY, inicioBloqueio, bottomY);
+			tooltipManaCorrupcao.setText("Corrupção: -" + formatarNumero(reducao)
+					+ " MP máximo. Bloqueio permanece até o mestre reduzir/remover os acúmulos.");
+		} else corruptionManaPolygon.getPoints().clear();
 		double currentEndXRect = Math.max(startX, startX + maxWidthRect * progress);
 		double currentEndXAngled = Math.max(startX, startX + maxWidthAngled * progress);
 		if (progress <= 0) {

@@ -42,8 +42,8 @@
 /* Player Card */
 .player-card { -fx-font-family: 'Oxanium'; }
 .diamond-shape { -fx-fill: #3a3a3a; -fx-stroke-width: 2; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.7), 5, 0.1, 0, 1); }
-.diamond-shape-player { -fx-stroke: cyan; }
-.diamond-shape-enemy { -fx-stroke: #FF4444; }
+.diamond-shape-player { -fx-stroke: transparent; }
+.diamond-shape-enemy { -fx-stroke: transparent; }
 .diamond-shape-highlighted { -fx-stroke: yellow; -fx-stroke-width: 3; }
 
 .bar-text { -fx-fill: white; -fx-font-size: 10px; -fx-font-weight: bold; -fx-padding: 0 0 0 5; -fx-effect: dropshadow(gaussian, black, 2, 0.8, 0, 0); }
@@ -253,8 +253,8 @@
 }
 
 .map-escombros {
-    -fx-background-color: #4a3a32;
-    -fx-background-image: linear-gradient(to bottom right, #8a7466 0%, #4a3a32 48%, #211a18 100%);
+    -fx-background-color: linear-gradient(to bottom right, #8a7466 0%, #4a3a32 48%, #211a18 100%);
+    -fx-background-image: null;
     -fx-border-color: rgba(221, 185, 147, 0.72);
     -fx-border-width: 1;
 }
@@ -3094,7 +3094,7 @@
 .mapa3d-amostra-chao { -fx-fill: -rpg-surface-raised; }
 .tema-andar-ativo .mapa3d-amostra-fundo { -fx-fill: -andar-canvas; }
 .tema-andar-ativo .mapa3d-amostra-chao { -fx-fill: -andar-superficie-elevada; }
-.mapa3d-controles, .mapa3d-mensagem, .mapa3d-legenda {
+.mapa3d-controles, .mapa3d-mensagem {
     -fx-background-color: -rpg-surface-base;
     -fx-background-radius: 6;
     -fx-border-color: -rpg-surface-hover;
@@ -3103,12 +3103,2325 @@
     -fx-text-fill: -rpg-text-primary;
 }
 .mapa3d-controles .button, .mapa3d-controles .toggle-button { -fx-padding: 4 8 4 8; -fx-cursor: hand; }
-.mapa3d-legenda { -fx-font-size: 11px; -fx-text-alignment: center; }
-.mapa3d-legenda:selected { -fx-border-color: -rpg-accent-tactical; -fx-border-width: 2; }
 .mapa-vista-toggle { -fx-cursor: hand; -fx-font-weight: bold; }
-.tema-andar-ativo .mapa3d-controles, .tema-andar-ativo .mapa3d-mensagem,
-.tema-andar-ativo .mapa3d-legenda {
+.tema-andar-ativo .mapa3d-controles, .tema-andar-ativo .mapa3d-mensagem {
     -fx-background-color: -andar-superficie;
     -fx-border-color: -andar-borda;
     -fx-text-fill: -andar-texto;
+}
+.mapa3d-controles, .tema-andar-ativo .mapa3d-controles {
+    -fx-background-color: rgba(0, 0, 0, 0.5);
+    -fx-border-color: transparent;
+}
+.mapa3d-controles .mapa3d-retrair,
+.mapa3d-controles .mapa3d-retrair:selected,
+.mapa3d-controles .mapa3d-retrair:hover,
+.mapa3d-controles .mapa3d-retrair:pressed {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-effect: none;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rpg-text-primary;
+}
+.tema-andar-ativo .mapa3d-controles .mapa3d-retrair {
+    -fx-text-fill: -andar-texto;
+}
+.mapa3d-seta {
+    -fx-fill: transparent;
+    -fx-stroke: -rpg-text-primary;
+    -fx-stroke-width: 2;
+}
+.tema-andar-ativo .mapa3d-seta { -fx-stroke: -andar-texto; }
+.mapa3d-controles .mapa3d-retrair:focused {
+    -fx-border-color: -rpg-accent-tactical;
+}
+
+/* Gótico arquitetônico: metal fino, chanfros e entalhes sem cobrir os dados. */
+.tema-andar-ativo {
+    -rpg-gothic-metal: -andar-acento;
+    -rpg-gothic-line: -andar-borda;
+    -rpg-gothic-surface: -andar-card;
+    -rpg-gothic-raised: -andar-superficie-elevada;
+    -rpg-gothic-hover: -andar-hover;
+    -rpg-gothic-pressed: -andar-pressionado;
+    -rpg-gothic-text: -andar-texto;
+    -rpg-gothic-focus: -andar-primaria;
+}
+
+.tema-andar-claro {
+    -rpg-gothic-metal: derive(-andar-acento, -35%);
+    -rpg-gothic-focus: -andar-texto;
+}
+
+/* Variantes preservam a hierarquia das ações também na moldura gótica. */
+.turn-hud-root .hud-action-basic {
+    -rpg-gothic-metal: -rpg-accent-tactical;
+}
+
+.turn-hud-root .hud-action-overclock {
+    -rpg-gothic-metal: -rpg-accent-arcane;
+}
+
+.tema-andar-ativo.turn-hud-root .hud-action-basic {
+    -rpg-gothic-metal: -andar-primaria;
+    -rpg-gothic-raised: -andar-pressionado;
+}
+
+.tema-andar-ativo.turn-hud-root .hud-action-overclock {
+    -rpg-gothic-metal: -andar-secundaria;
+}
+
+.tema-andar-claro.turn-hud-root .hud-action-basic {
+    -rpg-gothic-metal: derive(-andar-primaria, -40%);
+}
+
+.tema-andar-claro.turn-hud-root .hud-action-overclock {
+    -rpg-gothic-metal: derive(-andar-secundaria, -40%);
+}
+
+.turn-hud-root .hud-action-blocked {
+    -rpg-gothic-metal: -rpg-danger;
+}
+
+.tema-andar-ativo.turn-hud-root .hud-action-blocked {
+    -rpg-gothic-metal: #B4232C;
+    -rpg-gothic-text: #8E2028;
+}
+
+.tema-andar-ativo.tema-andar-escuro.turn-hud-root .hud-action-blocked {
+    -rpg-gothic-text: #FFD5CB;
+}
+
+.navigation-bar .button,
+.gm-toolbar .button,
+.turn-hud-root .hud-action-button,
+.tema-andar-ativo.turn-hud-root .hud-action-button {
+    -fx-shape: "M 7 0 L 93 0 L 100 8 L 100 32 L 93 40 L 7 40 L 0 32 L 0 8 Z";
+    -fx-scale-shape: true;
+    -fx-background-color: linear-gradient(to bottom, -rpg-gothic-raised, -rpg-gothic-surface);
+    -fx-text-fill: -rpg-gothic-text;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-border-color: -rpg-gothic-metal, -rpg-gothic-line;
+    -fx-border-width: 1, 0.5;
+    -fx-border-insets: 0, 3;
+    -fx-cursor: hand;
+}
+
+/* Mesma especificidade das regras de andar: a geometria acompanha a paleta. */
+.tema-andar-ativo .navigation-bar .button,
+.tema-andar-ativo .gm-toolbar .button {
+    -fx-background-color: linear-gradient(to bottom, -rpg-gothic-raised, -rpg-gothic-surface);
+    -fx-border-color: -rpg-gothic-metal, -rpg-gothic-line;
+}
+
+.navigation-bar .button:hover,
+.gm-toolbar .button:hover,
+.turn-hud-root .hud-action-button:hover,
+.tema-andar-ativo .navigation-bar .button:hover,
+.tema-andar-ativo .gm-toolbar .button:hover,
+.tema-andar-ativo.turn-hud-root .hud-action-button:hover {
+    -fx-background-color: -rpg-gothic-hover;
+    -fx-text-fill: -rpg-gothic-text;
+    -fx-border-color: -rpg-gothic-metal, -rpg-gothic-metal;
+}
+
+.navigation-bar .button:pressed,
+.gm-toolbar .button:pressed,
+.turn-hud-root .hud-action-button:pressed,
+.tema-andar-ativo .navigation-bar .button:pressed,
+.tema-andar-ativo .gm-toolbar .button:pressed,
+.tema-andar-ativo.turn-hud-root .hud-action-button:pressed {
+    -fx-background-color: -rpg-gothic-pressed;
+    -fx-text-fill: -rpg-gothic-text;
+    -fx-border-color: -rpg-gothic-metal, -rpg-gothic-metal;
+    -fx-effect: innershadow(gaussian, -rpg-gothic-line, 5, 0.15, 0, 1);
+}
+
+.navigation-bar .button:focused,
+.gm-toolbar .button:focused,
+.turn-hud-root .hud-action-button:focused,
+.tema-andar-ativo .navigation-bar .button:focused,
+.tema-andar-ativo .gm-toolbar .button:focused,
+.tema-andar-ativo.turn-hud-root .hud-action-button:focused {
+    -fx-background-color: -rpg-gothic-hover;
+    -fx-text-fill: -rpg-gothic-text;
+    -fx-border-color: -rpg-gothic-focus, -rpg-gothic-metal;
+    -fx-border-width: 2, 0.5;
+}
+
+.navigation-bar .button:disabled,
+.gm-toolbar .button:disabled,
+.turn-hud-root .hud-action-button:disabled,
+.tema-andar-ativo .navigation-bar .button:disabled,
+.tema-andar-ativo .gm-toolbar .button:disabled,
+.tema-andar-ativo.turn-hud-root .hud-action-button:disabled {
+    -fx-background-color: -rpg-gothic-surface;
+    -fx-text-fill: -rpg-gothic-text;
+    -fx-border-color: -rpg-gothic-line, transparent;
+    -fx-opacity: 0.5;
+    -fx-effect: none;
+    -fx-cursor: default;
+}
+
+.navigation-bar {
+    -fx-border-color: transparent -rpg-gothic-line transparent transparent;
+    -fx-border-width: 1;
+}
+
+.gm-toolbar,
+.tema-andar-ativo .gm-toolbar {
+    -fx-border-color: -rpg-gothic-metal transparent transparent transparent,
+                      -rpg-gothic-line transparent transparent transparent;
+    -fx-border-width: 1, 0.5;
+    -fx-border-insets: 0, 3 0 0 0;
+}
+
+.player-card .gothic-portrait-inlay,
+.player-card .gothic-portrait-ring {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom, derive(-rpg-gothic-metal, 65%), -rpg-gothic-metal, derive(-rpg-gothic-metal, -20%));
+    -fx-stroke-width: 1.1;
+    -fx-stroke-line-join: miter;
+}
+
+.player-card .gothic-portrait-seal {
+    -fx-fill: -rpg-gothic-metal;
+    -fx-stroke: -rpg-gothic-surface;
+    -fx-stroke-width: 0.5;
+}
+
+.player-card .label-name {
+    -fx-text-fill: #F5F1E8;
+    -fx-font-size: 13px;
+    -fx-effect: dropshadow(gaussian, black, 4, 0.9, 0, 1);
+}
+
+/* Texto das barras continua branco sobre cores funcionais em qualquer andar. */
+.player-card .bar-text {
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+}
+
+.player-card .diamond-shape {
+    -fx-fill: transparent;
+    -fx-stroke-width: 0.9;
+}
+
+.player-card .diamond-shape-highlighted {
+    -fx-stroke: yellow;
+    -fx-stroke-width: 2.5;
+    -fx-effect: dropshadow(gaussian, -rpg-warning, 5, 0.35, 0, 0);
+}
+
+.gm-toolbar #btnIniciarTurno,
+.tema-andar-ativo .gm-toolbar #btnIniciarTurno {
+    -fx-background-color: linear-gradient(to bottom, -rpg-gothic-raised, -rpg-gothic-surface);
+    -fx-text-fill: -rpg-gothic-text;
+    -fx-border-color: -rpg-gothic-metal, -rpg-gothic-metal;
+    -fx-border-width: 1.5, 0.5;
+}
+
+.gm-toolbar #btnIniciarTurno:hover,
+.tema-andar-ativo .gm-toolbar #btnIniciarTurno:hover {
+    -fx-background-color: -rpg-gothic-hover;
+}
+
+.gm-toolbar #btnIniciarTurno:pressed,
+.tema-andar-ativo .gm-toolbar #btnIniciarTurno:pressed {
+    -fx-background-color: -rpg-gothic-pressed;
+}
+
+.gm-toolbar #btnIniciarTurno:focused,
+.tema-andar-ativo .gm-toolbar #btnIniciarTurno:focused {
+    -fx-border-color: -rpg-gothic-focus, -rpg-gothic-metal;
+    -fx-border-width: 2, 0.5;
+}
+
+.gm-toolbar #btnIniciarTurno:disabled,
+.tema-andar-ativo .gm-toolbar #btnIniciarTurno:disabled {
+    -fx-background-color: -rpg-gothic-surface;
+    -fx-border-color: -rpg-gothic-line, transparent;
+}
+
+/* Densidade e contraste conferidos na composição real, com listas preenchidas. */
+.navigation-bar .button {
+    -fx-padding: 8 4;
+    -fx-font-size: 13px;
+}
+
+.timeline-title {
+    -fx-text-fill: -rpg-text-primary;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.timeline-tick-label {
+    -fx-text-fill: -rpg-text-secondary;
+    -fx-font-size: 10px;
+}
+
+.tema-andar-ativo .timeline-title,
+.tema-andar-ativo .timeline-tick-label {
+    -fx-text-fill: -andar-texto;
+}
+
+.timeline-tu-label {
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.timeline-tu-preview { -fx-text-fill: #00ff88; }
+
+.mapa3d-controles,
+.tema-andar-ativo .mapa3d-controles {
+    -fx-background-color: -rpg-surface-raised;
+    -fx-border-color: -rpg-border-default;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-padding: 8;
+}
+
+.mapa3d-controles .button,
+.mapa3d-controles .toggle-button,
+.floating-mode-capsule .toggle-button,
+.mapa-vista-toggle {
+    -fx-background-color: -rpg-surface-base;
+    -fx-text-fill: -rpg-text-primary;
+    -fx-font-size: 13px;
+    -fx-padding: 6 10;
+    -fx-min-height: 32;
+    -fx-border-color: -rpg-border-default;
+    -fx-border-width: 1;
+    -fx-border-radius: 4;
+    -fx-background-radius: 4;
+}
+
+.mapa3d-controles .label {
+    -fx-text-fill: -rpg-text-primary;
+    -fx-font-size: 13px;
+}
+
+.mapa3d-mensagem {
+    -fx-font-size: 13px;
+    -fx-padding: 5 8;
+    -fx-background-color: -rpg-surface-raised;
+}
+
+.tema-andar-ativo .mapa3d-mensagem {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-text-fill: -andar-texto;
+}
+
+/* Tokens voltados para a câmera: imagem e moldura, com nome solto abaixo. */
+.mapa3d-token { -fx-cursor: hand; }
+.mapa3d-token-nome {
+    -fx-font-family: 'Oxanium';
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: white;
+    -fx-text-alignment: center;
+    -fx-padding: 0;
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+    -fx-effect: dropshadow(gaussian, black, 4, 0.95, 0, 1);
+}
+.mapa3d-token-fundo { -fx-fill: -rpg-gothic-surface; }
+.mapa3d-token-inicial {
+    -fx-text-fill: -rpg-gothic-text;
+    -fx-font-size: 30px;
+    -fx-font-weight: bold;
+}
+.mapa3d-token-destaque {
+    -fx-fill: transparent;
+    -fx-stroke: transparent;
+    -fx-stroke-width: 3;
+}
+.mapa3d-token:selected .mapa3d-token-destaque,
+.mapa3d-token:actor .mapa3d-token-destaque {
+    -fx-stroke: -rpg-warning;
+    -fx-effect: dropshadow(gaussian, black, 3, 0.5, 0, 0);
+}
+
+.tema-andar-ativo .mapa3d-controles,
+.tema-andar-ativo .floating-mode-capsule {
+    -fx-background-color: -andar-superficie;
+    -fx-border-color: -andar-borda;
+}
+
+.tema-andar-ativo .mapa3d-controles .button,
+.tema-andar-ativo .mapa3d-controles .toggle-button,
+.tema-andar-ativo .floating-mode-capsule .toggle-button,
+.tema-andar-ativo .mapa-vista-toggle {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-text-fill: -andar-texto;
+    -fx-border-color: -andar-borda;
+}
+
+.tema-andar-ativo .mapa3d-controles .label {
+    -fx-text-fill: -andar-texto;
+}
+
+.mapa3d-controles .button:hover,
+.mapa3d-controles .toggle-button:hover,
+.floating-mode-capsule .toggle-button:hover,
+.mapa-vista-toggle:hover {
+    -fx-border-color: -rpg-accent-tactical;
+}
+
+.mapa3d-controles .toggle-button:selected,
+.floating-mode-capsule .toggle-button:selected,
+.mapa-vista-toggle:selected {
+    -fx-background-color: -rpg-surface-pressed;
+    -fx-border-color: -rpg-accent-tactical;
+    -fx-text-fill: -rpg-text-primary;
+    -fx-font-weight: bold;
+}
+
+.tema-andar-ativo .mapa3d-controles .toggle-button:selected,
+.tema-andar-ativo .floating-mode-capsule .toggle-button:selected,
+.tema-andar-ativo .mapa-vista-toggle:selected {
+    -fx-background-color: -andar-pressionado;
+    -fx-border-color: -andar-texto;
+    -fx-text-fill: -andar-texto;
+}
+
+.mapa3d-controles .button:focused,
+.mapa3d-controles .toggle-button:focused,
+.floating-mode-capsule .toggle-button:focused,
+.mapa-vista-toggle:focused {
+    -fx-border-color: -rpg-gothic-focus;
+    -fx-border-width: 2;
+    -fx-padding: 5 9;
+}
+
+.tema-andar-claro .attr-value-normal,
+.tema-andar-claro .attribute-modifier-total-neutral {
+    -fx-text-fill: -andar-texto;
+}
+
+.tema-andar-claro .attr-value-buffed,
+.tema-andar-claro .attr-diff-buff,
+.tema-andar-claro .attribute-modifier-total-positive {
+    -fx-text-fill: #08783F;
+}
+
+.tema-andar-claro .attr-value-debuffed,
+.tema-andar-claro .attr-diff-debuff,
+.tema-andar-claro .attribute-modifier-total-negative {
+    -fx-text-fill: #B4232C;
+}
+
+.tema-andar-claro .editor-column {
+    -fx-background-color: -andar-superficie-elevada;
+}
+
+.editor-btn-reset { -fx-padding: 8 6; }
+
+.tema-andar-ativo .origin-info-panel > .title {
+    -fx-background-color: -andar-superficie-elevada;
+}
+
+.tema-andar-ativo .origin-info-panel > .title > .text {
+    -fx-fill: -andar-texto;
+}
+
+.tema-andar-ativo .origin-info-panel > .title > .arrow-button .arrow {
+    -fx-background-color: -andar-texto;
+}
+
+.tema-andar-ativo .origin-info-panel > .content,
+.tema-andar-ativo .origin-info-scroll,
+.tema-andar-ativo .origin-info-scroll > .viewport {
+    -fx-background-color: -andar-campo;
+}
+
+.tema-andar-claro .character-header .label-level {
+    -fx-text-fill: #855500;
+}
+
+/* Referência de moldura entalhada: arte vetorial adaptativa, fora do layout. */
+.loja-card-oferta.ornate-card,
+.loja-card-inventario.ornate-card,
+.loja-card-overclock.ornate-card,
+.loja-section.ornate-card,
+.loja-preview-panel.ornate-card,
+.bento-card.ornate-card {
+    -fx-border-color: transparent;
+    -fx-padding: 18;
+    -fx-background-radius: 12;
+    -fx-background-insets: 7;
+    -fx-background-color: linear-gradient(to bottom, -rpg-gothic-raised, -rpg-gothic-surface);
+}
+
+.ornate-frame-line,
+.ornate-frame-inner {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom, derive(-rpg-gothic-metal, 65%), -rpg-gothic-metal, derive(-rpg-gothic-metal, -20%), derive(-rpg-gothic-metal, 45%));
+    -fx-stroke-width: 1.3;
+}
+
+.ornate-frame-inner {
+    -fx-stroke-width: 0.55;
+    -fx-opacity: 0.7;
+}
+
+.ornate-frame-metal {
+    -fx-fill: linear-gradient(to bottom right, derive(-rpg-gothic-metal, 65%), -rpg-gothic-metal, derive(-rpg-gothic-metal, -20%));
+    -fx-stroke: -rpg-gothic-metal;
+    -fx-stroke-width: 0.4;
+}
+
+.ornate-card:hover .ornate-frame-line {
+    -fx-stroke-width: 1.8;
+}
+
+.loja-card-oferta-selected.ornate-card {
+    -fx-background-color: -rpg-gothic-pressed;
+}
+
+.loja-card-oferta-selected .ornate-frame-line {
+    -fx-stroke: -rpg-gothic-focus;
+    -fx-stroke-width: 2;
+}
+
+/* Trilhos escuros e ponta arredondada com uma pequena voluta metálica. */
+.player-card .bar-track {
+    -fx-fill: #111524;
+}
+
+.player-card .hp-bar-fill {
+    -fx-fill: linear-gradient(to bottom, #8BDB87, #3F9558 55%, #276B44);
+}
+
+.player-card .mp-bar-fill {
+    -fx-fill: linear-gradient(to bottom, #8ACFE9, #377CA6 55%, #254C79);
+}
+
+.player-card .resource-frame,
+.player-card .resource-frame-flourish {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom, derive(-rpg-gothic-metal, 65%), -rpg-gothic-metal, derive(-rpg-gothic-metal, -20%));
+    -fx-stroke-width: 1.1;
+}
+
+.player-card .resource-frame-flourish { -fx-stroke-width: 0.65; }
+
+.player-card .resource-frame-tip { -fx-fill: -rpg-gothic-metal; }
+
+/* Ascensão: marfim, ouro claro e cristal; HP/MP mantêm as cores funcionais. */
+.half-angel-ascended-card {
+    -ascensao-ivory: #FFF9E7;
+    -ascensao-gold: #D9B66A;
+    -ascensao-gold-shadow: #826039;
+    -ascensao-crystal: #9FE6F5;
+}
+
+.half-angel-ascended-card .ascensao-wing-base {
+    -fx-fill: linear-gradient(to bottom, -ascensao-ivory, -ascensao-gold);
+    -fx-stroke: -ascensao-gold-shadow;
+    -fx-stroke-width: 0.6;
+}
+
+.half-angel-ascended-card .ascensao-feather {
+    -fx-fill: linear-gradient(to bottom right, #FFFFFF, -ascensao-ivory 48%, #D8DDE4);
+    -fx-stroke: -ascensao-gold;
+    -fx-stroke-width: 0.55;
+    -fx-stroke-line-join: round;
+}
+
+.half-angel-ascended-card .ascensao-gold-feather {
+    -fx-fill: linear-gradient(to bottom, -ascensao-ivory, -ascensao-gold 55%, -ascensao-gold-shadow);
+    -fx-stroke: -ascensao-gold-shadow;
+    -fx-stroke-width: 0.45;
+}
+
+.half-angel-ascended-card .ascensao-feather-vein,
+.half-angel-ascended-card .ascensao-filigree {
+    -fx-fill: transparent;
+    -fx-stroke: -ascensao-gold;
+    -fx-stroke-width: 0.7;
+    -fx-stroke-line-cap: round;
+}
+
+.half-angel-ascended-card .ascensao-halo {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom, #FFFFFF, #FFE8A0, -ascensao-gold);
+    -fx-stroke-width: 1.8;
+    -fx-effect: dropshadow(gaussian, #FFE6A0, 5, 0.4, 0, 0);
+}
+
+.half-angel-ascended-card .ascensao-portrait-rim,
+.half-angel-ascended-card .ascensao-resource-rim {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom, -ascensao-ivory, -ascensao-gold 40%, -ascensao-gold-shadow 70%, -ascensao-ivory);
+    -fx-stroke-width: 2.2;
+    -fx-stroke-line-join: round;
+}
+
+.half-angel-ascended-card .ascensao-resource-rim { -fx-stroke-width: 1.5; }
+
+.half-angel-ascended-card .ascensao-portrait-inlay,
+.half-angel-ascended-card .ascensao-resource-inlay {
+    -fx-fill: transparent;
+    -fx-stroke: -ascensao-ivory;
+    -fx-stroke-width: 0.6;
+}
+
+.half-angel-ascended-card .ascensao-gem {
+    -fx-fill: linear-gradient(to bottom right, #FFFFFF, -ascensao-crystal 45%, #5C94C7);
+    -fx-stroke: -ascensao-gold;
+    -fx-stroke-width: 1;
+}
+
+.half-angel-ascended-card .ascensao-gem-light { -fx-fill: #F4FFFF; }
+.half-angel-ascended-card .ascensao-star { -fx-fill: -ascensao-ivory; }
+
+.player-card.half-angel-ascended-card .label.label-name,
+.tema-andar-ativo .player-card.half-angel-ascended-card .label.label-name {
+    -fx-text-fill: #FFF0C2;
+    -fx-effect: dropshadow(gaussian, #382918, 3, 0.95, 0, 1);
+}
+
+.tema-andar-claro .player-card.half-angel-ascended-card .label.label-name {
+    -fx-text-fill: #725424;
+    -fx-effect: dropshadow(gaussian, #FFF9E7, 2, 0.7, 0, 0);
+}
+
+/* A Corte Infernal usa o brasão em losango e trilhos chanfrados. */
+.infernal-court-card {
+    -court-red: #C53838;
+    -court-red-dark: #681B24;
+    -court-gold: #DAA148;
+    -court-gold-dark: #70451F;
+}
+
+.infernal-court-card .court-portrait-crest {
+    -fx-fill: linear-gradient(to right, -court-red-dark, -court-red 48%, -court-red-dark);
+    -fx-stroke: #E06155;
+    -fx-stroke-width: 0.6;
+}
+
+.infernal-court-card .court-portrait-base {
+    -fx-fill: #19191F;
+}
+
+.infernal-court-card .court-portrait-rim {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom right, #FFD886, -court-gold 45%, -court-gold-dark);
+    -fx-stroke-width: 3;
+    -fx-stroke-line-join: miter;
+}
+
+.infernal-court-card .court-portrait-inlay {
+    -fx-fill: transparent;
+    -fx-stroke: -court-red-dark;
+    -fx-stroke-width: 1.3;
+}
+
+.infernal-court-card .court-portrait-gem {
+    -fx-fill: -court-red;
+    -fx-stroke: -court-gold;
+    -fx-stroke-width: 1;
+}
+
+.infernal-court-card .court-resource-frame {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom, -court-gold, -court-gold-dark);
+    -fx-stroke-width: 1.5;
+    -fx-stroke-line-join: miter;
+}
+
+.infernal-court-card .court-resource-inlay {
+    -fx-fill: transparent;
+    -fx-stroke: -court-red-dark;
+    -fx-stroke-width: 0.8;
+}
+
+.infernal-court-card .label-name {
+    -fx-text-fill: #FF9C91;
+}
+
+/* Cards e retratos sem contornos decorativos; seleção mantém o fundo próprio. */
+.portrait-container-border,
+.player-select-portrait-border {
+    -fx-border-color: transparent;
+}
+
+.bento-card,
+.bento-card:hover,
+.tema-andar-ativo .bento-card,
+.tema-andar-ativo .bento-card:hover,
+.loja-card-oferta,
+.loja-card-inventario,
+.loja-card-overclock,
+.loja-card-oferta:hover,
+.loja-card-inventario:hover,
+.loja-card-overclock:hover,
+.loja-card-oferta-selected,
+.tema-andar-ativo .loja-card-oferta,
+.tema-andar-ativo .loja-card-inventario,
+.tema-andar-ativo .loja-card-overclock,
+.tema-andar-ativo .loja-card-oferta:hover,
+.tema-andar-ativo .loja-card-inventario:hover,
+.tema-andar-ativo .loja-card-overclock:hover,
+.tema-andar-ativo .loja-card-oferta-selected {
+    -fx-border-color: transparent;
+}
+
+.bento-card > .ornate-card-decoration,
+.loja-card-oferta > .ornate-card-decoration,
+.loja-card-inventario > .ornate-card-decoration,
+.loja-card-overclock > .ornate-card-decoration {
+    -fx-opacity: 0;
+}
+
+.loja-preview-nome { -fx-text-fill: -rpg-gothic-text; }
+
+/* Contornos das peças e painéis do editor, inspirados em metal entalhado. */
+.loja-card-oferta.ornate-card, .loja-card-inventario.ornate-card,
+.loja-card-overclock.ornate-card {
+    -fx-border-color: transparent;
+}
+.loja-card-oferta-selected.ornate-card,
+.tema-andar-ativo .loja-card-oferta-selected.ornate-card {
+    -fx-border-color: transparent;
+}
+.loja-card-oferta > .ornate-card-decoration,
+.loja-card-inventario > .ornate-card-decoration,
+.loja-card-overclock > .ornate-card-decoration,
+.editor-skills-card > .ornate-card-decoration,
+.editor-chart-card > .ornate-card-decoration { -fx-opacity: 1; }
+.editor-skills-card.ornate-card { -fx-background-color: linear-gradient(to bottom, -rpg-gothic-raised, -rpg-gothic-surface); }
+.player-select-portrait-border, .portrait-container-border {
+    -fx-border-color: linear-gradient(to bottom right, #f4d99b, #80632e, #e2bd72);
+    -fx-border-width: 2;
+    -fx-border-radius: 2;
+    -fx-border-insets: 1;
+}
+.editor-player-select-button {
+    -fx-background-color: linear-gradient(to bottom, -rpg-gothic-raised, -rpg-gothic-surface);
+    -fx-border-color: -rpg-gothic-metal;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+.editor-player-select-button.player-select-button-selected { -fx-border-color: #f1c866; }
+.editor-skills-list, .editor-skills-list .virtual-flow, .editor-skills-list .viewport,
+.editor-skills-list .list-cell, .tema-andar-ativo .editor-skills-list .list-cell {
+    -fx-background-color: transparent;
+    -fx-border-color: transparent;
+}
+.editor-skills-list .list-cell { -fx-padding: 3 5; }
+/* Comparação: uma superfície rolável com cards que se reorganizam pela largura. */
+.editor-comparison-dialog {
+    -fx-background-color: -rpg-gothic-surface;
+    -fx-font-family: "Oxanium";
+    -fx-padding: 0;
+}
+.editor-comparison-dialog .label { -fx-text-fill: -rpg-gothic-text; }
+.editor-comparison-dialog > .content { -fx-padding: 0; }
+.editor-comparison-header {
+    -fx-padding: 20 24 16 24;
+    -fx-background-color: -rpg-gothic-raised;
+    -fx-border-color: transparent transparent -rpg-gothic-line transparent;
+}
+.editor-comparison-title { -fx-font-size: 24px; -fx-font-weight: bold; }
+.editor-comparison-content { -fx-padding: 20 24 24 24; }
+.editor-comparison-scroll,
+.editor-comparison-scroll > .viewport { -fx-background-color: transparent; -fx-border-color: transparent; }
+.editor-comparison-panel {
+    -fx-padding: 20;
+    -fx-background-color: -rpg-gothic-raised;
+    -fx-background-radius: 8;
+    -fx-border-color: -rpg-gothic-line;
+    -fx-border-radius: 8;
+}
+.editor-comparison-selected { -fx-border-color: -rpg-gothic-metal; }
+.editor-comparison-eyebrow { -fx-font-size: 12px; -fx-font-weight: bold; }
+.editor-comparison-item-name { -fx-font-size: 22px; -fx-font-weight: bold; }
+.editor-comparison-meta { -fx-font-size: 12px; }
+.editor-comparison-body, .editor-comparison-note { -fx-font-size: 13px; }
+.editor-comparison-section-title { -fx-font-size: 17px; -fx-font-weight: bold; }
+.editor-comparison-heading { -fx-font-size: 14px; -fx-font-weight: bold; }
+.editor-comparison-table {
+    -fx-padding: 16;
+    -fx-spacing: 8;
+    -fx-background-color: -rpg-gothic-raised;
+    -fx-background-radius: 8;
+    -fx-border-color: -rpg-gothic-line;
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+}
+.editor-comparison-row {
+    -fx-padding: 8 0 0 0;
+    -fx-border-color: -rpg-gothic-line transparent transparent transparent;
+}
+.editor-comparison-delta { -fx-font-size: 13px; -fx-font-weight: bold; -fx-alignment: top-right; }
+.editor-comparison-forecast {
+    -fx-padding: 12;
+    -fx-font-size: 13px;
+    -fx-background-color: -rpg-gothic-surface;
+    -fx-background-radius: 4;
+    -fx-border-color: transparent transparent transparent -rpg-gothic-metal;
+    -fx-border-width: 0 0 0 2;
+}
+.editor-comparison-dialog > .button-bar {
+    -fx-padding: 12 24;
+    -fx-background-color: -rpg-gothic-raised;
+    -fx-border-color: -rpg-gothic-line transparent transparent transparent;
+}
+.editor-skill-row {
+    -fx-padding: 4 10 4 5;
+    -fx-background-color: -rpg-gothic-surface;
+    -fx-background-radius: 4 22 22 4;
+    -fx-border-color: -rpg-gothic-metal;
+    -fx-border-radius: 4 22 22 4;
+    -fx-border-width: 1;
+}
+.editor-skills-list .list-cell:selected .editor-skill-row { -fx-border-color: #f1c866; -fx-border-width: 2; }
+.editor-skill-icon {
+    -fx-min-width: 30; -fx-min-height: 30; -fx-pref-width: 30; -fx-pref-height: 30;
+    -fx-max-width: 30; -fx-max-height: 30;
+    -fx-background-color: -rpg-gothic-raised;
+    -fx-background-radius: 50%;
+    -fx-border-color: -rpg-gothic-metal;
+    -fx-border-radius: 50%; -fx-border-width: 2;
+}
+.editor-skill-symbol { -fx-fill: -rpg-gothic-metal; -fx-scale-x: 0.75; -fx-scale-y: 0.75; }
+.editor-skill-title { -fx-font-size: 19px; -fx-font-weight: bold; -fx-text-fill: -rpg-gothic-text; }
+.editor-skill-description { -fx-font-size: 13px; -fx-text-fill: -rpg-gothic-text; }
+/* Corrupção: cores mecânicas preservadas em todos os temas de andar. */
+.corruption-crack-shadow {
+    -fx-fill: transparent;
+    -fx-stroke: #19000c;
+}
+.corruption-crack-red {
+    -fx-fill: transparent;
+    -fx-stroke: #ff2844;
+    -fx-effect: dropshadow(gaussian, #b50930, 3, 0.5, 0, 0);
+}
+.corruption-crack-energy {
+    -fx-fill: transparent;
+    -fx-stroke: #cf80ff;
+    -fx-effect: dropshadow(gaussian, #850aff, 3, 0.6, 0, 0);
+}
+.corruption-mana-lock {
+    -fx-fill: linear-gradient(to bottom, #6b2799, #240839 55%, #421164);
+    -fx-stroke: #bc69e6;
+    -fx-stroke-width: 0.8;
+    -fx-stroke-dash-array: 3 2;
+}
+
+/* As barras conservam fundo escuro mesmo quando o restante da janela usa tema claro. */
+.tema-andar-ativo .player-card .label.bar-text,
+.tema-andar-ativo .player-card .label.label-name {
+    -fx-text-fill: white;
+}
+
+/* Behemoth: basalto, faces minerais e fissuras âmbar. HP/MP mantêm suas cores. */
+.behemoth-card {
+    -behemoth-basalt: #3B3532;
+    -behemoth-edge: #171719;
+    -behemoth-face: #A59783;
+    -behemoth-amber: #F1B85E;
+}
+.behemoth-card .behemoth-stone {
+    -fx-fill: linear-gradient(to bottom right, #7C7368, -behemoth-basalt 48%, #25262A);
+    -fx-stroke: -behemoth-edge;
+    -fx-stroke-width: 0.7;
+    -fx-stroke-line-join: bevel;
+}
+.behemoth-card .behemoth-facet-light {
+    -fx-fill: linear-gradient(to bottom, -behemoth-face, #625B53);
+    -fx-stroke: #B2A28D;
+    -fx-stroke-width: 0.35;
+}
+.behemoth-card .behemoth-facet-shadow {
+    -fx-fill: linear-gradient(to bottom right, #554D46, #24252A);
+    -fx-stroke: -behemoth-edge;
+    -fx-stroke-width: 0.35;
+}
+.behemoth-card .behemoth-rock {
+    -fx-fill: #555454;
+    -fx-stroke: #242329;
+    -fx-stroke-width: 0.7;
+    -fx-stroke-line-join: bevel;
+}
+.behemoth-card .behemoth-rock-light {
+    -fx-fill: linear-gradient(to bottom right, #AAA39B, #747372);
+    -fx-stroke: #ABA49A;
+    -fx-stroke-width: 0.35;
+}
+.behemoth-card .behemoth-rock-shadow {
+    -fx-fill: linear-gradient(to bottom right, #62605F, #34343A);
+    -fx-stroke: #28272C;
+    -fx-stroke-width: 0.35;
+}
+.behemoth-card .behemoth-inlay {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom, #E3C38B, #8B6642 55%, #D7AA69);
+    -fx-stroke-width: 1.1;
+    -fx-stroke-line-join: bevel;
+}
+.behemoth-card .behemoth-fissure {
+    -fx-fill: transparent;
+    -fx-stroke: -behemoth-amber;
+    -fx-stroke-width: 0.85;
+    -fx-effect: dropshadow(gaussian, #EC882D, 3, 0.45, 0, 0);
+}
+.behemoth-card .behemoth-crystal {
+    -fx-fill: linear-gradient(to bottom right, #FFF0C4, -behemoth-amber 45%, #8C481D);
+    -fx-stroke: #634A33;
+    -fx-stroke-width: 0.6;
+}
+.behemoth-card .behemoth-crystal-light { -fx-fill: #FFE5A2; }
+.behemoth-card .behemoth-name-backdrop {
+    -fx-fill: linear-gradient(to right, transparent, #272320 12%, #272320 88%, transparent);
+}
+.player-card.behemoth-card .label.label-name,
+.tema-andar-ativo .player-card.behemoth-card .label.label-name {
+    -fx-text-fill: #FFE5B5;
+    -fx-effect: dropshadow(gaussian, #171719, 3, 0.9, 0, 1);
+}
+
+/* ALTER: aço obsidiano, fissuras de brasa e energia violeta. */
+.alter-card {
+    -alter-ember: #ff534d;
+    -alter-violet: #a343e3;
+    -alter-obsidian: #17111e;
+}
+.alter-card .alter-metal {
+    -fx-fill: linear-gradient(to bottom right, #62586d, #211b2a 25%, #0b0b12 55%, #393041 80%, #131019);
+    -fx-stroke: #8b748f;
+    -fx-stroke-width: 0.8;
+    -fx-stroke-line-join: miter;
+}
+.alter-card .alter-resource-window,
+.alter-card .alter-portrait-window {
+    -fx-fill: transparent;
+    -fx-stroke: #3c1b46;
+    -fx-stroke-width: 1.3;
+}
+.alter-card .alter-portrait-window {
+    -fx-stroke: #d65a68;
+    -fx-stroke-width: 1.1;
+}
+.alter-card .alter-metal-highlight {
+    -fx-fill: transparent;
+    -fx-stroke: linear-gradient(to bottom, #cec0d7, #67546f 50%, #332435);
+    -fx-stroke-width: 0.7;
+}
+.alter-card .alter-cracks {
+    -fx-fill: transparent;
+    -fx-stroke: -alter-ember;
+    -fx-stroke-width: 0.85;
+    -fx-effect: dropshadow(gaussian, #ed123e, 3, 0.55, 0, 0);
+}
+.alter-card .alter-blade-tip,
+.alter-card .alter-seal {
+    -fx-fill: linear-gradient(to bottom right, #ff9792, #cb123c 50%, #410d30);
+    -fx-stroke: #bca0ca;
+    -fx-stroke-width: 0.7;
+}
+.alter-card .alter-name-backdrop {
+    -fx-fill: linear-gradient(to right, transparent, #170c21 18%, #170c21 82%, transparent);
+}
+.alter-card .alter-aura {
+    -fx-fill: transparent;
+    -fx-stroke: #8b29bf;
+    -fx-stroke-width: 5;
+    -fx-opacity: 0.65;
+    -fx-effect: dropshadow(gaussian, #9c25e3, 12, 0.45, 0, 0);
+}
+.alter-card .alter-ember {
+    -fx-fill: -alter-ember;
+    -fx-effect: dropshadow(gaussian, #ef204c, 3, 0.5, 0, 0);
+}
+.alter-card .alter-violet-mote {
+    -fx-fill: #da97ff;
+    -fx-effect: dropshadow(gaussian, #a329ea, 4, 0.6, 0, 0);
+}
+.player-card.alter-card .hp-bar-fill {
+    -fx-fill: linear-gradient(to bottom, #e14c5a, #8e243e 55%, #45162d);
+}
+.player-card.alter-card .mp-bar-fill {
+    -fx-fill: linear-gradient(to bottom, #d480ff, #9633d4 55%, #4a147a);
+}
+.alter-card #hpParticles Circle { -fx-fill: #ffb4b1; }
+.alter-card #mpParticles Circle { -fx-fill: #efc4ff; }
+.player-card.alter-card .label.label-name,
+.tema-andar-ativo .player-card.alter-card .label.label-name {
+    -fx-text-fill: -alter-ember;
+    -fx-font-family: 'Oxanium';
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, #a02bd9, 4, 0.65, 0, 0);
+}
+.player-card.alter-card .label-name .text {
+    -fx-stroke: #8726bf;
+    -fx-stroke-width: 0.8;
+    -fx-stroke-type: outside;
+}
+
+
+/* ============================================= */
+/* ===  EDITOR DE JOGADORES: DASHBOARD, 3D   === */
+/* ===  ORIGEM POP-UP E DESCRIÇÃO RICA       === */
+/* ============================================= */
+
+/* Chips de origem abaixo do nome no cabeçalho */
+.origin-chip {
+    -fx-background-color: rgba(23, 29, 39, 0.88);
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-border-width: 1.2;
+    -fx-padding: 3 11 3 8;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+    -fx-graphic-text-gap: 6;
+}
+.origin-chip-classe {
+    -fx-text-fill: #ff859a;
+    -fx-border-color: rgba(233, 69, 96, 0.65);
+}
+.origin-chip-raca {
+    -fx-text-fill: #72f4ff;
+    -fx-border-color: rgba(0, 240, 255, 0.65);
+}
+.origin-chip:hover {
+    -fx-background-color: rgba(40, 52, 68, 0.95);
+    -fx-effect: dropshadow(gaussian, rgba(233, 69, 96, 0.35), 8, 0.2, 0, 0);
+}
+.origin-chip:pressed {
+    -fx-background-color: rgba(48, 61, 78, 1.0);
+}
+.origin-chip:focused {
+    -fx-border-color: -rpg-gothic-focus;
+    -fx-border-width: 2;
+}
+.origin-chip:disabled {
+    -fx-opacity: 0.5;
+}
+.origin-chip-icon {
+    -fx-min-width: 16;
+    -fx-min-height: 16;
+    -fx-pref-width: 16;
+    -fx-pref-height: 16;
+    -fx-max-width: 16;
+    -fx-max-height: 16;
+    -fx-alignment: center;
+    -fx-background-radius: 999;
+    -fx-background-color: rgba(255, 255, 255, 0.14);
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+}
+.tema-andar-ativo .origin-chip {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-text-fill: -andar-texto;
+    -fx-border-color: -andar-primaria;
+}
+.tema-andar-ativo .origin-chip-raca {
+    -fx-border-color: -andar-secundaria;
+}
+.tema-andar-ativo .origin-chip:hover {
+    -fx-background-color: -andar-hover;
+    -fx-border-color: -andar-acento;
+}
+.tema-andar-ativo .origin-chip-icon {
+    -fx-background-color: -andar-primaria;
+    -fx-text-fill: -andar-texto-sobre-primaria;
+}
+
+/* Faixa de indicadores (KPIs) da Dashboard */
+.kpi-tile {
+    -fx-background-color: rgba(20, 22, 36, 0.82);
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(255, 255, 255, 0.10);
+    -fx-border-radius: 10;
+    -fx-border-width: 1 1 1 3;
+    -fx-padding: 8 12;
+}
+.kpi-vida      { -fx-border-color: rgba(85, 191, 120, 0.25) rgba(85, 191, 120, 0.25) rgba(85, 191, 120, 0.25) #55BF78; }
+.kpi-mana      { -fx-border-color: rgba(76, 133, 216, 0.25) rgba(76, 133, 216, 0.25) rgba(76, 133, 216, 0.25) #4C85D8; }
+.kpi-escudo    { -fx-border-color: rgba(127, 166, 181, 0.25) rgba(127, 166, 181, 0.25) rgba(127, 166, 181, 0.25) #7FA6B5; }
+.kpi-armadura  { -fx-border-color: rgba(199, 154, 82, 0.25) rgba(199, 154, 82, 0.25) rgba(199, 154, 82, 0.25) #C79A52; }
+.kpi-movimento { -fx-border-color: rgba(71, 190, 210, 0.25) rgba(71, 190, 210, 0.25) rgba(71, 190, 210, 0.25) #47BED2; }
+.kpi-critico   { -fx-border-color: rgba(224, 169, 67, 0.25) rgba(224, 169, 67, 0.25) rgba(224, 169, 67, 0.25) #E0A943; }
+.kpi-dano      { -fx-border-color: rgba(214, 92, 101, 0.25) rgba(214, 92, 101, 0.25) rgba(214, 92, 101, 0.25) #D65C65; }
+.kpi-vidas     { -fx-border-color: rgba(155, 123, 211, 0.25) rgba(155, 123, 211, 0.25) rgba(155, 123, 211, 0.25) #9B7BD3; }
+
+.kpi-legenda {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #98a2b3;
+}
+.kpi-valor {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f4f6fb;
+}
+.kpi-detalhe {
+    -fx-font-size: 11px;
+    -fx-text-fill: #98a2b3;
+}
+.kpi-barra-trilho {
+    -fx-background-color: rgba(0, 0, 0, 0.45);
+    -fx-background-radius: 3;
+}
+.kpi-vida .kpi-barra-preenchimento {
+    -fx-background-color: linear-gradient(to right, #238b45, #55BF78);
+    -fx-background-radius: 3;
+}
+.kpi-mana .kpi-barra-preenchimento {
+    -fx-background-color: linear-gradient(to right, #1d5aa6, #4C85D8);
+    -fx-background-radius: 3;
+}
+.tema-andar-ativo .kpi-tile {
+    -fx-background-color: -andar-card;
+}
+.tema-andar-ativo .kpi-legenda,
+.tema-andar-ativo .kpi-detalhe {
+    -fx-text-fill: -andar-texto-suave;
+}
+.tema-andar-ativo .kpi-valor {
+    -fx-text-fill: -andar-texto;
+}
+
+/* Palcos 3D (avatar, armas equipadas e prévia do inventário) */
+.avatar-stage,
+.item-stage,
+.equipment-3d-stage,
+.vidas-stage {
+    -fx-background-color: radial-gradient(center 50% 50%, radius 70%, rgba(56, 70, 98, 0.36), rgba(10, 12, 20, 0.78));
+    -fx-background-radius: 10;
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+    -fx-border-radius: 10;
+    -fx-border-width: 1;
+}
+.tema-andar-ativo .avatar-stage,
+.tema-andar-ativo .item-stage,
+.tema-andar-ativo .equipment-3d-stage,
+.tema-andar-ativo .vidas-stage {
+    -fx-background-color: -andar-campo;
+    -fx-border-color: -andar-borda;
+}
+.viewer3d-dica,
+.viewer3d-aviso,
+.attr-dice-label {
+    -fx-font-size: 11px;
+    -fx-text-fill: #8d96a8;
+}
+.tema-andar-ativo .viewer3d-dica,
+.tema-andar-ativo .viewer3d-aviso,
+.tema-andar-ativo .attr-dice-label {
+    -fx-text-fill: -andar-texto-suave;
+}
+
+/* Chips informativos (resumos, equipamentos, efeitos) */
+.chip-info,
+.avatar-chip {
+    -fx-background-color: rgba(255, 255, 255, 0.06);
+    -fx-background-radius: 6;
+    -fx-border-color: rgba(255, 255, 255, 0.14);
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-padding: 3 8;
+}
+.avatar-chip {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #e8ecf4;
+}
+.chip-info-legenda {
+    -fx-font-size: 11px;
+    -fx-text-fill: #98a2b3;
+}
+.chip-info-valor {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f0f4fa;
+}
+.resumo-positivo .chip-info-valor { -fx-text-fill: #2ecc71; }
+.resumo-negativo .chip-info-valor { -fx-text-fill: #ff6b6b; }
+.tema-andar-ativo .chip-info,
+.tema-andar-ativo .avatar-chip {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-border-color: -andar-borda;
+    -fx-text-fill: -andar-texto;
+}
+.tema-andar-ativo .chip-info-legenda { -fx-text-fill: -andar-texto-suave; }
+.tema-andar-ativo .chip-info-valor   { -fx-text-fill: -andar-texto; }
+.tema-andar-claro .resumo-positivo .chip-info-valor { -fx-text-fill: #08783F; }
+.tema-andar-claro .resumo-negativo .chip-info-valor { -fx-text-fill: #B4232C; }
+
+/* Lista de efeitos ativos e recargas */
+.efeito-linha {
+    -fx-background-color: rgba(255, 255, 255, 0.05);
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+    -fx-padding: 5 8;
+}
+.efeito-badge {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 6;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+}
+.efeito-buff.efeito-badge   { -fx-background-color: rgba(46, 204, 113, 0.18); -fx-text-fill: #55e28d; -fx-border-color: rgba(46, 204, 113, 0.5); }
+.efeito-debuff.efeito-badge { -fx-background-color: rgba(231, 76, 60, 0.18); -fx-text-fill: #ff7b72; -fx-border-color: rgba(231, 76, 60, 0.5); }
+.efeito-dot.efeito-badge    { -fx-background-color: rgba(243, 156, 18, 0.18); -fx-text-fill: #ffbe55; -fx-border-color: rgba(243, 156, 18, 0.5); }
+.efeito-nome {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #eef2f8;
+}
+.efeito-stacks,
+.efeito-duracao {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #b4bece;
+}
+.tema-andar-ativo .efeito-linha {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-border-color: -andar-borda;
+}
+.tema-andar-ativo .efeito-nome { -fx-text-fill: -andar-texto; }
+.tema-andar-ativo .efeito-stacks,
+.tema-andar-ativo .efeito-duracao { -fx-text-fill: -andar-texto-suave; }
+.tema-andar-claro .efeito-buff.efeito-badge   { -fx-text-fill: #08783F; }
+.tema-andar-claro .efeito-debuff.efeito-badge { -fx-text-fill: #B4232C; }
+.tema-andar-claro .efeito-dot.efeito-badge    { -fx-text-fill: #855500; }
+
+/* Empunhadura (wielding pips) e prévia de item */
+.wield-pip {
+    -fx-min-width: 14;
+    -fx-min-height: 8;
+    -fx-pref-width: 14;
+    -fx-pref-height: 8;
+    -fx-background-radius: 3;
+}
+.wield-pip-on {
+    -fx-background-color: #e94560;
+}
+.wield-pip-off {
+    -fx-background-color: rgba(255, 255, 255, 0.15);
+    -fx-border-color: rgba(255, 255, 255, 0.25);
+    -fx-border-radius: 3;
+    -fx-border-width: 1;
+}
+.tema-andar-ativo .wield-pip-on {
+    -fx-background-color: -andar-primaria;
+}
+.tema-andar-ativo .wield-pip-off {
+    -fx-background-color: transparent;
+    -fx-border-color: -andar-borda;
+}
+.item-preview-texto {
+    -fx-font-size: 12px;
+    -fx-text-fill: #e8ecf4;
+}
+.tema-andar-ativo .item-preview-texto {
+    -fx-text-fill: -andar-texto;
+}
+
+/* Pop-up de Dossiê de Origem (Classe e Raça) */
+.dossie-cortina {
+    -fx-background-color: rgba(5, 7, 13, 0.74);
+}
+.dossie-card {
+    -fx-background-color: #131824;
+    -fx-background-radius: 14;
+    -fx-border-color: -rpg-gothic-metal;
+    -fx-border-radius: 14;
+    -fx-border-width: 1.5;
+    -fx-padding: 20;
+    -fx-spacing: 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.72), 24, 0.25, 0, 4);
+}
+.dossie-cabecalho {
+    -fx-padding: 0 0 10 0;
+    -fx-border-color: transparent transparent rgba(255, 255, 255, 0.12) transparent;
+    -fx-border-width: 0 0 1 0;
+}
+.dossie-eyebrow {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c79a52;
+}
+.dossie-titulo {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f4f6fb;
+}
+.dossie-subtitulo {
+    -fx-font-size: 12px;
+    -fx-text-fill: #98a2b3;
+}
+.dossie-fechar {
+    -fx-min-width: 32;
+    -fx-min-height: 32;
+    -fx-pref-width: 32;
+    -fx-pref-height: 32;
+    -fx-padding: 0;
+    -fx-alignment: center;
+    -fx-background-color: rgba(255, 255, 255, 0.08);
+    -fx-background-radius: 8;
+    -fx-border-color: rgba(255, 255, 255, 0.18);
+    -fx-border-radius: 8;
+    -fx-text-fill: #f4f6fb;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+.avatar-card > .ornate-card-decoration,
+.skill-inspector > .ornate-card-decoration,
+.skill-welcome > .ornate-card-decoration {
+    -fx-opacity: 1;
+}
+.dossie-fechar:hover {
+    -fx-background-color: rgba(233, 69, 96, 0.28);
+    -fx-border-color: #e94560;
+}
+.dossie-rolagem,
+.dossie-rolagem > .viewport,
+.skill-desc-scroll,
+.skill-desc-scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+}
+.dossie-secao {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #98a2b3;
+}
+.dossie-chip {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 10;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+}
+.dossie-chip-positivo {
+    -fx-background-color: rgba(46, 204, 113, 0.14);
+    -fx-border-color: rgba(46, 204, 113, 0.45);
+    -fx-text-fill: #55e28d;
+}
+.dossie-chip-negativo {
+    -fx-background-color: rgba(231, 76, 60, 0.14);
+    -fx-border-color: rgba(231, 76, 60, 0.45);
+    -fx-text-fill: #ff7b72;
+}
+.dossie-skill,
+.dossie-destaque {
+    -fx-background-color: rgba(255, 255, 255, 0.04);
+    -fx-background-radius: 8;
+    -fx-border-color: rgba(255, 255, 255, 0.12);
+    -fx-border-radius: 8;
+    -fx-border-width: 1;
+    -fx-padding: 10 12;
+}
+.dossie-skill-bloqueada,
+.dossie-destaque-bloqueado {
+    -fx-opacity: 0.75;
+}
+.dossie-nivel {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 7;
+    -fx-background-color: rgba(199, 154, 82, 0.18);
+    -fx-background-radius: 4;
+    -fx-text-fill: #ffd88a;
+}
+.dossie-skill-nome {
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f4f6fb;
+}
+.dossie-tag,
+.dossie-custo {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 8;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+}
+.dossie-tag-ativa   { -fx-background-color: rgba(233, 69, 96, 0.18); -fx-text-fill: #ff8fa3; -fx-border-color: rgba(233, 69, 96, 0.45); }
+.dossie-tag-passiva { -fx-background-color: rgba(71, 190, 210, 0.18); -fx-text-fill: #7de8f8; -fx-border-color: rgba(71, 190, 210, 0.45); }
+.dossie-tag-ativo   { -fx-background-color: rgba(46, 204, 113, 0.18); -fx-text-fill: #55e28d; -fx-border-color: rgba(46, 204, 113, 0.45); }
+.dossie-tag-bloqueio { -fx-background-color: rgba(255, 255, 255, 0.08); -fx-text-fill: #b4bece; -fx-border-color: rgba(255, 255, 255, 0.20); }
+.dossie-custo-tu    { -fx-background-color: rgba(224, 169, 67, 0.18); -fx-text-fill: #ffd875; -fx-border-color: rgba(224, 169, 67, 0.45); }
+.dossie-custo-mp    { -fx-background-color: rgba(76, 133, 216, 0.18); -fx-text-fill: #82b8ff; -fx-border-color: rgba(76, 133, 216, 0.45); }
+.skill-chip-meta    { -fx-background-color: rgba(255, 255, 255, 0.07); -fx-text-fill: #d8e0ee; -fx-border-color: rgba(255, 255, 255, 0.18); }
+
+.tema-andar-ativo .dossie-card {
+    -fx-background-color: -andar-painel;
+    -fx-border-color: -andar-acento;
+}
+.tema-andar-ativo .dossie-titulo,
+.tema-andar-ativo .dossie-skill-nome,
+.tema-andar-ativo .dossie-fechar {
+    -fx-text-fill: -andar-texto;
+}
+.tema-andar-ativo .dossie-subtitulo,
+.tema-andar-ativo .dossie-secao {
+    -fx-text-fill: -andar-texto-suave;
+}
+.tema-andar-ativo .dossie-eyebrow {
+    -fx-text-fill: -andar-primaria;
+}
+.tema-andar-ativo .dossie-skill,
+.tema-andar-ativo .dossie-destaque {
+    -fx-background-color: -andar-campo;
+    -fx-border-color: -andar-borda;
+}
+.tema-andar-ativo .skill-chip-meta,
+.tema-andar-ativo .dossie-tag-bloqueio {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-border-color: -andar-borda;
+    -fx-text-fill: -andar-texto;
+}
+.tema-andar-claro .dossie-chip-positivo,
+.tema-andar-claro .dossie-tag-ativo   { -fx-text-fill: #08783F; }
+.tema-andar-claro .dossie-chip-negativo,
+.tema-andar-claro .dossie-tag-ativa   { -fx-text-fill: #B4232C; }
+.tema-andar-claro .dossie-tag-passiva,
+.tema-andar-claro .dossie-custo-mp    { -fx-text-fill: #0B4F6C; }
+.tema-andar-claro .dossie-custo-tu,
+.tema-andar-claro .dossie-nivel       { -fx-text-fill: #7A4B00; }
+
+/* Inspetor de habilidades e Texto Rico */
+.skill-welcome-titulo {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #e94560;
+}
+.skill-welcome-texto {
+    -fx-font-size: 13px;
+    -fx-text-fill: #98a2b3;
+}
+.skill-welcome-resumo {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c79a52;
+}
+.tema-andar-ativo .skill-welcome-titulo { -fx-text-fill: -andar-primaria; }
+.tema-andar-ativo .skill-welcome-texto  { -fx-text-fill: -andar-texto-suave; }
+.tema-andar-ativo .skill-welcome-resumo { -fx-text-fill: -andar-texto; }
+
+.skill-unlock-chip {
+    -fx-background-color: rgba(255, 255, 255, 0.06);
+    -fx-background-radius: 6;
+    -fx-border-color: rgba(255, 255, 255, 0.16);
+    -fx-border-radius: 6;
+    -fx-padding: 4 9;
+    -fx-font-size: 11px;
+    -fx-text-fill: #d8e0ee;
+    -fx-cursor: hand;
+}
+.skill-unlock-chip:hover {
+    -fx-background-color: rgba(233, 69, 96, 0.22);
+    -fx-border-color: #e94560;
+}
+.tema-andar-ativo .skill-unlock-chip {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-border-color: -andar-borda;
+    -fx-text-fill: -andar-texto;
+}
+.tema-andar-ativo .skill-unlock-chip:hover {
+    -fx-background-color: -andar-hover;
+    -fx-border-color: -andar-primaria;
+}
+
+.skill-dano-valor {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2ecc71;
+}
+.skill-dano-suporte {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #98a2b3;
+}
+.tema-andar-claro .skill-dano-valor   { -fx-text-fill: #08783F; }
+.tema-andar-ativo .skill-dano-suporte { -fx-text-fill: -andar-texto-suave; }
+
+.aoe-cell {
+    -fx-background-color: rgba(21, 21, 34, 0.85);
+    -fx-background-radius: 3;
+    -fx-border-color: rgba(255, 255, 255, 0.14);
+    -fx-border-width: 0.7;
+    -fx-border-radius: 3;
+}
+.aoe-cell-center {
+    -fx-background-color: #00f0ff;
+    -fx-effect: dropshadow(gaussian, rgba(0, 240, 255, 0.6), 4, 0, 0, 0);
+}
+.aoe-cell-hit {
+    -fx-background-color: #e94560;
+    -fx-effect: dropshadow(gaussian, rgba(233, 69, 96, 0.6), 4, 0, 0, 0);
+}
+.tema-andar-ativo .aoe-cell {
+    -fx-background-color: -andar-campo;
+    -fx-border-color: -andar-borda;
+}
+
+/* TextoRico: parágrafos, marcadores e destaques semânticos */
+.rich-text-box {
+    -fx-padding: 6 4;
+}
+.rich-lead {
+    -fx-background-color: rgba(255, 255, 255, 0.04);
+    -fx-background-radius: 6;
+    -fx-border-color: transparent transparent transparent #c79a52;
+    -fx-border-width: 0 0 0 2.5;
+    -fx-padding: 6 10;
+}
+.tema-andar-ativo .rich-lead {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-border-color: transparent transparent transparent -andar-primaria;
+}
+.rich-ponto {
+    -fx-background-color: #c79a52;
+    -fx-background-radius: 999;
+}
+.tema-andar-ativo .rich-ponto {
+    -fx-background-color: -andar-primaria;
+}
+.rich-rotulo {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 7;
+    -fx-background-color: rgba(199, 154, 82, 0.18);
+    -fx-background-radius: 4;
+    -fx-text-fill: #ffd88a;
+}
+.tema-andar-ativo .rich-rotulo {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-text-fill: -andar-texto;
+}
+.rich-vazio {
+    -fx-font-size: 12px;
+    -fx-font-style: italic;
+    -fx-text-fill: #8d96a8;
+}
+.tema-andar-ativo .rich-vazio {
+    -fx-text-fill: -andar-texto-suave;
+}
+.rich-text {
+    -fx-fill: #e8ecf4;
+    -fx-font-size: 13px;
+}
+.rich-termo  { -fx-fill: #ffd88a; -fx-font-weight: bold; }
+.rich-num    { -fx-fill: #ffffff; -fx-font-weight: bold; }
+.rich-dano   { -fx-fill: #ff7b72; -fx-font-weight: bold; }
+.rich-cura   { -fx-fill: #55e28d; -fx-font-weight: bold; }
+.rich-mana   { -fx-fill: #7cc4ff; -fx-font-weight: bold; }
+.rich-defesa { -fx-fill: #7de8f8; -fx-font-weight: bold; }
+.rich-status { -fx-fill: #d89eff; -fx-font-weight: bold; }
+.rich-tempo  { -fx-fill: #ffd875; -fx-font-weight: bold; }
+
+.tema-andar-ativo .rich-text,
+.tema-andar-ativo .rich-num {
+    -fx-fill: -andar-texto;
+}
+.tema-andar-claro .rich-termo,
+.tema-andar-claro .rich-tempo  { -fx-fill: #7A4B00; }
+.tema-andar-claro .rich-dano   { -fx-fill: #B4232C; }
+.tema-andar-claro .rich-cura   { -fx-fill: #08783F; }
+.tema-andar-claro .rich-mana,
+.tema-andar-claro .rich-defesa { -fx-fill: #0B4F6C; }
+.tema-andar-claro .rich-status { -fx-fill: #5E2B97; }
+
+/* ============================================================================
+ * DetailedTurnHUD B4 — Cockpit Modular (Header + 3 Colunas + Scroll + Temas)
+ * ============================================================================ */
+
+.turn-hud-root {
+    -fx-background-color: #0b1b24;
+    -fx-border-color: #274c5e;
+    -fx-border-width: 1;
+    -fx-font-family: 'Oxanium', 'Segoe UI', sans-serif;
+    -fx-font-size: 13px;
+}
+.tema-andar-ativo.turn-hud-root {
+    -fx-background-color: -andar-canvas;
+    -fx-border-color: -andar-borda;
+}
+
+/* Header superior compacto (sem TU) */
+.turn-hud-root .hud-top-header {
+    -fx-background-color: #0f2531;
+    -fx-border-color: transparent transparent #274c5e transparent;
+    -fx-border-width: 0 0 1 0;
+    -fx-padding: 10 14;
+}
+.tema-andar-ativo.turn-hud-root .hud-top-header {
+    -fx-background-color: -andar-superficie;
+    -fx-border-color: transparent transparent -andar-borda transparent;
+}
+
+.turn-hud-root .hud-portrait-frame {
+    -fx-background-color: #133140;
+    -fx-border-color: #38bdf8;
+    -fx-border-width: 1.5;
+    -fx-background-radius: 26;
+    -fx-border-radius: 26;
+}
+.tema-andar-ativo.turn-hud-root .hud-portrait-frame {
+    -fx-background-color: -andar-card;
+    -fx-border-color: -andar-primaria;
+}
+
+.turn-hud-root .hud-portrait-initials {
+    -fx-text-fill: #e2f5ff;
+    -fx-font-weight: bold;
+    -fx-font-size: 15px;
+}
+.tema-andar-ativo.turn-hud-root .hud-portrait-initials {
+    -fx-text-fill: -andar-primaria;
+}
+
+.turn-hud-root .hud-header-chip {
+    -fx-background-color: #122d3b;
+    -fx-border-color: #2c586d;
+    -fx-border-width: 1;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-padding: 5 10;
+}
+.tema-andar-ativo.turn-hud-root .hud-header-chip {
+    -fx-background-color: -andar-card;
+    -fx-border-color: -andar-borda;
+}
+
+.turn-hud-root .hud-ammo-pill {
+    -fx-background-color: #122d3b;
+    -fx-border-color: #2f6078;
+    -fx-border-width: 1;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-padding: 4 10;
+}
+.tema-andar-ativo.turn-hud-root .hud-ammo-pill {
+    -fx-background-color: -andar-campo;
+    -fx-border-color: -andar-borda;
+}
+
+/* Colunas principais */
+.turn-hud-root .hud-body-container {
+    -fx-padding: 12;
+    -fx-spacing: 12;
+}
+
+.turn-hud-root .turn-hud-column {
+    -fx-background-color: #0e2430;
+    -fx-border-color: #214557;
+    -fx-border-width: 1;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-padding: 12;
+}
+.tema-andar-ativo.turn-hud-root .turn-hud-column {
+    -fx-background-color: -andar-painel;
+    -fx-border-color: -andar-borda;
+}
+
+.turn-hud-root .turn-hud-details-column {
+    -fx-background-color: #102937;
+}
+.tema-andar-ativo.turn-hud-root .turn-hud-details-column {
+    -fx-background-color: -andar-card;
+}
+
+/* Vitais: HP, Escudos e MP */
+.turn-hud-root .hud-vitals-card {
+    -fx-background-color: #0b1c26;
+    -fx-border-color: #224658;
+    -fx-border-width: 1;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
+    -fx-padding: 10;
+}
+.tema-andar-ativo.turn-hud-root .hud-vitals-card {
+    -fx-background-color: -andar-campo;
+    -fx-border-color: -andar-borda;
+}
+
+.turn-hud-root .hud-vital-label-hp {
+    -fx-text-fill: #6ee7b7;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+.tema-andar-claro.turn-hud-root .hud-vital-label-hp {
+    -fx-text-fill: #08783F;
+}
+
+.turn-hud-root .hud-vital-label-mp {
+    -fx-text-fill: #7dd3fc;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+}
+.tema-andar-claro.turn-hud-root .hud-vital-label-mp {
+    -fx-text-fill: #0B4F6C;
+}
+
+.turn-hud-root .hud-vital-bar {
+    -fx-pref-height: 11;
+    -fx-min-height: 11;
+    -fx-max-height: 11;
+}
+.turn-hud-root .hud-vital-bar > .track {
+    -fx-background-color: rgba(15, 23, 32, 0.85);
+    -fx-background-radius: 6;
+    -fx-border-color: rgba(148, 163, 184, 0.25);
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+}
+.tema-andar-claro.turn-hud-root .hud-vital-bar > .track {
+    -fx-background-color: rgba(15, 23, 32, 0.14);
+}
+.turn-hud-root .hud-hp-bar > .bar {
+    -fx-background-color: linear-gradient(to right, #10b981, #34d399);
+    -fx-background-radius: 5;
+    -fx-background-insets: 1;
+}
+.turn-hud-root .hud-hp-bar-low > .bar {
+    -fx-background-color: linear-gradient(to right, #dc2626, #f97316);
+}
+.turn-hud-root .hud-mp-bar > .bar {
+    -fx-background-color: linear-gradient(to right, #0284c7, #38bdf8);
+    -fx-background-radius: 5;
+    -fx-background-insets: 1;
+}
+.turn-hud-root .hud-bar-masked > .bar {
+    -fx-background-color: #64748b;
+    -fx-background-radius: 5;
+    -fx-background-insets: 1;
+}
+
+.turn-hud-root .hud-shield-pill {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 2 7;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-border-width: 1;
+}
+.turn-hud-root .hud-shield-normal {
+    -fx-background-color: rgba(56, 189, 248, 0.16);
+    -fx-border-color: #38bdf8;
+    -fx-text-fill: #bae6fd;
+}
+.turn-hud-root .hud-shield-sangue {
+    -fx-background-color: rgba(239, 68, 68, 0.18);
+    -fx-border-color: #ef4444;
+    -fx-text-fill: #fecaca;
+}
+.turn-hud-root .hud-shield-divino {
+    -fx-background-color: rgba(250, 204, 21, 0.18);
+    -fx-border-color: #facc15;
+    -fx-text-fill: #fef08a;
+}
+.turn-hud-root .hud-shield-infernal {
+    -fx-background-color: rgba(249, 115, 22, 0.22);
+    -fx-border-color: #f97316;
+    -fx-text-fill: #fed7aa;
+}
+.tema-andar-claro.turn-hud-root .hud-shield-normal { -fx-text-fill: #075985; }
+.tema-andar-claro.turn-hud-root .hud-shield-sangue { -fx-text-fill: #991B1B; }
+.tema-andar-claro.turn-hud-root .hud-shield-divino { -fx-text-fill: #854D0E; }
+.tema-andar-claro.turn-hud-root .hud-shield-infernal { -fx-text-fill: #9A3412; }
+
+/* Efeitos Ativos: ícone + duração abaixo à esquerda; nome limpo à direita */
+.turn-hud-root .hud-effect-row {
+    -fx-padding: 6 8;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1;
+    -fx-alignment: center-left;
+}
+.turn-hud-root .hud-effect-buff {
+    -fx-background-color: rgba(14, 116, 144, 0.25);
+    -fx-border-color: rgba(34, 211, 238, 0.45);
+}
+.turn-hud-root .hud-effect-debuff {
+    -fx-background-color: rgba(153, 27, 27, 0.26);
+    -fx-border-color: rgba(248, 113, 113, 0.45);
+}
+.turn-hud-root .hud-effect-dot {
+    -fx-background-color: rgba(154, 52, 18, 0.28);
+    -fx-border-color: rgba(251, 146, 60, 0.55);
+}
+.tema-andar-claro.turn-hud-root .hud-effect-buff {
+    -fx-background-color: rgba(14, 116, 144, 0.12);
+    -fx-border-color: #0e7490;
+}
+.tema-andar-claro.turn-hud-root .hud-effect-debuff {
+    -fx-background-color: rgba(180, 35, 44, 0.10);
+    -fx-border-color: #b4232c;
+}
+.tema-andar-claro.turn-hud-root .hud-effect-dot {
+    -fx-background-color: rgba(194, 65, 12, 0.12);
+    -fx-border-color: #c2410c;
+}
+
+.turn-hud-root .hud-effect-icon-box {
+    -fx-min-width: 34;
+    -fx-pref-width: 34;
+    -fx-max-width: 34;
+    -fx-alignment: center;
+    -fx-padding: 2;
+    -fx-background-color: rgba(8, 15, 22, 0.55);
+    -fx-background-radius: 5;
+}
+.tema-andar-claro.turn-hud-root .hud-effect-icon-box {
+    -fx-background-color: rgba(15, 23, 32, 0.08);
+}
+
+.turn-hud-root .hud-effect-duration {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #e2e8f0;
+}
+.tema-andar-claro.turn-hud-root .hud-effect-duration {
+    -fx-text-fill: -andar-texto;
+}
+
+.turn-hud-root .hud-effect-name {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #f1f5f9;
+}
+.tema-andar-claro.turn-hud-root .hud-effect-name {
+    -fx-text-fill: -andar-texto;
+}
+
+/* DoT estimado: âmbar por padrão; vermelho com triângulo apenas quando letal */
+.turn-hud-root .hud-dot-estimate {
+    -fx-background-color: rgba(217, 119, 6, 0.18);
+    -fx-border-color: #f59e0b;
+    -fx-border-width: 1.5;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
+    -fx-padding: 8 10;
+}
+.turn-hud-root .hud-dot-estimate-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #fcd34d;
+}
+.turn-hud-root .hud-dot-estimate-detail {
+    -fx-font-size: 11px;
+    -fx-text-fill: #fde68a;
+}
+.tema-andar-claro.turn-hud-root .hud-dot-estimate {
+    -fx-background-color: rgba(217, 119, 6, 0.12);
+    -fx-border-color: #b45309;
+}
+.tema-andar-claro.turn-hud-root .hud-dot-estimate-title,
+.tema-andar-claro.turn-hud-root .hud-dot-estimate-detail {
+    -fx-text-fill: #78350f;
+}
+
+.turn-hud-root .hud-dot-estimate-lethal {
+    -fx-background-color: rgba(185, 28, 28, 0.28);
+    -fx-border-color: #ef4444;
+}
+.turn-hud-root .hud-dot-estimate-lethal .hud-dot-estimate-title {
+    -fx-text-fill: #fca5a5;
+}
+.turn-hud-root .hud-dot-estimate-lethal .hud-dot-estimate-detail {
+    -fx-text-fill: #fee2e2;
+}
+.tema-andar-claro.turn-hud-root .hud-dot-estimate-lethal {
+    -fx-background-color: rgba(185, 28, 28, 0.12);
+    -fx-border-color: #b91c1c;
+}
+.tema-andar-claro.turn-hud-root .hud-dot-estimate-lethal .hud-dot-estimate-title,
+.tema-andar-claro.turn-hud-root .hud-dot-estimate-lethal .hud-dot-estimate-detail {
+    -fx-text-fill: #7f1d1d;
+}
+.turn-hud-root .hud-dot-warning-triangle {
+    -fx-fill: #ef4444;
+    -fx-stroke: #fecaca;
+    -fx-stroke-width: 1;
+}
+
+/* Botões do Painel de Comando (substitui chanfro esticado e adiciona listras de recarga) */
+.turn-hud-root .hud-action-button,
+.tema-andar-ativo.turn-hud-root .hud-action-button {
+    -fx-shape: null;
+    -fx-scale-shape: false;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-border-width: 1.2;
+    -fx-border-insets: 0;
+    -fx-min-height: 54;
+    -fx-pref-height: 56;
+    -fx-padding: 6 10;
+    -fx-alignment: center;
+    -fx-text-alignment: center;
+    -fx-cursor: hand;
+}
+.turn-hud-root .hud-action-button {
+    -fx-background-color: #133140;
+    -fx-border-color: #29596f;
+    -fx-text-fill: #f1f5f9;
+}
+.tema-andar-ativo.turn-hud-root .hud-action-button {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-border-color: -andar-borda;
+    -fx-text-fill: -andar-texto;
+}
+.turn-hud-root .hud-action-button:hover,
+.tema-andar-ativo.turn-hud-root .hud-action-button:hover {
+    -fx-background-color: #194256;
+    -fx-border-color: #22d3ee;
+}
+.tema-andar-ativo.turn-hud-root .hud-action-button:hover {
+    -fx-background-color: -andar-hover;
+    -fx-border-color: -andar-primaria;
+}
+
+.turn-hud-root .hud-action-selected,
+.tema-andar-ativo.turn-hud-root .hud-action-selected {
+    -fx-border-color: #22d3ee;
+    -fx-border-width: 2;
+    -fx-effect: dropshadow(gaussian, rgba(34, 211, 238, 0.35), 8, 0.3, 0, 0);
+}
+.tema-andar-ativo.turn-hud-root .hud-action-selected {
+    -fx-border-color: -andar-primaria;
+    -fx-background-color: -andar-pressionado;
+}
+
+.turn-hud-root .hud-action-cooldown,
+.tema-andar-ativo.turn-hud-root .hud-action-cooldown,
+.turn-hud-root .hud-action-cooldown:disabled,
+.tema-andar-ativo.turn-hud-root .hud-action-cooldown:disabled {
+    -fx-background-color: linear-gradient(from 0px 0px to 12px 12px, repeat,
+        rgba(185, 28, 28, 0.36) 0%, rgba(185, 28, 28, 0.36) 45%,
+        rgba(17, 24, 39, 0.72) 45%, rgba(17, 24, 39, 0.72) 100%);
+    -fx-border-color: #dc2626;
+    -fx-border-width: 1.5;
+    -fx-text-fill: #fecaca;
+    -fx-opacity: 0.92;
+    -fx-cursor: default;
+}
+.tema-andar-claro.turn-hud-root .hud-action-cooldown,
+.tema-andar-claro.turn-hud-root .hud-action-cooldown:disabled {
+    -fx-background-color: linear-gradient(from 0px 0px to 12px 12px, repeat,
+        rgba(185, 28, 28, 0.20) 0%, rgba(185, 28, 28, 0.20) 45%,
+        rgba(241, 245, 249, 0.85) 45%, rgba(241, 245, 249, 0.85) 100%);
+    -fx-text-fill: #7f1d1d;
+}
+.turn-hud-root .hud-action-cooldown .label,
+.turn-hud-root .hud-action-cooldown .hud-section-label,
+.turn-hud-root .hud-action-cooldown .hud-small-label,
+.tema-andar-ativo.turn-hud-root .hud-action-cooldown .label,
+.tema-andar-ativo.turn-hud-root .hud-action-cooldown .hud-section-label,
+.tema-andar-ativo.turn-hud-root .hud-action-cooldown .hud-small-label {
+    -fx-text-fill: #fee2e2;
+    -fx-opacity: 1.0;
+}
+.tema-andar-claro.turn-hud-root .hud-action-cooldown .label,
+.tema-andar-claro.turn-hud-root .hud-action-cooldown .hud-section-label,
+.tema-andar-claro.turn-hud-root .hud-action-cooldown .hud-small-label {
+    -fx-text-fill: #7f1d1d;
+    -fx-opacity: 1.0;
+}
+
+.turn-hud-root .hud-mini-roll-btn,
+.tema-andar-ativo.turn-hud-root .hud-mini-roll-btn {
+    -fx-padding: 4 7;
+    -fx-font-size: 11px;
+}
+
+/* Inspetor Modular (Direita) */
+.turn-hud-root .hud-scroll-clean,
+.turn-hud-root .hud-scroll-clean > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: transparent;
+    -fx-border-color: transparent;
+}
+
+.turn-hud-root .hud-module-card {
+    -fx-background-color: #0b1c26;
+    -fx-border-color: #254b5e;
+    -fx-border-width: 1;
+    -fx-background-radius: 7;
+    -fx-border-radius: 7;
+    -fx-padding: 10;
+}
+.tema-andar-ativo.turn-hud-root .hud-module-card {
+    -fx-background-color: -andar-campo;
+    -fx-border-color: -andar-borda;
+}
+
+.turn-hud-root .hud-module-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #38bdf8;
+}
+.tema-andar-ativo.turn-hud-root .hud-module-title {
+    -fx-text-fill: -andar-primaria;
+}
+
+.turn-hud-root .hud-input-field {
+    -fx-background-color: #09161e;
+    -fx-border-color: #2f6078;
+    -fx-border-width: 1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-text-fill: #f8fafc;
+    -fx-font-weight: bold;
+    -fx-alignment: center;
+}
+.tema-andar-ativo.turn-hud-root .hud-input-field {
+    -fx-background-color: -andar-superficie;
+    -fx-border-color: -andar-borda;
+    -fx-text-fill: -andar-texto;
+}
+
+.turn-hud-root .hud-dice-final-pill {
+    -fx-background-color: rgba(16, 185, 129, 0.16);
+    -fx-border-color: #10b981;
+    -fx-border-width: 1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-padding: 3 8;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6ee7b7;
+}
+.tema-andar-claro.turn-hud-root .hud-dice-final-pill {
+    -fx-text-fill: #08783F;
+}
+
+.turn-hud-root .hud-result-banner {
+    -fx-background-color: rgba(56, 189, 248, 0.12);
+    -fx-border-color: rgba(56, 189, 248, 0.55);
+    -fx-border-width: 1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-padding: 5 8;
+    -fx-font-weight: bold;
+    -fx-font-size: 12px;
+    -fx-text-fill: #bae6fd;
+}
+.tema-andar-claro.turn-hud-root .hud-result-banner {
+    -fx-text-fill: #075985;
+}
+
+.turn-hud-root .hud-result-banner-gold {
+    -fx-background-color: rgba(250, 204, 21, 0.18);
+    -fx-border-color: #eab308;
+    -fx-text-fill: #fef08a;
+}
+.tema-andar-claro.turn-hud-root .hud-result-banner-gold {
+    -fx-text-fill: #854D0E;
+}
+
+.turn-hud-root .hud-result-banner-danger {
+    -fx-background-color: rgba(239, 68, 68, 0.18);
+    -fx-border-color: #ef4444;
+    -fx-text-fill: #fecaca;
+}
+.tema-andar-claro.turn-hud-root .hud-result-banner-danger {
+    -fx-text-fill: #991B1B;
+}
+
+/* Seletor de Modo de Ataque limpo (Fraco | Normal | Forte | Coronhada) */
+.turn-hud-root .hud-mode-toggle {
+    -fx-background-color: #112a38;
+    -fx-border-color: #29596f;
+    -fx-border-width: 1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-text-fill: #cbd5e1;
+    -fx-font-weight: bold;
+    -fx-padding: 5 8;
+    -fx-cursor: hand;
+}
+.tema-andar-ativo.turn-hud-root .hud-mode-toggle {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-border-color: -andar-borda;
+    -fx-text-fill: -andar-texto;
+}
+.turn-hud-root .hud-mode-toggle:selected,
+.tema-andar-ativo.turn-hud-root .hud-mode-toggle:selected {
+    -fx-background-color: #0e7490;
+    -fx-border-color: #22d3ee;
+    -fx-text-fill: #ffffff;
+}
+.tema-andar-ativo.turn-hud-root .hud-mode-toggle:selected {
+    -fx-background-color: -andar-primaria;
+    -fx-border-color: -andar-acento;
+    -fx-text-fill: -andar-texto-sobre-primaria;
+}
+
+/* Rodapé fixo do Inspetor + Prévia Realista */
+.turn-hud-root .hud-footer-bar {
+    -fx-border-color: #254b5e transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 10 0 0 0;
+}
+.tema-andar-ativo.turn-hud-root .hud-footer-bar {
+    -fx-border-color: -andar-borda transparent transparent transparent;
+}
+
+.turn-hud-root .hud-estimate-panel {
+    -fx-background-color: #0b1c26;
+    -fx-border-color: #254b5e;
+    -fx-border-width: 1;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+    -fx-padding: 7 10;
+}
+.tema-andar-ativo.turn-hud-root .hud-estimate-panel {
+    -fx-background-color: -andar-campo;
+    -fx-border-color: -andar-borda;
+}
+
+.turn-hud-root .hud-target-btn {
+    -fx-background-color: #114b34;
+    -fx-border-color: #10b981;
+    -fx-border-width: 1;
+    -fx-text-fill: #ecfdf5;
+    -fx-font-weight: bold;
+}
+.turn-hud-root .hud-target-btn:hover {
+    -fx-background-color: #166545;
+}
+.turn-hud-root .hud-target-btn-ready {
+    -fx-background-color: #0d6e47;
+    -fx-border-color: #34d399;
+}
+
+/* Prévia pulsante de Passar a Vez */
+.turn-hud-root .hud-pulse-hp-preview {
+    -fx-background-color: linear-gradient(to right, #34d399, #6ee7b7);
+    -fx-background-radius: 0 5 5 0;
+}
+.turn-hud-root .hud-pulse-mp-preview {
+    -fx-background-color: linear-gradient(to right, #38bdf8, #a5f3fc);
+    -fx-background-radius: 0 5 5 0;
+}
+
+.turn-hud-root .hud-option-chip {
+    -fx-background-color: #122d3b;
+    -fx-border-color: #2c586d;
+    -fx-border-width: 1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-text-fill: #e2e8f0;
+    -fx-font-size: 12px;
+    -fx-padding: 5 9;
+    -fx-cursor: hand;
+}
+.tema-andar-ativo.turn-hud-root .hud-option-chip {
+    -fx-background-color: -andar-superficie-elevada;
+    -fx-border-color: -andar-borda;
+    -fx-text-fill: -andar-texto;
+}
+.turn-hud-root .hud-option-chip:selected {
+    -fx-background-color: #0e7490;
+    -fx-border-color: #22d3ee;
+    -fx-text-fill: #ffffff;
+}
+.tema-andar-ativo.turn-hud-root .hud-option-chip:selected {
+    -fx-background-color: -andar-primaria;
+    -fx-border-color: -andar-acento;
+    -fx-text-fill: -andar-texto-sobre-primaria;
+}
+
+.turn-hud-root .hud-tab-active,
+.turn-hud-root .hud-confirm-button {
+    -fx-background-color: #0e7490;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #22d3ee;
+    -fx-font-weight: bold;
+}
+.turn-hud-root .hud-tab-active:hover,
+.turn-hud-root .hud-confirm-button:hover {
+    -fx-background-color: #155e75;
+    -fx-border-color: #67e8f9;
+}
+.tema-andar-ativo.turn-hud-root .hud-tab-active,
+.tema-andar-ativo.turn-hud-root .hud-confirm-button {
+    -fx-background-color: -andar-primaria;
+    -fx-text-fill: -andar-texto-sobre-primaria;
+    -fx-border-color: -andar-acento;
+}
+.tema-andar-ativo.turn-hud-root .hud-tab-active:hover,
+.tema-andar-ativo.turn-hud-root .hud-confirm-button:hover {
+    -fx-background-color: -andar-pressionado;
+    -fx-text-fill: -andar-texto;
+}
+
+/* Labels da lista de efeitos e descrição no tema claro */
+.tema-andar-claro.turn-hud-root .hud-title-primary {
+    -fx-text-fill: derive(-andar-primaria, -35%);
+}
+.tema-andar-claro.turn-hud-root .hud-module-title {
+    -fx-text-fill: derive(-andar-primaria, -35%);
+}
+.turn-hud-root .hud-value-positive {
+    -fx-text-fill: #6ee7b7;
+    -fx-font-weight: bold;
+}
+.tema-andar-claro.turn-hud-root .hud-value-positive {
+    -fx-text-fill: #08783F;
+}
+
+.zona-dominio-hougou {
+    -fx-background-color: rgba(98, 42, 168, 0.28);
+    -fx-border-color: rgba(196, 152, 255, 0.92);
+    -fx-border-width: 1.5;
+    -fx-border-style: dashed;
+}
+
+.turn-hud-root .hud-tactical-danger {
+    -fx-background-color: #7f1d1d;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #f87171;
+    -fx-border-width: 1.5;
+    -fx-font-weight: bold;
+}
+.turn-hud-root .hud-tactical-danger:hover {
+    -fx-background-color: #991b1b;
+    -fx-border-color: #fecaca;
+}
+.tema-andar-ativo.turn-hud-root .hud-tactical-danger {
+    -fx-background-color: #8b1e24;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #fca5a5;
+}
+.tema-andar-ativo.turn-hud-root .hud-tactical-danger:hover {
+    -fx-background-color: #a6242b;
+    -fx-border-color: #fee2e2;
+}
+.tema-andar-claro.turn-hud-root .hud-tactical-danger {
+    -fx-background-color: #b4232c;
+    -fx-text-fill: #ffffff;
+    -fx-border-color: #7f1d1d;
+}
+.tema-andar-claro.turn-hud-root .hud-tactical-danger:hover {
+    -fx-background-color: #8e2028;
+    -fx-border-color: #5c1116;
+}
+
+/* ========== ROSA DOS VENTOS (ORIENTAÇÃO DE PEÃO) ========== */
+.rosa-ventos-backdrop {
+    -fx-background-color: transparent;
+}
+
+.rosa-ventos-anel {
+    -fx-fill: rgba(16, 18, 24, 0.88);
+    -fx-stroke: -rpg-accent-tactical;
+    -fx-stroke-width: 1.5;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.65), 14, 0.25, 0, 3);
+}
+
+.rosa-ventos-anel-interno {
+    -fx-fill: rgba(24, 27, 36, 0.92);
+    -fx-stroke: rgba(255, 255, 255, 0.14);
+    -fx-stroke-width: 1.0;
+}
+
+.rosa-ventos-botao,
+.rosa-ventos-centro {
+    -fx-background-radius: 999;
+    -fx-border-radius: 999;
+    -fx-background-color: -rpg-surface-elevated;
+    -fx-border-color: -rpg-border-subtle;
+    -fx-border-width: 1.2;
+    -fx-padding: 0;
+}
+
+.rosa-ventos-botao:hover,
+.rosa-ventos-centro:hover {
+    -fx-background-color: -rpg-surface-hover;
+    -fx-border-color: -rpg-accent-tactical;
+}
+
+.rosa-ventos-botao:pressed,
+.rosa-ventos-centro:pressed {
+    -fx-background-color: -rpg-surface-pressed;
+}
+
+.rosa-ventos-botao:focused,
+.rosa-ventos-centro:focused {
+    -fx-border-color: -rpg-gothic-focus;
+    -fx-border-width: 2.0;
+}
+
+.rosa-ventos-botao-ativo {
+    -fx-background-color: -rpg-surface-pressed;
+    -fx-border-color: -rpg-accent-tactical;
+    -fx-border-width: 2.0;
+}
+
+.rosa-ventos-seta,
+.rosa-ventos-icone-centro {
+    -fx-fill: -rpg-text-primary;
+}
+
+.rosa-ventos-rotulo {
+    -fx-font-size: 8.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: -rpg-text-primary;
+}
+
+.tema-andar-ativo .rosa-ventos-anel {
+    -fx-fill: -andar-superficie-elevada;
+    -fx-stroke: -andar-borda;
+}
+
+.tema-andar-ativo .rosa-ventos-anel-interno {
+    -fx-fill: -andar-campo;
+    -fx-stroke: -andar-borda;
+}
+
+.tema-andar-ativo .rosa-ventos-botao,
+.tema-andar-ativo .rosa-ventos-centro {
+    -fx-background-color: -andar-campo;
+    -fx-border-color: -andar-borda;
+}
+
+.tema-andar-ativo .rosa-ventos-botao:hover,
+.tema-andar-ativo .rosa-ventos-centro:hover {
+    -fx-background-color: -andar-hover;
+    -fx-border-color: -andar-texto;
+}
+
+.tema-andar-ativo .rosa-ventos-botao-ativo {
+    -fx-background-color: -andar-pressionado;
+    -fx-border-color: -andar-texto;
+}
+
+.tema-andar-ativo .rosa-ventos-seta,
+.tema-andar-ativo .rosa-ventos-icone-centro {
+    -fx-fill: -andar-texto;
+}
+
+.tema-andar-ativo .rosa-ventos-rotulo {
+    -fx-text-fill: -andar-texto;
+}
+
+.tema-andar-claro .rosa-ventos-backdrop {
+    -fx-background-color: transparent;
+}
+
+.rosa-ventos-indicador-2d {
+    -fx-fill: #facc15;
+    -fx-stroke: #111827;
+    -fx-stroke-width: 1.2;
 }

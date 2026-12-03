@@ -1,16 +1,34 @@
 package br.com.dantesrpg.controller.hud;
 
-import br.com.dantesrpg.model.*;
+import br.com.dantesrpg.model.Efeito;
+import br.com.dantesrpg.model.EstadoCombate;
+import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.TipoEfeito;
+import br.com.dantesrpg.model.util.CharacterImageResolver;
+import br.com.dantesrpg.model.util.ContratoDeVidaUtils;
+import br.com.dantesrpg.model.util.CorrupcaoUtils;
 import br.com.dantesrpg.model.util.DiceRoller;
-import br.com.dantesrpg.model.util.EffectTooltipBuilder;
 import br.com.dantesrpg.model.util.EffectIconResolver;
+import br.com.dantesrpg.model.util.EffectTooltipBuilder;
 import br.com.dantesrpg.model.util.ImageCache;
-import javafx.scene.control.*;
-import javafx.scene.layout.*;
+import br.com.dantesrpg.model.util.MaldicaoUtils;
+import javafx.geometry.Pos;
+import javafx.scene.control.Label;
+import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
+import javafx.scene.control.Tooltip;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.FlowPane;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.RowConstraints;
+import javafx.scene.layout.VBox;
+import javafx.scene.shape.SVGPath;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -20,54 +38,80 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Renderiza o painel de informações do personagem no HUD de turno detalhado.
- * Extraído de DetailedTurnHUDController para isolamento de responsabilidade.
- * Cobre: info básica (nome/HP/MP/TU), efeitos ativos e atributos detalhados.
+ * Renderiza o cabeçalho, vitais (HP/Escudos/MP), efeitos ativos com duração sob o ícone,
+ * KPI de DoT estimado e atributos detalhados na HUD de turno.
  */
 public class CharacterInfoRenderer {
 
+	private final ImageView imgPortrait;
+	private final Label lblPortraitInitials;
 	private final Label labelNome;
 	private final Label labelClasseRaca;
 	private final Label labelHP;
+	private final ProgressBar hpProgressBar;
+	private final FlowPane shieldsBox;
 	private final Label labelMP;
-	private final Label labelTU;
+	private final ProgressBar mpProgressBar;
 	private final VBox effectsContainer;
+	private final HBox dotEstimateBox;
+	private final SVGPath dotWarningTriangle;
+	private final Label lblDotEstimateTitle;
+	private final Label lblDotEstimateDetail;
 	private final ScrollPane detailedScrollPane;
 	private final VBox detailedPane;
 	private GridPane attributesGrid;
 	private final Map<String, BadgeEfeito> badgesPorEfeito = new HashMap<>();
 
 	private static final class BadgeEfeito {
-		private final Label label;
+		private final HBox row;
+		private final ImageView iconView;
+		private final Label durationLabel;
+		private final Label nameLabel;
 		private final Tooltip tooltip;
 
-		private BadgeEfeito(Label label, Tooltip tooltip) {
-			this.label = label;
+		private BadgeEfeito(HBox row, ImageView iconView, Label durationLabel, Label nameLabel, Tooltip tooltip) {
+			this.row = row;
+			this.iconView = iconView;
+			this.durationLabel = durationLabel;
+			this.nameLabel = nameLabel;
 			this.tooltip = tooltip;
 		}
 	}
 
-	public CharacterInfoRenderer(Label labelNome, Label labelClasseRaca,
-			Label labelHP, Label labelMP, Label labelTU,
-			VBox effectsContainer, ScrollPane detailedScrollPane,
-			VBox detailedPane, GridPane attributesGrid) {
+	public CharacterInfoRenderer(ImageView imgPortrait, Label lblPortraitInitials,
+			Label labelNome, Label labelClasseRaca,
+			Label labelHP, ProgressBar hpProgressBar, FlowPane shieldsBox,
+			Label labelMP, ProgressBar mpProgressBar,
+			VBox effectsContainer,
+			HBox dotEstimateBox, SVGPath dotWarningTriangle,
+			Label lblDotEstimateTitle, Label lblDotEstimateDetail,
+			ScrollPane detailedScrollPane, VBox detailedPane, GridPane attributesGrid) {
+		this.imgPortrait = imgPortrait;
+		this.lblPortraitInitials = lblPortraitInitials;
 		this.labelNome = labelNome;
 		this.labelClasseRaca = labelClasseRaca;
 		this.labelHP = labelHP;
+		this.hpProgressBar = hpProgressBar;
+		this.shieldsBox = shieldsBox;
 		this.labelMP = labelMP;
-		this.labelTU = labelTU;
+		this.mpProgressBar = mpProgressBar;
 		this.effectsContainer = effectsContainer;
+		this.dotEstimateBox = dotEstimateBox;
+		this.dotWarningTriangle = dotWarningTriangle;
+		this.lblDotEstimateTitle = lblDotEstimateTitle;
+		this.lblDotEstimateDetail = lblDotEstimateDetail;
 		this.detailedScrollPane = detailedScrollPane;
 		this.detailedPane = detailedPane;
 		this.attributesGrid = attributesGrid;
 	}
 
-	// ========== API PÚBLICA ==========
+	public void renderInfo(Personagem ator, EstadoCombate estado) {
+		if (ator == null) {
+			return;
+		}
+		renderPortrait(ator);
 
-	/** Atualiza nome, classe/raça, HP, MP, TU e efeitos ativos. */
-	public void renderInfo(Personagem ator) {
 		labelNome.setText(ator.getNome());
-
 		String raca = "N/A";
 		boolean racaV2 = false;
 		if (ator.getRaca() != null) {
@@ -77,139 +121,57 @@ public class CharacterInfoRenderer {
 		}
 		String classe = (ator.getClasse() != null) ? ator.getClasse().getNome() : "N/A";
 		labelClasseRaca.setText(raca + " / " + classe);
-		labelClasseRaca.setStyle(racaV2 ? "-fx-text-fill: #FFD700;" : "-fx-text-fill: gray;");
-
-		if (ator.isProtagonista()) {
-			labelHP.setText("?/?");
-			labelHP.setStyle("");
-			labelMP.setText("?/?");
-		} else if (ator.isPoderoso()) {
-			labelHP.setText("?/?");
-			labelHP.setStyle("");
-			labelMP.setText((int) ator.getManaAtual() + "/" + (int) ator.getManaMaxima());
-		} else {
-			double dividaContrato = br.com.dantesrpg.model.util.ContratoDeVidaUtils.getReducaoHpMaximoTotal(ator);
-			double pctMaldicao = br.com.dantesrpg.model.util.MaldicaoUtils.getReducaoPercentualTotal(ator);
-			String hpAtualTexto = formatarNumero(ator.getVidaAtual());
-			String hpMaxTexto = formatarNumero(ator.getVidaMaxima());
-
-			if (dividaContrato > 0 || pctMaldicao > 0) {
-				StringBuilder text = new StringBuilder();
-				if (ator.getEscudoAtual() > 0) {
-					text.append(formatarNumero(ator.getEscudoAtual())).append(" / ");
-				}
-				text.append(hpAtualTexto).append("/").append(hpMaxTexto).append(" (");
-				if (dividaContrato > 0) {
-					text.append("-").append((int) dividaContrato);
-				}
-				if (pctMaldicao > 0) {
-					if (dividaContrato > 0) {
-						text.append(" ");
-					}
-					text.append("-").append((int) Math.round(pctMaldicao * 100)).append("%");
-				}
-				text.append(")");
-				labelHP.setText(text.toString());
-				labelHP.setStyle("-fx-text-fill: #ffaaaa; -fx-font-weight: bold;");
-			} else if (ator.getEscudoAtual() > 0) {
-				String escudoTexto = formatarNumero(ator.getEscudoAtual());
-				labelHP.setText(escudoTexto + " / " + hpAtualTexto);
-				labelHP.setStyle("");
-			} else {
-				labelHP.setText(hpAtualTexto + "/" + hpMaxTexto);
-				labelHP.setStyle("");
-			}
-			labelMP.setText((int) ator.getManaAtual() + "/" + (int) ator.getManaMaxima());
+		labelClasseRaca.getStyleClass().removeAll("hud-value-tu");
+		if (racaV2) {
+			labelClasseRaca.getStyleClass().add("hud-value-tu");
 		}
-		
-		labelTU.setText("TU: " + ator.getContadorTU());
 
-		renderEffects(ator);
+		renderHpAndShields(ator);
+		renderMp(ator);
+		renderEffects(ator, estado);
 	}
 
-	/** Atualiza apenas os badges de efeitos ativos. */
-	public void renderEffects(Personagem ator) {
-		if (effectsContainer == null) return;
-		List<BadgeEfeito> badgesOrdenados = new ArrayList<>();
+	public void renderEffects(Personagem ator, EstadoCombate estado) {
+		if (effectsContainer == null || ator == null) {
+			return;
+		}
+		List<BadgeEfeito> ordenados = new ArrayList<>();
 		Set<String> nomesAtuais = new HashSet<>();
+
 		if (ator.getEfeitosAtivos() != null) {
 			for (Efeito efeito : ator.getEfeitosAtivos().values()) {
 				if (efeito == null) continue;
 				nomesAtuais.add(efeito.getNome());
 				BadgeEfeito badge = badgesPorEfeito.computeIfAbsent(efeito.getNome(), chave -> criarBadgeEfeito());
 				atualizarBadgeEfeito(badge, efeito);
-				badgesOrdenados.add(badge);
+				ordenados.add(badge);
 			}
 		}
 
 		badgesPorEfeito.entrySet().removeIf(entry -> {
 			if (nomesAtuais.contains(entry.getKey())) return false;
-			Tooltip.uninstall(entry.getValue().label, entry.getValue().tooltip);
-			effectsContainer.getChildren().remove(entry.getValue().label);
+			Tooltip.uninstall(entry.getValue().row, entry.getValue().tooltip);
+			effectsContainer.getChildren().remove(entry.getValue().row);
 			return true;
 		});
-		sincronizarOrdemDosBadges(badgesOrdenados);
+		sincronizarOrdemDosBadges(ordenados);
+		renderDotEstimate(ator, estado);
 	}
 
-	private BadgeEfeito criarBadgeEfeito() {
-		Label label = new Label();
-		label.setMaxWidth(Double.MAX_VALUE);
-		Tooltip tooltip = new Tooltip();
-		tooltip.setStyle("-fx-font-size: 12px; -fx-font-family: 'Consolas'; -fx-background-color: #1a1a2e; "
-				+ "-fx-text-fill: #e0e0e0; -fx-border-color: #444; -fx-border-width: 1; -fx-padding: 8;");
-		tooltip.setShowDelay(javafx.util.Duration.millis(200));
-		tooltip.setMaxWidth(350);
-		tooltip.setWrapText(true);
-		Tooltip.install(label, tooltip);
-		return new BadgeEfeito(label, tooltip);
-	}
-
-	private void atualizarBadgeEfeito(BadgeEfeito badge, Efeito efeito) {
-		String texto = efeito.getNome();
-		if (efeito.getStacks() > 0) texto += " (" + efeito.getStacks() + ")";
-		badge.label.setText(texto + " [" + efeito.getDuracaoTURestante() + "]");
-		badge.label.setStyle(resolverEstiloEfeito(efeito.getTipo()));
-		badge.tooltip.setText(EffectTooltipBuilder.buildTooltip(efeito));
-
-		String path = EffectIconResolver.getIconPath(efeito.getNome(), efeito.getTipo());
-		Image image = ImageCache.get(path, 14, 14);
-		if (image == null || image.isError()) {
-			badge.label.setGraphic(null);
+	public void renderDetailedAttributes(Personagem ator) {
+		if (detailedPane == null || ator == null) {
 			return;
 		}
-		ImageView view = new ImageView(image);
-		view.setFitWidth(14);
-		view.setFitHeight(14);
-		view.setPreserveRatio(true);
-		badge.label.setGraphic(view);
-		badge.label.setGraphicTextGap(5);
-	}
-
-	private void sincronizarOrdemDosBadges(List<BadgeEfeito> badgesOrdenados) {
-		for (int indice = 0; indice < badgesOrdenados.size(); indice++) {
-			Label label = badgesOrdenados.get(indice).label;
-			int indiceAtual = effectsContainer.getChildren().indexOf(label);
-			if (indiceAtual == indice) continue;
-			if (indiceAtual >= 0) effectsContainer.getChildren().remove(indiceAtual);
-			effectsContainer.getChildren().add(indice, label);
-		}
-	}
-
-	/** Popula o painel de atributos detalhados (grid S.P.E.C.I.A.L.I.S.T + stats derivados). */
-	public void renderDetailedAttributes(Personagem ator) {
-		if (detailedPane == null) return;
 		garantirAttributesGrid();
 
 		attributesGrid.getChildren().clear();
 		attributesGrid.getRowConstraints().clear();
 
-		// Remove labels antigos mas preserva grid, título e separadores
 		detailedPane.getChildren().removeIf(node ->
 				node != attributesGrid
 				&& !(node instanceof Label && ((Label) node).getText().startsWith("Atributos"))
 				&& !(node instanceof Separator));
 
-		// Popula atributos base
 		Atributo[] ordem = {
 			Atributo.FORCA, Atributo.PERCEPCAO, Atributo.ENDURANCE, Atributo.CARISMA,
 			Atributo.INTELIGENCIA, Atributo.DESTREZA, Atributo.SORTE, Atributo.INSPIRACAO,
@@ -219,29 +181,29 @@ public class CharacterInfoRenderer {
 		int row = 0;
 		for (Atributo atr : ordem) {
 			RowConstraints rc = new RowConstraints();
-			rc.setMinHeight(25);
-			rc.setPrefHeight(25);
+			rc.setMinHeight(24);
+			rc.setPrefHeight(24);
 			attributesGrid.getRowConstraints().add(rc);
 
 			int valor = ator.getAtributosFinais().getOrDefault(atr, 1);
 			int dado = DiceRoller.getTipoDado(valor);
 
 			Label lblNome = new Label(atr.name().substring(0, 3));
-			lblNome.setStyle("-fx-text-fill: #aaaaaa; -fx-font-weight: bold; -fx-font-size: 12px;");
+			lblNome.getStyleClass().add("hud-text-muted");
+			lblNome.setStyle("-fx-font-weight: bold;");
 
 			Label lblValor = new Label(valor + " (d" + dado + ")");
-			lblValor.setStyle("-fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 12px;");
+			lblValor.getStyleClass().add("hud-section-label");
 
 			attributesGrid.add(lblNome, 0, row);
 			attributesGrid.add(lblValor, 1, row);
 			row++;
 		}
 
-		// Separador antes dos stats derivados
-		boolean temSeparador = detailedPane.getChildren().stream().anyMatch(n -> n instanceof Separator);
-		if (!temSeparador) detailedPane.getChildren().add(new Separator());
+		if (detailedPane.getChildren().stream().noneMatch(n -> n instanceof Separator)) {
+			detailedPane.getChildren().add(new Separator());
+		}
 
-		// Stats derivados
 		addStatLabel("Movimento:",    ator.getMovimento() + " células");
 		addStatLabel("Armadura:",     String.valueOf(ator.getArmaduraTotal()));
 		addStatLabel("Red. Dano:",    String.format("%.1f%%", ator.getReducaoDanoArmadura() * 100));
@@ -250,15 +212,221 @@ public class CharacterInfoRenderer {
 		addStatLabel("Bônus Dano:",   String.format("+%.1f%%", ator.getBonusDanoPercentual() * 100));
 		adicionarPecado(ator.getPecado());
 		detailedPane.getChildren().add(VidasPortraitRenderer.criar(ator.getVidas()));
-
 		detailedPane.requestLayout();
 	}
 
 	// ========== PRIVADOS ==========
 
+	private void renderPortrait(Personagem ator) {
+		if (imgPortrait == null || lblPortraitInitials == null) {
+			return;
+		}
+		Image portrait = CharacterImageResolver.getPortrait(ator, 48, 48);
+		if (portrait != null && !portrait.isError()) {
+			imgPortrait.setImage(portrait);
+			imgPortrait.setVisible(true);
+			lblPortraitInitials.setVisible(false);
+		} else {
+			imgPortrait.setImage(null);
+			imgPortrait.setVisible(false);
+			lblPortraitInitials.setText(extrairIniciais(ator.getNome()));
+			lblPortraitInitials.setVisible(true);
+		}
+	}
+
+	private void renderHpAndShields(Personagem ator) {
+		hpProgressBar.getStyleClass().removeAll("hud-hp-bar-low", "hud-bar-masked");
+
+		if (ator.isProtagonista() || ator.isPoderoso()) {
+			labelHP.setText("HP: ?/?");
+			hpProgressBar.setProgress(1.0);
+			hpProgressBar.getStyleClass().add("hud-bar-masked");
+		} else {
+			double dividaContrato = ContratoDeVidaUtils.getReducaoHpMaximoTotal(ator);
+			double pctMaldicao = MaldicaoUtils.getReducaoPercentualTotal(ator);
+			StringBuilder texto = new StringBuilder("HP: ")
+					.append(formatarNumero(ator.getVidaAtual()))
+					.append("/")
+					.append(formatarNumero(ator.getVidaMaxima()));
+			if (dividaContrato > 0 || pctMaldicao > 0) {
+				texto.append(" (");
+				if (dividaContrato > 0) texto.append("-").append((int) dividaContrato);
+				if (pctMaldicao > 0) {
+					if (dividaContrato > 0) texto.append(" ");
+					texto.append("-").append((int) Math.round(pctMaldicao * 100)).append("%");
+				}
+				texto.append(")");
+			}
+			labelHP.setText(texto.toString());
+
+			double ratio = ator.getVidaMaxima() > 0
+					? Math.max(0.0, Math.min(1.0, ator.getVidaAtual() / ator.getVidaMaxima()))
+					: 0.0;
+			hpProgressBar.setProgress(ratio);
+			if (ratio <= 0.30) {
+				hpProgressBar.getStyleClass().add("hud-hp-bar-low");
+			}
+		}
+
+		renderShields(ator);
+	}
+
+	private void renderShields(Personagem ator) {
+		if (shieldsBox == null) return;
+		shieldsBox.getChildren().clear();
+
+		adicionarShieldPill("Normal", ator.getEscudoNormalAtual(), "hud-shield-normal");
+		adicionarShieldPill("Sangue", ator.getEscudoSangueAtual(), "hud-shield-sangue");
+		adicionarShieldPill("Divino", ator.getEscudoDivinoAtual(), "hud-shield-divino");
+		adicionarShieldPill("Infernal", ator.getEscudoInfernalAtual(), "hud-shield-infernal");
+
+		boolean temEscudo = !shieldsBox.getChildren().isEmpty();
+		shieldsBox.setVisible(temEscudo);
+		shieldsBox.setManaged(temEscudo);
+	}
+
+	private void adicionarShieldPill(String nome, double valor, String classeTipo) {
+		if (valor <= 0.5) return;
+		Label pill = new Label(nome + ": +" + formatarNumero(valor));
+		pill.getStyleClass().addAll("hud-shield-pill", classeTipo);
+		shieldsBox.getChildren().add(pill);
+	}
+
+	private void renderMp(Personagem ator) {
+		mpProgressBar.getStyleClass().removeAll("hud-bar-masked");
+
+		if (ator.isProtagonista()) {
+			labelMP.setText("MP: ?/?");
+			mpProgressBar.setProgress(1.0);
+			mpProgressBar.getStyleClass().add("hud-bar-masked");
+			return;
+		}
+
+		StringBuilder texto = new StringBuilder("MP: ")
+				.append(formatarNumero(ator.getManaAtual()))
+				.append("/")
+				.append(formatarNumero(ator.getManaMaxima()));
+		int manaBloqueada = CorrupcaoUtils.getReducaoMana(ator);
+		if (manaBloqueada > 0) {
+			texto.append(" (-").append(manaBloqueada).append(" Corrupção)");
+		}
+		labelMP.setText(texto.toString());
+
+		double ratio = ator.getManaMaxima() > 0
+				? Math.max(0.0, Math.min(1.0, ator.getManaAtual() / ator.getManaMaxima()))
+				: 0.0;
+		mpProgressBar.setProgress(ratio);
+	}
+
+	private BadgeEfeito criarBadgeEfeito() {
+		ImageView iconView = new ImageView();
+		iconView.setFitWidth(20);
+		iconView.setFitHeight(20);
+		iconView.setPreserveRatio(true);
+
+		Label durationLabel = new Label();
+		durationLabel.getStyleClass().add("hud-effect-duration");
+
+		VBox iconBox = new VBox(2, iconView, durationLabel);
+		iconBox.getStyleClass().add("hud-effect-icon-box");
+
+		Label nameLabel = new Label();
+		nameLabel.getStyleClass().add("hud-effect-name");
+		nameLabel.setWrapText(true);
+		nameLabel.setMaxWidth(Double.MAX_VALUE);
+		HBox.setHgrow(nameLabel, Priority.ALWAYS);
+
+		HBox row = new HBox(8, iconBox, nameLabel);
+		row.setAlignment(Pos.CENTER_LEFT);
+		row.setMaxWidth(Double.MAX_VALUE);
+
+		Tooltip tooltip = new Tooltip();
+		tooltip.setShowDelay(javafx.util.Duration.millis(180));
+		tooltip.setMaxWidth(350);
+		tooltip.setWrapText(true);
+		Tooltip.install(row, tooltip);
+
+		return new BadgeEfeito(row, iconView, durationLabel, nameLabel, tooltip);
+	}
+
+	private void atualizarBadgeEfeito(BadgeEfeito badge, Efeito efeito) {
+		String nomeLimpo = efeito.getNome();
+		if (efeito.getStacks() > 0) {
+			nomeLimpo += " (" + efeito.getStacks() + ")";
+		}
+		badge.nameLabel.setText(nomeLimpo);
+
+		boolean indefinido = CorrupcaoUtils.NOME.equals(efeito.getNome()) || efeito.getDuracaoTURestante() < 0;
+		badge.durationLabel.setText(indefinido ? "∞" : String.valueOf(efeito.getDuracaoTURestante()));
+
+		badge.row.getStyleClass().removeAll("hud-effect-row", "hud-effect-buff", "hud-effect-debuff", "hud-effect-dot");
+		badge.row.getStyleClass().addAll("hud-effect-row", resolverClasseEfeito(efeito.getTipo()));
+		badge.tooltip.setText(EffectTooltipBuilder.buildTooltip(efeito));
+
+		String path = EffectIconResolver.getIconPath(efeito.getNome(), efeito.getTipo());
+		Image image = ImageCache.get(path, 20, 20);
+		badge.iconView.setImage((image != null && !image.isError()) ? image : null);
+	}
+
+	private String resolverClasseEfeito(TipoEfeito tipo) {
+		if (tipo == null) return "hud-effect-buff";
+		return switch (tipo) {
+			case BUFF -> "hud-effect-buff";
+			case DEBUFF -> "hud-effect-debuff";
+			case DOT -> "hud-effect-dot";
+		};
+	}
+
+	private void renderDotEstimate(Personagem ator, EstadoCombate estado) {
+		if (dotEstimateBox == null) return;
+
+		boolean possuiDots = ator.getEfeitosAtivos() != null && ator.getEfeitosAtivos().values().stream()
+				.anyMatch(e -> e != null && (e.getTipo() == TipoEfeito.DOT || "Maldição do Gekkyūden".equals(e.getNome())));
+		TurnHudPreviewCalculator.DotPreview preview = TurnHudPreviewCalculator.calcularPreviaDoT(ator, estado);
+
+		boolean exibir = possuiDots || preview.danoTotal() > 0;
+		dotEstimateBox.setVisible(exibir);
+		dotEstimateBox.setManaged(exibir);
+		if (!exibir) {
+			return;
+		}
+
+		dotEstimateBox.getStyleClass().remove("hud-dot-estimate-lethal");
+		boolean letal = preview.letal();
+		if (dotWarningTriangle != null) {
+			dotWarningTriangle.setVisible(letal);
+			dotWarningTriangle.setManaged(letal);
+		}
+		if (letal) {
+			dotEstimateBox.getStyleClass().add("hud-dot-estimate-lethal");
+			lblDotEstimateTitle.setText("DoT estimado • LETAL");
+		} else {
+			lblDotEstimateTitle.setText("DoT estimado");
+		}
+
+		if (!preview.possuiOutroCombatente()) {
+			lblDotEstimateDetail.setText("Sem outro combatente ativo para calcular o intervalo.");
+		} else if (preview.danoTotal() <= 0) {
+			lblDotEstimateDetail.setText("Próx. turno (" + preview.nomeProximoAtor() + " • "
+					+ preview.deltaTU() + " TU): 0 HP");
+		} else {
+			lblDotEstimateDetail.setText("Próx. turno (" + preview.nomeProximoAtor() + " • "
+					+ preview.deltaTU() + " TU): -" + formatarNumero(preview.danoTotal()) + " HP");
+		}
+	}
+
+	private void sincronizarOrdemDosBadges(List<BadgeEfeito> ordenados) {
+		for (int indice = 0; indice < ordenados.size(); indice++) {
+			HBox row = ordenados.get(indice).row;
+			int indiceAtual = effectsContainer.getChildren().indexOf(row);
+			if (indiceAtual == indice) continue;
+			if (indiceAtual >= 0) effectsContainer.getChildren().remove(indiceAtual);
+			effectsContainer.getChildren().add(indice, row);
+		}
+	}
+
 	private void garantirAttributesGrid() {
 		if (attributesGrid == null) {
-			System.out.println("AVISO: attributesGrid era null. Recriando manualmente.");
 			attributesGrid = new GridPane();
 			attributesGrid.setHgap(10);
 			attributesGrid.setVgap(5);
@@ -274,9 +442,9 @@ public class CharacterInfoRenderer {
 	private void addStatLabel(String titulo, String valor) {
 		HBox row = new HBox(10);
 		Label t = new Label(titulo);
-		t.setStyle("-fx-text-fill: cyan;");
+		t.getStyleClass().add("hud-module-title");
 		Label v = new Label(valor);
-		v.setStyle("-fx-text-fill: white;");
+		v.getStyleClass().add("hud-section-label");
 		row.getChildren().addAll(t, v);
 		detailedPane.getChildren().add(row);
 	}
@@ -284,22 +452,18 @@ public class CharacterInfoRenderer {
 	private void adicionarPecado(int pecado) {
 		HBox row = new HBox(10);
 		Label titulo = new Label("Pecado:");
-		titulo.setStyle("-fx-text-fill: cyan;");
+		titulo.getStyleClass().add("hud-module-title");
 		Label valor = new Label(String.valueOf(pecado));
-		valor.setStyle("-fx-text-fill: #b56cff; -fx-font-weight: bold;");
+		valor.getStyleClass().add("hud-value-mana");
 		row.getChildren().addAll(titulo, valor);
 		detailedPane.getChildren().add(row);
 	}
 
-	private String resolverEstiloEfeito(TipoEfeito tipo) {
-		switch (tipo) {
-			case BUFF:
-				return "-fx-background-color: #004466; -fx-text-fill: cyan; -fx-padding: 3; -fx-background-radius: 3;";
-			case DEBUFF:
-				return "-fx-background-color: #660000; -fx-text-fill: #ffaaaa; -fx-padding: 3; -fx-background-radius: 3;";
-			default:
-				return "-fx-background-color: #440044; -fx-text-fill: violet; -fx-padding: 3; -fx-background-radius: 3;";
-		}
+	private String extrairIniciais(String nome) {
+		if (nome == null || nome.isBlank()) return "?";
+		String[] partes = nome.trim().split("\\s+");
+		if (partes.length == 1) return partes[0].substring(0, 1).toUpperCase();
+		return (partes[0].substring(0, 1) + partes[partes.length - 1].substring(0, 1)).toUpperCase();
 	}
 
 	private String formatarNumero(double valor) {

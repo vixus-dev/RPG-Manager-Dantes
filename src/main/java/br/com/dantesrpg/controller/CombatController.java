@@ -660,6 +660,7 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 			return;
 		}
 
+		popularListasDeCombatentes();
 		atualizarTimelineTU();
 
 		// Verifica se é Clone
@@ -726,6 +727,13 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 
 	private void iniciarTurnoParaAtor(Personagem ator) {
 		estadoCombate.setAtorAtual(ator);
+		boolean deveVerHougou = combatManager != null && combatManager.getDomainManager().estaEmHougou(ator);
+		forEachMap(m -> {
+			if (m.hasHougouAtivo()) {
+				m.definirVisualizacaoHougou(deveVerHougou);
+			}
+			m.iniciarTurnoCamera(ator);
+		});
 		System.out.println("É o turno de: " + ator.getNome());
 
 		destacarCardAtor(ator);
@@ -745,9 +753,13 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 				if (ownerWindow != null)
 					detailedTurnHudStage.initOwner(ownerWindow);
 				detailedTurnHudStage.setResizable(true);
-				detailedTurnHudStage.setMinWidth(1060);
-				detailedTurnHudStage.setMinHeight(600);
-				detailedTurnHudStage.setScene(new Scene(detailedTurnHudRoot));
+				detailedTurnHudStage.setMinWidth(980);
+				detailedTurnHudStage.setMinHeight(580);
+				javafx.geometry.Rectangle2D areaUtil = javafx.stage.Screen.getPrimary().getVisualBounds();
+				double largura = Math.min(1380, Math.max(1040, areaUtil.getWidth() * 0.86));
+				double altura = Math.min(820, Math.max(640, areaUtil.getHeight() * 0.84));
+				detailedTurnHudStage.setScene(new Scene(detailedTurnHudRoot, largura, altura));
+				br.com.dantesrpg.main.ApplicationWindowIconService.install(detailedTurnHudStage);
 			}
 			detailedTurnHudStage.setTitle("Ações Detalhadas de " + ator.getNome());
 			detailedTurnHudController.setAtor(ator, this);
@@ -1039,6 +1051,25 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 
 	public void resolverAcaoFugir(Personagem ator) {
 		turnoCombateCoordinator.resolverAcaoFugir(ator);
+	}
+
+	public void resolverAcaoEncerrarDominio(Personagem ator) {
+		turnoCombateCoordinator.resolverAcaoEncerrarDominio(ator);
+	}
+
+	public Dominio getDominioAtivoDoDono(Personagem dono) {
+		if (combatManager == null || dono == null) {
+			return null;
+		}
+		return combatManager.getDomainManager().getDominioAtivoDoDono(dono);
+	}
+
+	public void ativarTabuleiroHougou(Dominio dominio, br.com.dantesrpg.model.map.EstadoMapa tabuleiroHougou) {
+		forEachMap(m -> m.ativarTabuleiroHougou(dominio, tabuleiroHougou));
+	}
+
+	public void desativarTabuleiroHougou() {
+		forEachMap(MapController::desativarTabuleiroHougou);
 	}
 
 	// === SISTEMA GENÉRICO DE DOMÍNIOS ===

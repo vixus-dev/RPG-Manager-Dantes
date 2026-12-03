@@ -7,6 +7,7 @@ import java.util.Locale;
 import java.util.Set;
 
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.racas.HalfAngel;
 import javafx.scene.image.Image;
 
 public final class CharacterImageResolver {
@@ -17,7 +18,7 @@ public final class CharacterImageResolver {
 	}
 
 	public static Image getPortrait(Personagem personagem, double largura, double altura) {
-		return carregarPrimeiraImagem(resolverCaminhosPortrait(personagem), largura, altura);
+		return carregarPrimeiraImagem(resolverCaminhosPortrait(personagem), largura, altura, true);
 	}
 
 	public static Image getToken(Personagem personagem, double largura, double altura) {
@@ -35,7 +36,16 @@ public final class CharacterImageResolver {
 	}
 
 	public static List<String> resolverCaminhosPortrait(Personagem personagem) {
-		return resolverCaminhosPorNomes("/portraits/", nomesCandidatos(personagem));
+		List<String> nomes = nomesCandidatos(personagem);
+		List<String> caminhos = new ArrayList<>();
+		if (personagem != null && personagem.getRaca() instanceof HalfAngel anjo && anjo.isTransformed()) {
+			// Todas as variantes precedem os retratos originais, inclusive as resolvidas pelo classpath.
+			List<String> variantes = nomes.stream()
+					.map(nome -> normalizarNomeArquivo(nome) + "_ascensao").toList();
+			caminhos.addAll(resolverCaminhosPorNomes("/portraits/", variantes));
+		}
+		caminhos.addAll(resolverCaminhosPorNomes("/portraits/", nomes));
+		return caminhos;
 	}
 
 	public static List<String> resolverCaminhosToken(Personagem personagem) {
@@ -43,8 +53,12 @@ public final class CharacterImageResolver {
 	}
 
 	private static Image carregarPrimeiraImagem(List<String> caminhos, double largura, double altura) {
+		return carregarPrimeiraImagem(caminhos, largura, altura, false);
+	}
+
+	private static Image carregarPrimeiraImagem(List<String> caminhos, double largura, double altura, boolean opcional) {
 		for (String caminho : caminhos) {
-			Image imagem = ImageCache.get(caminho, largura, altura);
+			Image imagem = opcional ? ImageCache.getOpcional(caminho, largura, altura) : ImageCache.get(caminho, largura, altura);
 			if (imagem != null && !imagem.isError()) {
 				return imagem;
 			}

@@ -22,6 +22,15 @@ public class ImageCache {
 	 * @return A imagem JavaFX correspondente, ou null se houver erro
 	 */
 	public static Image get(String caminhoRelativo, double larguraDesejada, double alturaDesejada) {
+		return carregar(caminhoRelativo, larguraDesejada, alturaDesejada, false);
+	}
+
+	/** Variantes opcionais podem estar ausentes; o chamador fornece seu fallback. */
+	public static Image getOpcional(String caminhoRelativo, double larguraDesejada, double alturaDesejada) {
+		return carregar(caminhoRelativo, larguraDesejada, alturaDesejada, true);
+	}
+
+	private static Image carregar(String caminhoRelativo, double larguraDesejada, double alturaDesejada, boolean opcional) {
 		if (caminhoRelativo == null || caminhoRelativo.isEmpty()) {
 			return null;
 		}
@@ -32,7 +41,8 @@ public class ImageCache {
 			return cache.get(chaveCache);
 		}
 
-		try (InputStream is = FileLoader.carregarArquivo(caminhoRelativo)) {
+		try (InputStream is = opcional ? FileLoader.carregarArquivoOpcional(caminhoRelativo)
+				: FileLoader.carregarArquivo(caminhoRelativo)) {
 			if (is == null) {
 				return null;
 			}

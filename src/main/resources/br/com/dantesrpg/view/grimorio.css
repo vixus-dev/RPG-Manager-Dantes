@@ -35,5 +35,14 @@
 }
 
 .root {
+    /* Metal e relevo das molduras; os andares substituem estes tokens. */
+    -rpg-gothic-metal: -rpg-accent-command;
+    -rpg-gothic-line: -rpg-border-default;
+    -rpg-gothic-surface: -rpg-surface-base;
+    -rpg-gothic-raised: -rpg-surface-raised;
+    -rpg-gothic-hover: -rpg-surface-hover;
+    -rpg-gothic-pressed: -rpg-surface-pressed;
+    -rpg-gothic-text: -rpg-text-primary;
+    -rpg-gothic-focus: -rpg-border-focus;
     -fx-background-color: -rpg-bg-canvas;
 }
