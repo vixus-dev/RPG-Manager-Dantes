@@ -103,13 +103,16 @@ public class AndJusticeForMySelf extends FantasmaNobre {
 		System.out.println(">>> Habilidades trocadas para modo Falsa Justiça!");
 
 		// Cria o domínio 25x25 com overlay de tile
-		if (manager.getMainController() != null) {
+		if (manager.getDomainManager().hasMapPort()) {
 			br.com.dantesrpg.model.map.Dominio dominio = new br.com.dantesrpg.model.map.Dominio(
 					"falsa_justica", "Falsa Justiça", conjurador,
 					conjurador.getPosX(), conjurador.getPosY(), 25,
 					"zona-dominio-justiceiro");
+			dominio.setTipo(TipoDominio.DOMINIO_IRRESTRITO);
+			dominio.setCustoTUAtivacao(100);
 			dominio.setTexturePath("/effects/falsa_justica.png");
 			dominio.setOverlayOpacity(1.0); // 0% transparente
+			dominio.setDisputavel(true);
 			manager.getDomainManager().ativarDominioNoMapa(dominio, conjurador, estado);
 		}
 

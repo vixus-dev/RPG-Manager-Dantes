@@ -35,9 +35,11 @@ public class GravityCiclone extends FantasmaNobre {
 		Efeito marcador = new Efeito(EFEITO, TipoEfeito.BUFF, 800, Map.of(), 0, 0);
 		manager.getEffectProcessor().aplicarEfeito(conjurador, marcador);
 
-		if (manager.getMainController() != null) {
+		if (manager.getDomainManager().hasMapPort()) {
 			Dominio dominio = new Dominio(ID_DOMINIO, EFEITO, conjurador, conjurador.getPosX(), conjurador.getPosY(),
 					getTamanhoArea(), "zona-dominio-gravity-ciclone", true);
+			dominio.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+			dominio.setCustoTUAtivacao(getCustoTU());
 			dominio.configurarPenalidadeBorda(4, 30);
 			manager.getDomainManager().ativarDominioNoMapa(dominio, conjurador, estado);
 		}

@@ -1,15 +1,18 @@
 package br.com.dantesrpg.model.map;
 
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.enums.TipoDominio;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Representa um domínio (zona de combate) no mapa. Domínios são áreas estáticas
- * que bloqueiam entrada e saída, e cujos efeitos só se aplicam enquanto o
- * personagem estiver dentro da área.
+ * Representa um domínio (zona de combate) no mapa nos três graus hierárquicos
+ * ({@link TipoDominio#DOMINIO}, {@link TipoDominio#DOMINIO_IRRESTRITO} e {@link TipoDominio#HOUGOU}).
  */
 public class Dominio {
 
@@ -20,7 +23,9 @@ public class Dominio {
 	private final int centroY;
 	private final int raio; // Para 7x7 = raio 3
 	private final String cssClass; // Classe CSS para estilização visual
-	private String texturePath;   // Caminho do sprite overlay (ex: "/effects/sangue_negro.png"), null = sem overlay
+	private TipoDominio tipo = TipoDominio.DOMINIO;
+	private int custoTUAtivacao = 0;
+	private String texturePath; // Caminho do sprite overlay (ex: "/effects/sangue_negro.png"), null = sem overlay
 	private double overlayOpacity = 0.7; // Opacidade do sprite overlay (0.0 = transparente, 1.0 = opaco)
 	private boolean disputavel = true; // Define se o domínio entra em batalhas de expansão
 	private final boolean formatoCircular;
@@ -35,6 +40,9 @@ public class Dominio {
 	// Domínios originais que foram fundidos neste (só para domínios fusão)
 	private final List<Dominio> dominiosOriginais = new ArrayList<>();
 	private boolean isFusao = false;
+
+	// Participantes isolados quando este domínio é de grau HOUGOU
+	private final Set<Personagem> participantesHougou = new LinkedHashSet<>();
 
 	public Dominio(String id, String nomeEfeito, Personagem dono, int centroX, int centroY, int tamanho,
 			String cssClass) {
@@ -80,14 +88,13 @@ public class Dominio {
 		this.dominiosOriginais.addAll(originais);
 		this.coordenadas.addAll(coordenadasUnidas);
 
-		// Calcula centro aproximado da união
 		long somaX = 0, somaY = 0;
 		for (long key : coordenadasUnidas) {
 			somaX += (int) (key >> 32);
 			somaY += (int) key;
 		}
-		this.centroX = (int) (somaX / coordenadasUnidas.size());
-		this.centroY = (int) (somaY / coordenadasUnidas.size());
+		this.centroX = coordenadasUnidas.isEmpty() ? 0 : (int) (somaX / coordenadasUnidas.size());
+		this.centroY = coordenadasUnidas.isEmpty() ? 0 : (int) (somaY / coordenadasUnidas.size());
 		this.raio = 0; // Não se aplica em fusão (forma irregular)
 	}
 
@@ -100,27 +107,56 @@ public class Dominio {
 		uniao.addAll(b.coordenadas);
 
 		List<Dominio> originais = new ArrayList<>();
-		originais.add(a);
-		originais.add(b);
+		if (a.isFusao()) {
+			originais.addAll(a.getDominiosOriginais());
+		} else {
+			originais.add(a);
+		}
+		if (b.isFusao()) {
+			originais.addAll(b.getDominiosOriginais());
+		} else {
+			originais.add(b);
+		}
 
-		return new Dominio(fusaoId, nomeEfeitoFusao, "zona-dominio-fusao", uniao, originais);
+		Dominio fusao = new Dominio(fusaoId, nomeEfeitoFusao, "zona-dominio-fusao", uniao, originais);
+		fusao.setTipo((a.isGrau1() || b.isGrau1()) ? TipoDominio.DOMINIO : TipoDominio.DOMINIO_IRRESTRITO);
+		fusao.setDisputavel(true);
+		if (a.exigeTesteDestrezaParaSair() && b.exigeTesteDestrezaParaSair()) {
+			fusao.configurarTesteDestrezaParaSair(Math.max(a.getDanoAoFalharSaida(), b.getDanoAoFalharSaida()));
+		}
+		double maxDanoBorda = Math.max(a.getDanoAoCruzarBorda(), b.getDanoAoCruzarBorda());
+		int maxChoqueBorda = Math.max(a.getChoqueAoCruzarBordaTU(), b.getChoqueAoCruzarBordaTU());
+		if (maxDanoBorda > 0 || maxChoqueBorda > 0) {
+			fusao.configurarPenalidadeBorda(maxDanoBorda, maxChoqueBorda);
+		}
+		return fusao;
 	}
 
 	/**
 	 * Cria um domínio expandido (vitória na disputa).
-	 * A área cobre TODA a união das coordenadas originais.
+	 * A área cobre TODA a união das coordenadas originais e preserva os metadados do vencedor.
 	 */
 	public static Dominio criarExpandido(Dominio vencedor, Dominio perdedor) {
 		Set<Long> uniao = new HashSet<>(vencedor.coordenadas);
 		uniao.addAll(perdedor.coordenadas);
 
-		// Novo domínio com a identidade do vencedor mas a área expandida
 		Dominio expandido = new Dominio(
 				vencedor.id, vencedor.nomeEfeito, vencedor.dono,
 				vencedor.centroX, vencedor.centroY, 1, // tamanho dummy
 				vencedor.cssClass);
 		expandido.coordenadas.clear();
 		expandido.coordenadas.addAll(uniao);
+		expandido.setTipo(vencedor.getTipo());
+		expandido.setCustoTUAtivacao(vencedor.getCustoTUAtivacao());
+		expandido.setTexturePath(vencedor.getTexturePath());
+		expandido.setOverlayOpacity(vencedor.getOverlayOpacity());
+		expandido.setDisputavel(vencedor.isDisputavel());
+		if (vencedor.exigeTesteDestrezaParaSair()) {
+			expandido.configurarTesteDestrezaParaSair(vencedor.getDanoAoFalharSaida());
+		}
+		if (vencedor.getDanoAoCruzarBorda() > 0 || vencedor.getChoqueAoCruzarBordaTU() > 0) {
+			expandido.configurarPenalidadeBorda(vencedor.getDanoAoCruzarBorda(), vencedor.getChoqueAoCruzarBordaTU());
+		}
 		return expandido;
 	}
 
@@ -138,21 +174,98 @@ public class Dominio {
 	}
 
 	/**
-	 * Verifica se um personagem está fisicamente dentro deste domínio, baseado na
-	 * sua posição atual no grid.
+	 * Verifica se um personagem intersecta este domínio, considerando seu tamanho no grid.
 	 */
 	public boolean contemPersonagem(Personagem p) {
-		return contemCoordenada(p.getPosX(), p.getPosY());
+		if (p == null) {
+			return false;
+		}
+		int tx = Math.max(1, p.getTamanhoX());
+		int ty = Math.max(1, p.getTamanhoY());
+		for (int x = p.getPosX(); x < p.getPosX() + tx; x++) {
+			for (int y = p.getPosY(); y < p.getPosY() + ty; y++) {
+				if (contemCoordenada(x, y)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/** Alias explícito de interseção para clareza na captura de AoE do Hougou. */
+	public boolean intersecaPersonagem(Personagem p) {
+		return contemPersonagem(p);
+	}
+
+	/**
+	 * Retorna as coordenadas em ambos os lados da divisa (fronteira) do domínio:
+	 * perímetro interno (células do domínio com vizinho ortogonal fora) e
+	 * perímetro externo imediatamente adjacente (células fora com vizinho ortogonal dentro).
+	 */
+	public Set<CoordenadaMapa> getCoordenadasDivisa() {
+		Set<CoordenadaMapa> divisa = new LinkedHashSet<>();
+		int[][] dirs = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
+		for (long key : coordenadas) {
+			int x = (int) (key >> 32);
+			int y = (int) key;
+			for (int[] d : dirs) {
+				int nx = x + d[0];
+				int ny = y + d[1];
+				if (!contemCoordenada(nx, ny)) {
+					divisa.add(new CoordenadaMapa(x, y));
+					divisa.add(new CoordenadaMapa(nx, ny));
+				}
+			}
+		}
+		return divisa;
+	}
+
+	/** Retorna todas as coordenadas do interior do domínio unidas com ambos os lados da divisa. */
+	public Set<CoordenadaMapa> getCoordenadasInteriorEDivisa() {
+		Set<CoordenadaMapa> resultado = new LinkedHashSet<>();
+		for (long key : coordenadas) {
+			resultado.add(new CoordenadaMapa((int) (key >> 32), (int) key));
+		}
+		resultado.addAll(getCoordenadasDivisa());
+		return resultado;
+	}
+
+	/**
+	 * Retorna {@code true} se o personagem/objeto ocupa alguma célula na divisa do domínio
+	 * (perímetro interno ou externo adjacente) ou atravessa a linha entre dentro e fora.
+	 */
+	public boolean tocaDivisa(Personagem p) {
+		if (p == null || coordenadas.isEmpty()) {
+			return false;
+		}
+		Set<CoordenadaMapa> divisa = getCoordenadasDivisa();
+		int tx = Math.max(1, p.getTamanhoX());
+		int ty = Math.max(1, p.getTamanhoY());
+		boolean temDentro = false;
+		boolean temFora = false;
+		for (int x = p.getPosX(); x < p.getPosX() + tx; x++) {
+			for (int y = p.getPosY(); y < p.getPosY() + ty; y++) {
+				if (divisa.contains(new CoordenadaMapa(x, y))) {
+					return true;
+				}
+				if (contemCoordenada(x, y)) {
+					temDentro = true;
+				} else {
+					temFora = true;
+				}
+			}
+		}
+		return temDentro && temFora;
 	}
 
 	/**
 	 * Verifica se mover de (origemX, origemY) para (destinoX, destinoY) cruza a
-	 * fronteira do domínio (um está dentro e o outro fora). Retorna true se o
-	 * movimento deve ser BLOQUEADO.
+	 * fronteira do domínio. Somente domínios de Grau 1 ({@link TipoDominio#DOMINIO})
+	 * bloqueiam movimento de fronteira.
 	 */
 	public boolean bloqueiaMovimento(int origemX, int origemY, int destinoX, int destinoY) {
-		if (id != null && id.startsWith("heatWave_")) {
-			return false; // A onda de calor é uma zona climática e não uma barreira física/mágica
+		if (tipo != TipoDominio.DOMINIO) {
+			return false;
 		}
 		boolean origemDentro = contemCoordenada(origemX, origemY);
 		boolean destinoDentro = contemCoordenada(destinoX, destinoY);
@@ -160,6 +273,17 @@ public class Dominio {
 			return origemDentro && !destinoDentro;
 		}
 		return origemDentro != destinoDentro;
+	}
+
+	/**
+	 * Verifica se ataques, habilidades, miras e AoE estão bloqueados entre duas coordenadas.
+	 * Somente domínios de Grau 1 ({@link TipoDominio#DOMINIO}) bloqueiam interações entre dentro e fora.
+	 */
+	public boolean bloqueiaAtaquesEntre(int x1, int y1, int x2, int y2) {
+		if (tipo != TipoDominio.DOMINIO) {
+			return false;
+		}
+		return contemCoordenada(x1, y1) != contemCoordenada(x2, y2);
 	}
 
 	/** Configura uma barreira que permite entrada, mas exige teste para sair. */
@@ -178,6 +302,9 @@ public class Dominio {
 
 	/** Verifica se este domínio tem tiles em comum com outro. */
 	public boolean sobrepoe(Dominio outro) {
+		if (outro == null) {
+			return false;
+		}
 		for (long coord : outro.coordenadas) {
 			if (coordenadas.contains(coord))
 				return true;
@@ -188,11 +315,15 @@ public class Dominio {
 	/** Retorna as coordenadas que se sobrepõem com outro domínio. */
 	public Set<Long> getCoordenadasSobrepostas(Dominio outro) {
 		Set<Long> sobrepostas = new HashSet<>(coordenadas);
-		sobrepostas.retainAll(outro.coordenadas);
+		if (outro != null) {
+			sobrepostas.retainAll(outro.coordenadas);
+		} else {
+			sobrepostas.clear();
+		}
 		return sobrepostas;
 	}
 
-	// --- Getters ---
+	// --- Getters e Setters ---
 
 	public String getId() {
 		return id;
@@ -220,6 +351,38 @@ public class Dominio {
 
 	public String getCssClass() {
 		return cssClass;
+	}
+
+	public TipoDominio getTipo() {
+		return tipo;
+	}
+
+	public void setTipo(TipoDominio tipo) {
+		this.tipo = (tipo != null) ? tipo : TipoDominio.DOMINIO;
+	}
+
+	public boolean isGrau1() {
+		return tipo == TipoDominio.DOMINIO;
+	}
+
+	public boolean isIrrestrito() {
+		return tipo == TipoDominio.DOMINIO_IRRESTRITO;
+	}
+
+	public boolean isHougou() {
+		return tipo == TipoDominio.HOUGOU;
+	}
+
+	public int getCustoTUAtivacao() {
+		return custoTUAtivacao;
+	}
+
+	public void setCustoTUAtivacao(int custoTUAtivacao) {
+		this.custoTUAtivacao = Math.max(0, custoTUAtivacao);
+	}
+
+	public int getArea() {
+		return coordenadas.size();
 	}
 
 	public Set<Long> getCoordenadas() {
@@ -256,6 +419,25 @@ public class Dominio {
 
 	public boolean isFormatoCircular() {
 		return formatoCircular;
+	}
+
+	public Set<Personagem> getParticipantesHougou() {
+		return Collections.unmodifiableSet(participantesHougou);
+	}
+
+	public void definirParticipantesHougou(Collection<Personagem> participantes) {
+		participantesHougou.clear();
+		if (participantes != null) {
+			for (Personagem p : participantes) {
+				if (p != null) {
+					participantesHougou.add(p);
+				}
+			}
+		}
+	}
+
+	public boolean contemParticipanteHougou(Personagem p) {
+		return p != null && participantesHougou.contains(p);
 	}
 
 	/** Configura uma punição aplicada a quem tenta atravessar a borda do domínio. */

@@ -48,9 +48,11 @@ public class AstrapiVasileas extends FantasmaNobre {
 		manager.getEffectProcessor().aplicarEfeito(conjurador,
 				new Efeito(EFEITO, TipoEfeito.BUFF, 500, Map.of(), 0, 0));
 
-		if (manager.getMainController() != null) {
+		if (manager.getDomainManager().hasMapPort()) {
 			Dominio cerca = new Dominio(ID_DOMINIO, EFEITO, conjurador, epicentro.x(), epicentro.y(),
 					getTamanhoArea(), "zona-dominio-cerca-eletrica");
+			cerca.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+			cerca.setCustoTUAtivacao(getCustoTU());
 			cerca.configurarTesteDestrezaParaSair(obterDanoFalhaSaida(conjurador));
 			manager.getDomainManager().ativarDominioNoMapa(cerca, conjurador, estado);
 			manager.atualizarAuras(estado);

@@ -135,9 +135,9 @@ public class EstadoCombate {
 	 * Atalho que delega ao CombatManager -> CombatController -> MapController.
 	 */
 	public boolean isPersonagemNoDominio(Personagem p, String dominioId) {
-		if (combatManager == null || combatManager.getMainController() == null)
+		if (combatManager == null)
 			return false;
-		return combatManager.getMainController().isPersonagemNoDominio(p, dominioId);
+		return combatManager.getDomainManager().isPersonagemNoDominio(p, dominioId);
 	}
 
 }

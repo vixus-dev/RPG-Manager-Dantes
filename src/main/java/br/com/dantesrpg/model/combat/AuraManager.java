@@ -34,14 +34,16 @@ public class AuraManager {
 
 	/** Processa domínios cujas regras dependem do relógio global de TU. */
 	public void processarTick(EstadoCombate estado, int tempoGlobalAtual) {
-		if (estado == null || getController() == null) return;
+		if (estado == null || !combatManager.getDomainManager().hasMapPort()) return;
 
 		if (tempoGlobalAtual % 25 == 0) {
-			Dominio ciclone = getController().getDominio(
+			Dominio ciclone = combatManager.getDomainManager().getDominio(
 					br.com.dantesrpg.model.fantasmasnobres.GravityCiclone.ID_DOMINIO);
 			if (ciclone != null) {
 				for (Personagem personagem : estado.getCombatentes()) {
-					if (personagem == null || !personagem.isAtivoNoCombate() || !ciclone.contemPersonagem(personagem)) continue;
+					if (personagem == null || !personagem.isAtivoNoCombate()
+							|| !combatManager.getDomainManager().isPersonagemNoDominio(
+									personagem, br.com.dantesrpg.model.fantasmasnobres.GravityCiclone.ID_DOMINIO)) continue;
 					combatManager.getDamageApplicator().aplicarDanoAoAlvo(null, personagem, 4, false,
 							br.com.dantesrpg.model.enums.TipoAcao.AMBIENTE, estado);
 					System.out.println(">>> Gravity Ciclone: " + personagem.getNome() + " sofre 4 de dano.");
@@ -55,12 +57,14 @@ public class AuraManager {
 	}
 
 	private void processarTickCercaEletrica(EstadoCombate estado) {
-		Dominio cerca = getController().getDominio(
+		Dominio cerca = combatManager.getDomainManager().getDominio(
 				br.com.dantesrpg.model.fantasmasnobres.AstrapiVasileas.ID_DOMINIO);
 		if (cerca == null || cerca.getDono() == null) return;
 
 		for (Personagem personagem : estado.getCombatentes()) {
-			if (personagem == null || !personagem.isAtivoNoCombate() || !cerca.contemPersonagem(personagem)) continue;
+			if (personagem == null || !personagem.isAtivoNoCombate()
+					|| !combatManager.getDomainManager().isPersonagemNoDominio(
+							personagem, br.com.dantesrpg.model.fantasmasnobres.AstrapiVasileas.ID_DOMINIO)) continue;
 			if (mesmaFaccao(personagem, cerca.getDono())) {
 				double cura = personagem.getVidaMaxima() * 0.10;
 				personagem.regenerarVidaFracionada(cura, estado, getController());
@@ -215,8 +219,8 @@ public class AuraManager {
 		atualizarTheMastersCall(estado);
 
 		// --- DOMÍNIO JIHŌ GEKKYŪDEN (Lillith) — efeitos por tile ---
-		if (getController() != null) {
-			Dominio jiho = getController().getDominio("jiho_lillith");
+		if (combatManager.getDomainManager().hasMapPort()) {
+			Dominio jiho = buscarDominioOuOriginal("jiho_lillith");
 			if (jiho != null) {
 				Personagem donoJiho = jiho.getDono();
 				String faccaoDono = (donoJiho != null) ? donoJiho.getFaccao() : null;
@@ -225,7 +229,7 @@ public class AuraManager {
 					if (!p.isAtivoNoCombate())
 						continue;
 
-					boolean dentro = jiho.contemPersonagem(p);
+					boolean dentro = combatManager.getDomainManager().isPersonagemNoDominio(p, "jiho_lillith");
 					boolean isAliado = faccaoDono != null && faccaoDono.equals(p.getFaccao());
 
 					if (isAliado) {
@@ -275,8 +279,8 @@ public class AuraManager {
 		}
 
 		// --- DOMÍNIO FIMBULWINTER (Brunhilda) — efeitos por tile ---
-		if (getController() != null) {
-			Dominio fimbul = getController().getDominio("fimbulwinter_brunhilda");
+		if (combatManager.getDomainManager().hasMapPort()) {
+			Dominio fimbul = buscarDominioOuOriginal("fimbulwinter_brunhilda");
 			if (fimbul != null) {
 				Personagem donoFimbul = fimbul.getDono();
 				String faccaoDono = (donoFimbul != null) ? donoFimbul.getFaccao() : null;
@@ -285,7 +289,7 @@ public class AuraManager {
 					if (!p.isAtivoNoCombate())
 						continue;
 
-					boolean dentro = fimbul.contemPersonagem(p);
+					boolean dentro = combatManager.getDomainManager().isPersonagemNoDominio(p, "fimbulwinter_brunhilda");
 					boolean isAliado = faccaoDono != null && faccaoDono.equals(p.getFaccao());
 
 					if (isAliado) {
@@ -399,13 +403,16 @@ public class AuraManager {
 			String faccaoSol = conjurador != null ? conjurador.getFaccao() : sol.getFaccao();
 			boolean ondaAtiva = sol.getEfeitosAtivos().containsKey("Onda de Calor (Ativa)");
 
-			Dominio dominioSol = getController() != null ? getController().getDominio("heatWave_" + sol.getNome()) : null;
+			String idDominioSol = "heatWave_" + sol.getNome();
+			boolean temDominioSol = combatManager.getDomainManager().temDominioOuFusao(idDominioSol);
 
 			for (Personagem p : estado.getCombatentes()) {
 				if (!p.isAtivoNoCombate() || p.equals(sol)) continue;
 
 				int dist = Math.max(Math.abs(p.getPosX() - sx), Math.abs(p.getPosY() - sy));
-				boolean dentro = (dominioSol != null) ? dominioSol.contemPersonagem(p) : (dist <= 3);
+				boolean dentro = temDominioSol
+						? combatManager.getDomainManager().isPersonagemNoDominio(p, idDominioSol)
+						: (dist <= 3);
 
 				boolean temQueimadura = p.getEfeitosAtivos().containsKey("Queimadura Inefável");
 				boolean temMeioDia = p.getEfeitosAtivos().containsKey("Meio Dia");
@@ -465,11 +472,12 @@ public class AuraManager {
 		}
 
 		// Limpeza robusta de domínios visuais de Onda de Calor órfãos ou expirados (Sol inativo ou sem efeito ativo)
-		if (getController() != null) {
+		if (combatManager.getDomainManager().hasMapPort()) {
 			List<String> dominiosARemover = new ArrayList<>();
-			List<String> chavesAtivas = new ArrayList<>(getController().getDominiosAtivos().keySet());
-			for (String idDom : chavesAtivas) {
-				if (idDom.startsWith("heatWave_")) {
+			for (Dominio dom : new ArrayList<>(combatManager.getDomainManager().getDominiosAtivos().values())) {
+				if (dom == null) continue;
+				if (dom.getId().startsWith("heatWave_")) {
+					String idDom = dom.getId();
 					Personagem solDono = estado.getCombatentes().stream()
 							.filter(p -> p.isAtivoNoCombate() && idDom.equals("heatWave_" + p.getNome()))
 							.findFirst()
@@ -477,11 +485,24 @@ public class AuraManager {
 					if (solDono == null || !solDono.getEfeitosAtivos().containsKey("Onda de Calor (Ativa)")) {
 						dominiosARemover.add(idDom);
 					}
+				} else if (dom.isFusao()) {
+					for (Dominio orig : dom.getDominiosOriginais()) {
+						if (orig != null && orig.getId().startsWith("heatWave_")) {
+							String idOrig = orig.getId();
+							Personagem solDono = estado.getCombatentes().stream()
+									.filter(p -> p.isAtivoNoCombate() && idOrig.equals("heatWave_" + p.getNome()))
+									.findFirst()
+									.orElse(null);
+							if (solDono == null || !solDono.getEfeitosAtivos().containsKey("Onda de Calor (Ativa)")) {
+								dominiosARemover.add(idOrig);
+							}
+						}
+					}
 				}
 			}
 			for (String idDom : dominiosARemover) {
 				System.out.println("MAPA: Limpando domínio [" + idDom + "] (Sol inativo ou Onda de Calor expirada).");
-				getController().removerDominio(idDom);
+				combatManager.getDomainManager().encerrarDominioPorId(idDom, estado);
 			}
 		}
 
@@ -533,16 +554,16 @@ public class AuraManager {
 	}
 
 	private void atualizarCercaEletrica(EstadoCombate estado) {
-		if (estado == null || getController() == null) return;
-		Dominio cerca = getController().getDominio(
-				br.com.dantesrpg.model.fantasmasnobres.AstrapiVasileas.ID_DOMINIO);
+		if (estado == null || !combatManager.getDomainManager().hasMapPort()) return;
+		String idCerca = br.com.dantesrpg.model.fantasmasnobres.AstrapiVasileas.ID_DOMINIO;
+		Dominio cerca = buscarDominioOuOriginal(idCerca);
 
 		for (Personagem personagem : estado.getCombatentes()) {
 			if (personagem == null) continue;
-			boolean aliadoDentro = cerca != null && cerca.getDono() != null && personagem.isAtivoNoCombate()
-					&& cerca.contemPersonagem(personagem) && mesmaFaccao(personagem, cerca.getDono());
-			boolean inimigoDentro = cerca != null && cerca.getDono() != null && personagem.isAtivoNoCombate()
-					&& cerca.contemPersonagem(personagem) && !mesmaFaccao(personagem, cerca.getDono());
+			boolean naCerca = cerca != null && cerca.getDono() != null && personagem.isAtivoNoCombate()
+					&& combatManager.getDomainManager().isPersonagemNoDominio(personagem, idCerca);
+			boolean aliadoDentro = naCerca && mesmaFaccao(personagem, cerca.getDono());
+			boolean inimigoDentro = naCerca && !mesmaFaccao(personagem, cerca.getDono());
 			boolean temRestauracao = personagem.getEfeitosAtivos().containsKey("Restauração da Cerca Elétrica");
 			boolean temDebuff = personagem.getEfeitosAtivos().containsKey("Supressão da Cerca Elétrica");
 
@@ -630,9 +651,11 @@ public class AuraManager {
 					TipoEfeito.BUFF, 400, Map.of(), 0, 0);
 			combatManager.getEffectProcessor().aplicarEfeito(ator, efeitoRingue);
 
-			if (getController() != null) {
+			if (combatManager.getDomainManager().hasMapPort()) {
 				Dominio ringue = new Dominio("ringue_alexei", "Ringue da Vontade", ator,
 						ator.getPosX(), ator.getPosY(), 7, "zona-dominio-alexei");
+				ringue.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+				ringue.setCustoTUAtivacao(40);
 				combatManager.getDomainManager().ativarDominioNoMapa(ringue, ator, estado);
 			}
 		}
@@ -645,9 +668,11 @@ public class AuraManager {
 
 			br.com.dantesrpg.model.fantasmasnobres.ApostadorIncansavel.ativarEfeitoDominio(ator);
 
-			if (getController() != null) {
+			if (combatManager.getDomainManager().hasMapPort()) {
 				Dominio dominio = new Dominio("dominio_lyria", "Domínio: Idle Death Gamble", ator,
 						ator.getPosX(), ator.getPosY(), 7, "zona-dominio-lyria");
+				dominio.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+				dominio.setCustoTUAtivacao(50);
 				combatManager.getDomainManager().ativarDominioNoMapa(dominio, ator, estado);
 			}
 		}
@@ -671,9 +696,11 @@ public class AuraManager {
 			Efeito dominioMarker = new Efeito("Jihō Gekkyūden", TipoEfeito.BUFF, 500, Map.of(), 0, 0);
 			combatManager.getEffectProcessor().aplicarEfeito(ator, dominioMarker);
 
-			if (getController() != null) {
+			if (combatManager.getDomainManager().hasMapPort()) {
 				Dominio jiho = new Dominio("jiho_lillith", "Jihō Gekkyūden", ator,
 						ator.getPosX(), ator.getPosY(), 7, "zona-dominio-lillith");
+				jiho.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+				jiho.setCustoTUAtivacao(30);
 				jiho.setTexturePath("/effects/sangue_negro.png");
 				combatManager.getDomainManager().ativarDominioNoMapa(jiho, ator, estado);
 			}
@@ -688,9 +715,11 @@ public class AuraManager {
 			Efeito dominioMarker = new Efeito("Fimbulwinter", TipoEfeito.BUFF, 600, Map.of(), 0, 0);
 			combatManager.getEffectProcessor().aplicarEfeito(ator, dominioMarker);
 
-			if (getController() != null) {
+			if (combatManager.getDomainManager().hasMapPort()) {
 				Dominio fimbul = new Dominio("fimbulwinter_brunhilda", "Fimbulwinter", ator,
 						ator.getPosX(), ator.getPosY(), 7, "zona-dominio-fimbulwinter");
+				fimbul.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+				fimbul.setCustoTUAtivacao(50);
 				// Sem overlay texture para fimbulwinter já que a cor de fundo do CSS dá a atmosfera azul gelada
 				combatManager.getDomainManager().ativarDominioNoMapa(fimbul, ator, estado);
 			}
@@ -706,9 +735,11 @@ public class AuraManager {
 			Efeito dominioMarker = new Efeito("Lua Sombria", TipoEfeito.BUFF, 1000, Map.of(), 0, 0);
 			combatManager.getEffectProcessor().aplicarEfeito(ator, dominioMarker);
 
-			if (getController() != null) {
+			if (combatManager.getDomainManager().hasMapPort()) {
 				Dominio luaSombria = new Dominio("lua_sombria", "Lua Sombria", ator,
 						ator.getPosX(), ator.getPosY(), 7, "zona-dominio-luasombria");
+				luaSombria.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+				luaSombria.setCustoTUAtivacao(0);
 				luaSombria.setTexturePath("/effects/sombra.png");
 				combatManager.getDomainManager().ativarDominioNoMapa(luaSombria, ator, estado);
 			}
@@ -830,6 +861,23 @@ public class AuraManager {
 
 	private int calcularDistanciaQuadrada(Personagem p, int cx, int cy) {
 		return Math.max(Math.abs(p.getPosX() - cx), Math.abs(p.getPosY() - cy));
+	}
+
+	private Dominio buscarDominioOuOriginal(String id) {
+		Dominio direto = combatManager.getDomainManager().getDominio(id);
+		if (direto != null) {
+			return direto;
+		}
+		for (Dominio ativo : combatManager.getDomainManager().getDominiosAtivos().values()) {
+			if (ativo != null && ativo.isFusao()) {
+				for (Dominio orig : ativo.getDominiosOriginais()) {
+					if (orig != null && id.equals(orig.getId())) {
+						return orig;
+					}
+				}
+			}
+		}
+		return null;
 	}
 
 	private boolean mesmaFaccao(Personagem a, Personagem b) {

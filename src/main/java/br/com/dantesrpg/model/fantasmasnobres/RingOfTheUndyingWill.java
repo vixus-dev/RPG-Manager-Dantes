@@ -25,12 +25,12 @@ public class RingOfTheUndyingWill extends FantasmaNobre {
 
 	@Override
 	public int getCustoMana() {
-		return 0;
+		return -2;
 	}
 
 	@Override
 	public int getCustoTU() {
-		return 50;
+		return 40;
 	}
 
 	@Override

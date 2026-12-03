@@ -2,7 +2,6 @@ package br.com.dantesrpg.model.habilidades.boss;
 
 import br.com.dantesrpg.model.*;
 import br.com.dantesrpg.model.enums.*;
-import br.com.dantesrpg.model.map.Dominio;
 import br.com.dantesrpg.model.util.ContratoDeVida;
 import br.com.dantesrpg.model.util.ContratoDeVidaUtils;
 import java.util.*;
@@ -34,10 +33,7 @@ public class SitInBalance extends Habilidade {
 		int duracaoRestante = (aura != null) ? aura.getDuracaoTURestante() : 500;
 
 		// Busca o domínio para checar quem está dentro
-		Dominio dominio = null;
-		if (manager.getMainController() != null) {
-			dominio = manager.getMainController().getDominio("falsa_justica");
-		}
+		boolean temDominioJustica = manager.getDomainManager().temDominioOuFusao("falsa_justica");
 
 		// Aplica Contrato de Vida em todos os oponentes dentro da névoa
 		for (Personagem p : estado.getCombatentes()) {
@@ -46,10 +42,8 @@ public class SitInBalance extends Habilidade {
 			if (p.getFaccao() != null && p.getFaccao().equals(conjurador.getFaccao()))
 				continue;
 
-			boolean dentro = true;
-			if (dominio != null) {
-				dentro = dominio.contemPersonagem(p);
-			}
+			boolean dentro = !temDominioJustica
+					|| manager.getDomainManager().isPersonagemNoDominio(p, "falsa_justica");
 
 			if (dentro) {
 				// Contrato = 50% da vida máxima do jogador, via util central (acumula com outros).
