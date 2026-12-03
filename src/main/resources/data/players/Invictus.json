@@ -31,25 +31,28 @@
   "xpAtual": 0,
   "vidaMaximaBase": 215.0,
   "classe": "Campeão",
+  "corrupcao": {
+    "acumulos": 99
+  },
   "armasEquipadas": [
     "manopla do regente"
   ],
   "nome": "Invictus",
   "segmentos": 0,
   "grau": 0,
-  "posX": 4,
-  "posY": 5,
+  "posX": 5,
+  "posY": 4,
   "vidas": 0,
   "amuleto2": "Colar dos Ventos Incansáveis",
   "amuleto1": "Colar dos Ventos Incansáveis",
-  "manaAtual": 4.5,
+  "manaAtual": 2.5,
   "escudoDivinoAtual": 0.0,
   "raca": "Humano",
   "nivel": 10,
   "racaData": {
     "contratoAtivoDividaRestante": 0.0,
-    "estadoEmprestimo": "NENHUM",
-    "vidaNegativaAcumulada": 0.0,
+    "estadoEmprestimo": "RECUPERADO",
+    "vidaNegativaAcumulada": 19.68319907499997,
     "contratoAtivoValorTotal": 0.0,
     "filaContratos": []
   },

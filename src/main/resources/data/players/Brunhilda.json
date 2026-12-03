@@ -1,6 +1,6 @@
 {
   "iniciativaBase": 22,
-  "pecado": 12,
+  "pecado": 24,
   "atributosBase": {
     "FORCA": 17,
     "PERCEPCAO": 2,
@@ -22,8 +22,8 @@
     "bronze": 10000
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 155.0,
-  "contadorTU": -642,
+  "vidaAtual": 37.0,
+  "contadorTU": 3,
   "fantasmaNobre": "Fimbulwinter",
   "armaduraEquipada": "Armadura Leviatã",
   "armaEquipada": "Tridente",
@@ -41,18 +41,21 @@
   "xpAtual": 2100,
   "vidaMaximaBase": 55.0,
   "classe": "Barbaro",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
     "Tridente"
   ],
   "nome": "Brunhilda",
   "segmentos": 0,
   "grau": 0,
-  "posX": 2,
-  "posY": 14,
+  "posX": 4,
+  "posY": 5,
   "vidas": 0,
   "amuleto2": "Colar de Tinta Seca",
   "amuleto1": "Medalhão da Promessa",
-  "manaAtual": 5.5,
+  "manaAtual": 3.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Orc",
   "nivel": 8,

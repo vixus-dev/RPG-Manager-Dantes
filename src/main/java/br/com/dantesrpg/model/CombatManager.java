@@ -49,6 +49,7 @@ public class CombatManager {
 	private Random random = new Random();
 	private CombatController mainController;
 	private AcaoMestreInput lastInput;
+	private Personagem ultimoInimigoAtingidoNaAcao;
 	private Personagem atorAtualAnterior;
 	private TipoAcao ultimoTipoAcao = TipoAcao.MOVIMENTO;
 	private Runnable pendingMunicaoConsumption;
@@ -481,6 +482,7 @@ public class CombatManager {
 
 				// Avança o tempo das maldições ativas
 				br.com.dantesrpg.model.util.MaldicaoUtils.avancarTempoMaldicoes(p, 1);
+				br.com.dantesrpg.model.util.ContratoDeVidaUtils.avancarTempoContratos(p, 1);
 
 				// CHECK DE TEMPO DA RAÇA (PRIORIDADE ABSOLUTA)
 				if (p.getRaca() != null) {
@@ -491,7 +493,8 @@ public class CombatManager {
 					continue;
 
 				// Efeitos de Terreno Constantes (como Areia e Água)
-				if (mainController != null && mainController.getMapController() != null) {
+				if (mainController != null && mainController.getMapController() != null
+						&& !domainManager.estaEmHougou(p)) {
 					br.com.dantesrpg.controller.MapController map = mainController.getMapController();
 					if (mainController.isPlayer(p)) {
 						br.com.dantesrpg.model.combat.SubmersaoProcessor.processarTick(p, map, tempoGlobalAtual);
@@ -750,7 +753,7 @@ public class CombatManager {
 						p.registrarDanoSofrido(danoReal, tempoGlobalAtual);
 					}
 
-					if (efeitoObj.getDuracaoTURestante() <= 0) {
+					if (efeitoObj.expirou()) {
 						efeitosARemover.add(nomeEfeito);
 					}
 				}
@@ -768,69 +771,17 @@ public class CombatManager {
 							if (nomeEfeito.equals("Estado Dourado") && p.getRaca() instanceof Elfo) {
 								((Elfo) p.getRaca()).onEstadoDouradoEnd(p, estado);
 							}
-							if (nomeEfeito.equals("Ringue da Vontade") && mainController != null) {
-								mainController.removerDominio("ringue_alexei");
-								domainManager.limparFusoesComDominio("ringue_alexei");
-							}
-							if (nomeEfeito.equals("Domínio: Idle Death Gamble") && mainController != null) {
-								mainController.removerDominio("dominio_lyria");
-								domainManager.limparFusoesComDominio("dominio_lyria");
-								// Limpa Estrelas da Sorte ao expirar o domínio
-								p.removerEfeito("Estrelas da Sorte");
-							}
-							if (nomeEfeito.equals("Jihō Gekkyūden") && mainController != null) {
-								mainController.removerDominio("jiho_lillith");
-								domainManager.limparFusoesComDominio("jiho_lillith");
-
-								// Exaustão narrativa: Lillith fica 100 TU sem poder agir
-								Efeito exausto = new Efeito("Exausto pelo Jihō Gekkyūden",
-										br.com.dantesrpg.model.enums.TipoEfeito.DEBUFF, 100,
-										java.util.Map.of(), 0, 0);
-								p.adicionarEfeito(exausto);
-								System.out.println(">>> " + p.getNome()
-										+ " está exausta pela Expansão de Domínio por 100 TU.");
-							}
-							if (nomeEfeito.equals("Lua Sombria") && mainController != null) {
-								mainController.removerDominio("lua_sombria");
-								domainManager.limparFusoesComDominio("lua_sombria");
-							}
-							if (nomeEfeito.equals("Fimbulwinter") && mainController != null) {
-								mainController.removerDominio("fimbulwinter_brunhilda");
-								domainManager.limparFusoesComDominio("fimbulwinter_brunhilda");
-								br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.reverterFimbulwinter(p);
-							}
 							if (nomeEfeito.equals("Modo Justiça")) {
 								br.com.dantesrpg.model.fantasmasnobres.ModoPolaris.reverterParaPolaris(p);
-							}
-							if (nomeEfeito.equals("Falsa Justiça") && mainController != null) {
-								mainController.removerDominio("falsa_justica");
-								domainManager.limparFusoesComDominio("falsa_justica");
-								br.com.dantesrpg.model.fantasmasnobres.AndJusticeForMySelf
-										.reverterHabilidades(p);
-								System.out.println(">>> " + p.getNome()
-										+ " — A Falsa Justiça se dissipou.");
 							}
 							if (nomeEfeito.equals("Despertar Divino")) {
 								br.com.dantesrpg.model.fantasmasnobres.RevelacaoDeYaweh
 										.reverterDespertarDivino(p);
 							}
-							if (nomeEfeito.equals(br.com.dantesrpg.model.fantasmasnobres.GravityCiclone.EFEITO)
-									&& mainController != null) {
-								mainController.removerDominio(
-										br.com.dantesrpg.model.fantasmasnobres.GravityCiclone.ID_DOMINIO);
-								domainManager.limparFusoesComDominio(
-										br.com.dantesrpg.model.fantasmasnobres.GravityCiclone.ID_DOMINIO);
-							}
-							if (nomeEfeito.equals(br.com.dantesrpg.model.fantasmasnobres.AstrapiVasileas.EFEITO)
-									&& mainController != null) {
-								mainController.removerDominio(
-										br.com.dantesrpg.model.fantasmasnobres.AstrapiVasileas.ID_DOMINIO);
-								domainManager.limparFusoesComDominio(
-										br.com.dantesrpg.model.fantasmasnobres.AstrapiVasileas.ID_DOMINIO);
-							}
 							if (nomeEfeito.equals("ALL OUT PIRATE")) {
 								br.com.dantesrpg.model.habilidades.boss.AllOutPirate.reverter(p);
 							}
+							domainManager.aoExpirarEfeitoDominio(p, nomeEfeito, estado);
 						}
 					}
 					if (statsChanged) {
@@ -854,10 +805,16 @@ public class CombatManager {
 	// ========== RESOLUÇÃO DE AÇÃO ==========
 
 	public void resolverAcao(AcaoMestreInput input, EstadoCombate estado) {
-		this.lastInput = input;
+		iniciarRastreamentoAcao(input);
 		if (input == null || input.getAtor() == null)
 			return;
 		Personagem ator = input.getAtor();
+		try {
+			if (ator.getRaca() != null) ator.getRaca().prepararDadosAcao(input);
+		} catch (IllegalArgumentException erro) {
+			System.out.println(">>> AÇÃO BLOQUEADA: " + erro.getMessage());
+			return;
+		}
 		if (input.getHabilidade() != null
 				&& ator.isHabilidadeBloqueadaPorCoral(input.getHabilidade().getNome())) {
 			System.out.println(">>> AÇÃO BLOQUEADA: o coral impede o uso de ["
@@ -883,6 +840,27 @@ public class CombatManager {
 
 		List<Personagem> alvos = input.getAlvos();
 		Habilidade habilidade = input.getHabilidade();
+		if (habilidade instanceof br.com.dantesrpg.model.habilidades.classe.QuebraOssos quebra) {
+			quebra.setOpcaoSelecionada(input.getOpcaoEscolhida());
+		}
+		boolean tinhaAlvoExplicito = (alvos != null && !alvos.isEmpty());
+		boolean precisaChecarIsolamentoAlvos = (habilidade == null)
+				|| (habilidade.getTipoAlvo() != TipoAlvo.SI_MESMO
+						&& habilidade.getTipoAlvo() != TipoAlvo.AREA
+						&& habilidade.getTipoAlvo() != TipoAlvo.EQUIPE);
+		if (tinhaAlvoExplicito && precisaChecarIsolamentoAlvos) {
+			List<Personagem> alvosPermitidos = new ArrayList<>();
+			for (Personagem alvo : alvos) {
+				if (alvo != null && domainManager.podemInteragir(ator, alvo)) {
+					alvosPermitidos.add(alvo);
+				}
+			}
+			alvos = alvosPermitidos;
+			if (alvos.isEmpty()) {
+				System.out.println(">>> AÇÃO BLOQUEADA: Alvo(s) isolado(s) por Domínio ou Hougou.");
+				return;
+			}
+		}
 		if (habilidade != null) {
 			String motivoBloqueio = habilidade.getMotivoBloqueio(ator, alvos, estado);
 			if (motivoBloqueio != null) {
@@ -903,11 +881,8 @@ public class CombatManager {
 				br.com.dantesrpg.model.fantasmasnobres.ApostadorIncansavel.processarAposta(ator, d1, d2, d3, estado);
 
 				if (ator.getEfeitosAtivos().containsKey("JACKPOT!")) {
-					if (mainController != null) {
-						mainController.removerDominio("dominio_lyria");
-						domainManager.limparFusoesComDominio("dominio_lyria");
-						System.out.println(">>> JACKPOT! O Domínio visual foi encerrado.");
-					}
+					domainManager.encerrarDominioPorId("dominio_lyria", estado);
+					System.out.println(">>> JACKPOT! O Domínio visual foi encerrado.");
 				}
 			}
 		}
@@ -920,7 +895,8 @@ public class CombatManager {
 			System.out.println(">>> Caçada: Disparando " + numTiros + " tiros...");
 
 			List<Personagem> inimigosVivos = estado.getCombatentes().stream()
-					.filter(p -> p.isAtivoNoCombate() && !p.getFaccao().equals(ator.getFaccao()))
+					.filter(p -> p.isAtivoNoCombate() && !p.getFaccao().equals(ator.getFaccao())
+							&& domainManager.podemInteragir(ator, p))
 					.collect(Collectors.toList());
 
 			if (inimigosVivos.isEmpty()) {
@@ -1059,10 +1035,7 @@ public class CombatManager {
 				String escolha = input.getOpcaoEscolhida();
 				if (escolha == null)
 					escolha = "Poder";
-				if (!alvos.isEmpty()) {
-					((br.com.dantesrpg.model.habilidades.classe.Bencao) habilidade).executarComEscolha(alvos.get(0),
-							escolha);
-				}
+				((br.com.dantesrpg.model.habilidades.classe.Bencao) habilidade).executarComEscolha(alvos, escolha);
 
 			} else if (habilidade instanceof br.com.dantesrpg.model.habilidades.classe.SintetizarPocao) {
 				String escolha = input.getOpcaoEscolhida();
@@ -1153,6 +1126,127 @@ public class CombatManager {
 			ator.setUltimaHabilidadeUsada(normalizarHabilidadeCopiavelParaClone(habilidade));
 		}
 		effectProcessor.verificarManaPassivaModoJustica(ator, estado);
+		atualizarDirecaoAposAcao(ator, input, alvos);
+	}
+
+	public void iniciarRastreamentoAcao(AcaoMestreInput input) {
+		this.lastInput = input;
+		this.ultimoInimigoAtingidoNaAcao = null;
+	}
+
+	public void registrarInimigoAtingido(Personagem atacante, Personagem alvo) {
+		if (atacante == null || alvo == null || atacante == alvo || mesmaFaccao(atacante, alvo)) {
+			return;
+		}
+		if (lastInput != null && lastInput.getAtor() == atacante) {
+			this.ultimoInimigoAtingidoNaAcao = alvo;
+			if (isGolpeEmAreaComCentro(lastInput)) {
+				if (virarParaEpicentroDoAlvo(atacante, lastInput, alvo)) {
+					return;
+				}
+			}
+		}
+		atacante.virarParaAlvo(alvo);
+	}
+
+	public static boolean isGolpeEmAreaComCentro(AcaoMestreInput input) {
+		if (input == null || input.getAreasSelecionadas().isEmpty()) {
+			return false;
+		}
+		TipoAlvo tipoAlvo = resolverTipoAlvoAcao(input);
+		return tipoAlvo != TipoAlvo.AREA
+				&& tipoAlvo != TipoAlvo.SI_MESMO
+				&& tipoAlvo != TipoAlvo.EQUIPE;
+	}
+
+	private boolean virarParaEpicentroDoAlvo(Personagem ator, AcaoMestreInput input, Personagem alvoAtingido) {
+		List<AcaoMestreInput.AreaSelecionada> areas = input.getAreasSelecionadas();
+		if (areas.isEmpty()) {
+			return false;
+		}
+		br.com.dantesrpg.model.map.CoordenadaMapa epicentroEscolhido = null;
+		if (alvoAtingido != null) {
+			for (int i = areas.size() - 1; i >= 0; i--) {
+				AcaoMestreInput.AreaSelecionada area = areas.get(i);
+				if (area.alvos().contains(alvoAtingido)) {
+					epicentroEscolhido = area.epicentro();
+					break;
+				}
+			}
+		}
+		if (epicentroEscolhido == null) {
+			for (int i = areas.size() - 1; i >= 0; i--) {
+				AcaoMestreInput.AreaSelecionada area = areas.get(i);
+				boolean acertouInimigo = area.alvos().stream()
+						.anyMatch(a -> a != null && a != ator && !mesmaFaccao(ator, a));
+				if (acertouInimigo) {
+					epicentroEscolhido = area.epicentro();
+					break;
+				}
+			}
+		}
+		if (epicentroEscolhido == null) {
+			epicentroEscolhido = areas.get(areas.size() - 1).epicentro();
+		}
+		return epicentroEscolhido != null && ator.virarParaCelula(epicentroEscolhido.x(), epicentroEscolhido.y());
+	}
+
+	public static TipoAlvo resolverTipoAlvoAcao(AcaoMestreInput input) {
+		if (input == null) {
+			return TipoAlvo.INDIVIDUAL;
+		}
+		if (input.getHabilidade() != null) {
+			return input.getHabilidade().getTipoAlvoEfetivo();
+		}
+		if (input.getFantasmaNobre() != null) {
+			TipoAlvo tipoFn = input.getFantasmaNobre().getTipoAlvo();
+			if (tipoFn == TipoAlvo.MULTI_AOE && input.getFantasmaNobre().getSubtipoArea() != null) {
+				return input.getFantasmaNobre().getSubtipoArea();
+			}
+			return tipoFn != null ? tipoFn : TipoAlvo.INDIVIDUAL;
+		}
+		if (input.getItemSendoUsado() != null) {
+			return TipoAlvo.SI_MESMO;
+		}
+		Personagem ator = input.getAtor();
+		List<Arma> armas = input.getArmasSelecionadas();
+		Arma arma = (armas != null && !armas.isEmpty())
+				? armas.get(0)
+				: (ator != null ? ator.getArmaEquipada() : null);
+		if (arma == null) {
+			return TipoAlvo.INDIVIDUAL;
+		}
+		if (input.getModoAtaque() == ModoAtaque.CORONHADA && arma.hasAtaqueAlternativoBasico()) {
+			TipoAlvo alt = arma.getTipoAlvoAtaqueAlternativoBasico();
+			return alt != null ? alt : TipoAlvo.INDIVIDUAL;
+		}
+		TipoAlvo padrao = arma.getTipoAlvo();
+		return padrao != null ? padrao : TipoAlvo.INDIVIDUAL;
+	}
+
+	public void atualizarDirecaoAposAcao(Personagem ator, AcaoMestreInput input, List<Personagem> alvosResolvidos) {
+		if (ator == null || input == null) {
+			return;
+		}
+		if (isGolpeEmAreaComCentro(input) && virarParaEpicentroDoAlvo(ator, input, ultimoInimigoAtingidoNaAcao)) {
+			return;
+		}
+
+		if (ultimoInimigoAtingidoNaAcao != null && ultimoInimigoAtingidoNaAcao != ator
+				&& !mesmaFaccao(ator, ultimoInimigoAtingidoNaAcao)) {
+			ator.virarParaAlvo(ultimoInimigoAtingidoNaAcao);
+			return;
+		}
+
+		if (alvosResolvidos != null) {
+			for (int i = alvosResolvidos.size() - 1; i >= 0; i--) {
+				Personagem alvo = alvosResolvidos.get(i);
+				if (alvo != null && alvo != ator && !mesmaFaccao(ator, alvo)) {
+					ator.virarParaAlvo(alvo);
+					return;
+				}
+			}
+		}
 	}
 
 	public boolean tentarAcionarGatilhoVeloz(Personagem defensor, Personagem atacante, EstadoCombate estado) {
@@ -1529,6 +1623,9 @@ for (Personagem p : jogadoresVivos) {
 	// ========== TERRENO PERIGOSO ==========
 
 	public void resolverTerrenoPerigoso(Personagem ator, MapController map, EstadoCombate estado) {
+		if (ator != null && domainManager.estaEmHougou(ator)) {
+			return;
+		}
 		EfeitoInstance efeitoSolo = map.getEfeitoNoSolo(ator.getPosX(), ator.getPosY());
 
 		if (efeitoSolo == null)
@@ -1709,7 +1806,7 @@ for (Personagem p : jogadoresVivos) {
 		}
 
 		if (conjurador.getEfeitosAtivos().containsKey("Domínio: Idle Death Gamble")
-				&& mainController != null && mainController.isPersonagemNoDominio(conjurador, "dominio_lyria")) {
+				&& domainManager.isPersonagemNoDominio(conjurador, "dominio_lyria")) {
 			modTU -= 0.25;
 			System.out.println(">>> Idle Death Gamble: Custo de TU reduzido em 25%!");
 		}
@@ -1780,6 +1877,8 @@ for (Personagem p : jogadoresVivos) {
 
 		for (Personagem p : estado.getCombatentes()) {
 			if (!p.isAtivoNoCombate())
+				continue;
+			if (!domainManager.podemInteragir(ator, p))
 				continue;
 
 			boolean isAliado = p.getFaccao().equals(ator.getFaccao());

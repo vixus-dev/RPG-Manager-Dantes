@@ -445,16 +445,24 @@ public class ReforcosDialogService {
 			}
 			String nomeBaseImagem = nameBase;
 			String idBestiarioSelecionado = lvBestiario.getSelectionModel().getSelectedItem();
+			Map<String, Object> dadosBestiario = null;
 			if (idBestiarioSelecionado != null && bestiarioMap != null) {
-				Map<String, Object> data = bestiarioMap.get(idBestiarioSelecionado);
-				if (data != null) {
-					nomeBaseImagem = (String) data.getOrDefault("nomeBaseImagem", data.getOrDefault("nome", nameBase));
+				dadosBestiario = bestiarioMap.get(idBestiarioSelecionado);
+				if (dadosBestiario != null) {
+					nomeBaseImagem = (String) dadosBestiario.getOrDefault("nomeBaseImagem",
+							dadosBestiario.getOrDefault("nome", nameBase));
 				}
 			}
 			
 			Personagem aliado = criarInimigoAliado(nameAliado, tfRace.getText(), spGrau.getValue(), 
 				spHP.getValue(), spMana.getValue(), cbArmaEnemy.getValue(), cbPeso.getValue(), 
 				new ArrayList<>(lvSelecionadas.getItems()), spAgi.getValue(), spDef.getValue(), nomeBaseImagem);
+			if (dadosBestiario != null) {
+				BestiarioSpawnService.aplicarPorteDoBestiario(aliado, dadosBestiario);
+			}
+			if (idBestiarioSelecionado != null && !idBestiarioSelecionado.isBlank()) {
+				aliado.setBestiarioId(idBestiarioSelecionado);
+			}
 			
 			adicionarAoCombate(aliado);
 			refreshLists.run();

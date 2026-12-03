@@ -105,6 +105,10 @@ public class KnockbackProcessor {
 
 		alvo.setPosX(resultado.getPosicaoFinalX());
 		alvo.setPosY(resultado.getPosicaoFinalY());
+		if (combatManager != null) {
+			combatManager.getDomainManager().aoSairDeDominio(
+					alvo, origemX, origemY, resultado.getPosicaoFinalX(), resultado.getPosicaoFinalY());
+		}
 
 		System.out.printf(
 			">>> EMPUXO: %s foi arremessado de (%d,%d) para (%d,%d) [%d tile(s)]%s%n",

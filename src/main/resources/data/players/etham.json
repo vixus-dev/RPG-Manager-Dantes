@@ -10,11 +10,11 @@
     "DESTREZA": 6,
     "SORTE": 6,
     "INSPIRACAO": 3,
-    "SAGACIDADE": 10,
+    "SAGACIDADE": 12,
     "TOPOR": 4
   },
   "escudoSangueAtual": 0.0,
-  "pontosParaDistribuir": 2,
+  "pontosParaDistribuir": 0,
   "escudoNormalAtual": 0.0,
   "carteira": {
     "prata": 0,
@@ -23,7 +23,7 @@
   },
   "faccao": "JOGADOR",
   "vidaAtual": 27.200000000000003,
-  "contadorTU": 100,
+  "contadorTU": 0,
   "fantasmaNobre": "AcertoDeContas",
   "armaEquipada": "Pistola de fogo",
   "inventario": {
@@ -33,6 +33,9 @@
   "xpAtual": 15,
   "vidaMaximaBase": 42.0,
   "classe": "Mestre das Balas",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
     {
       "municaoAtual": 6,
@@ -47,7 +50,7 @@
   "segmentos": 0,
   "grau": 0,
   "posX": 5,
-  "posY": 5,
+  "posY": 4,
   "vidas": 0,
   "manaAtual": 7.0,
   "escudoDivinoAtual": 0.0,

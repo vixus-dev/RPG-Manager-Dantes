@@ -1,5 +1,6 @@
 {
   "iniciativaBase": 11,
+  "pecado": 3,
   "atributosBase": {
     "FORCA": 9,
     "PERCEPCAO": 3,
@@ -22,8 +23,6 @@
   },
   "faccao": "JOGADOR",
   "vidaAtual": -260.0,
-  "pecado": 3,
-  "vidas": 0,
   "contadorTU": 1,
   "armaduraEquipada": "Armadura do Mestre",
   "armaEquipada": "Ataduras de Ferro",
@@ -31,14 +30,18 @@
   "xpAtual": 0,
   "vidaMaximaBase": 175.0,
   "classe": "???",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
     "Ataduras de Ferro"
   ],
   "nome": "Atlas",
   "segmentos": 0,
   "grau": 0,
-  "posX": 5,
+  "posX": 4,
   "posY": 5,
+  "vidas": 0,
   "amuleto2": "Anel de Rei",
   "amuleto1": "Anel de Rei",
   "manaAtual": 8.0,

@@ -1,4 +1,7 @@
 package br.com.dantesrpg.model;
+import br.com.dantesrpg.model.util.ComboUtils;
+import br.com.dantesrpg.model.habilidades.classe.Overpunch;
+import br.com.dantesrpg.model.habilidades.classe.Combo;
 
 import br.com.dantesrpg.model.classes.Alquimista;
 import br.com.dantesrpg.model.classes.Feiticeiro;
@@ -109,9 +112,13 @@ public class Personagem {
 	private String andar = "Não informado";
 	private String jsonFileName;
 	private String nomeBaseImagem;
+	private String bestiarioId;
 	private int segmentosVida = 0;
 	private int tamanhoX = 1;
 	private int tamanhoY = 1;
+	private double altura = 0.0;
+	private double direcaoMapa = 0.0;
+	private boolean direcaoDefinida = false;
 
 	// === CLONES/INVOCAÇÕES ===
 	private Personagem mestreInvocador;
@@ -480,8 +487,11 @@ public class Personagem {
 		this.taxaCritica = Math.max(0, Math.min(this.taxaCritica, 1.0));
 		this.vidaMaxima = Math.max(1.0, this.vidaMaxima);
 		this.vidaAtual = Math.min(this.vidaAtual, this.vidaMaxima);
-		this.manaAtual = Math.min(this.manaAtual, this.manaMaxima);
-		this.armaduraTotal = Math.max(0, this.armaduraTotal);
+		this.manaMaxima = Math.max(0.0, this.manaMaxima);
+		this.manaAtual = Math.max(0.0, Math.min(this.manaAtual, this.manaMaxima));
+		this.armaduraTotal = Math.max(0, this.armaduraTotal)
+				- br.com.dantesrpg.model.util.CorrupcaoUtils.getReducaoArmadura(
+						br.com.dantesrpg.model.util.CorrupcaoUtils.getAcumulos(this));
 
 		this.reducaoDanoArmadura = ArmaduraUtils.calcularReducaoPorPontos(this.armaduraTotal);
 
@@ -548,6 +558,22 @@ public class Personagem {
 
 	public void adicionarEfeito(Efeito efeito) {
 		getEffectsManager().adicionarEfeito(efeito);
+	}
+
+	public void adicionarEfeito(Efeito efeito, EstadoCombate estado, CombatManager manager) {
+		getEffectsManager().adicionarEfeito(efeito, estado, manager);
+	}
+
+	public Efeito removerEfeitoPeloMestre(String nomeEfeito) {
+		return getEffectsManager().removerEfeitoPeloMestre(nomeEfeito);
+	}
+
+	public void restaurarCorrupcao(int acumulos) {
+		getEffectsManager().restaurarCorrupcao(acumulos);
+	}
+
+	public int getBonusAlcanceAtaques() {
+		return br.com.dantesrpg.model.util.CorrupcaoUtils.getBonusAlcance(this);
 	}
 
 	public Efeito removerEfeito(String nomeEfeito) {
@@ -645,8 +671,27 @@ public class Personagem {
 
 	public List<Habilidade> getHabilidadesDeClasse() {
 		List<Habilidade> combinadas = new ArrayList<>();
-		if (habilidadesDeClasse != null)
-			combinadas.addAll(habilidadesDeClasse);
+		if (habilidadesDeClasse != null) {
+			for (Habilidade habilidade : habilidadesDeClasse) {
+				if (habilidade instanceof Overpunch) continue;
+				if (habilidade instanceof Combo
+						&& ComboUtils.isPermanente(this)) {
+					combinadas.add(new Combo(true));
+					combinadas.add(new Overpunch());
+				} else if (habilidade instanceof Combo) {
+					combinadas.add(new Combo());
+				} else {
+					if (classe instanceof br.com.dantesrpg.model.classes.Barbaro) {
+						combinadas.add(br.com.dantesrpg.model.classes.Barbaro.adaptarHabilidade(habilidade, nivel));
+					} else if (classe instanceof br.com.dantesrpg.model.classes.Campeao) {
+						combinadas.add(br.com.dantesrpg.model.classes.Campeao.adaptarHabilidade(habilidade, nivel));
+					} else {
+						combinadas.add(classe instanceof br.com.dantesrpg.model.classes.Pugilista
+								? br.com.dantesrpg.model.classes.Pugilista.adaptarHabilidade(habilidade, nivel) : habilidade);
+					}
+				}
+			}
+		}
 		if (habilidadesExtras != null)
 			combinadas.addAll(habilidadesExtras);
 		if (fantasmaNobre != null)
@@ -916,6 +961,90 @@ public class Personagem {
 
 	public void setTamanhoY(int y) {
 		this.tamanhoY = y;
+	}
+
+	/** Altura configurada para o peão 3D (<= 0 usa escala automática 1:1 do tamanho). */
+	public double getAltura() {
+		return altura;
+	}
+
+	public void setAltura(double altura) {
+		this.altura = (Double.isFinite(altura) && altura > 0.0) ? altura : 0.0;
+	}
+
+	/** Altura efetiva no mapa 3D: customizada quando positiva, ou 1:1 com o menor lado. */
+	public double getAlturaEfetiva() {
+		if (Double.isFinite(altura) && altura > 0.0) {
+			return altura;
+		}
+		return Math.min(Math.max(1, tamanhoX), Math.max(1, tamanhoY));
+	}
+
+	/** Ângulo de orientação do peão no mapa (graus, eixo Y do mundo 3D). */
+	public double getDirecaoMapa() {
+		return direcaoMapa;
+	}
+
+	/** Define a orientação do peão no mapa (normalizada em [0, 360)). */
+	public void setDirecaoMapa(double direcaoMapa) {
+		double normalizado = Double.isFinite(direcaoMapa) ? ((direcaoMapa % 360.0) + 360.0) % 360.0 : 0.0;
+		this.direcaoMapa = normalizado;
+		this.direcaoDefinida = true;
+	}
+
+	public boolean isDirecaoDefinida() {
+		return direcaoDefinida;
+	}
+
+	/**
+	 * Calcula o ângulo de orientação no mapa (em graus [0, 360), onde 0° = Norte/-Y,
+	 * 90° = Oeste/-X, 180° = Sul/+Y, 270° = Leste/+X) entre dois pontos no espaço de tiles.
+	 * Retorna {@link Double#NaN} quando origem e destino coincidem.
+	 */
+	public static double calcularDirecaoMapa(double origemX, double origemY, double destinoX, double destinoY) {
+		double dx = destinoX - origemX;
+		double dy = destinoY - origemY;
+		if (!Double.isFinite(dx) || !Double.isFinite(dy) || Math.hypot(dx, dy) < 1e-6) {
+			return Double.NaN;
+		}
+		return ((Math.toDegrees(Math.atan2(-dx, -dy)) % 360.0) + 360.0) % 360.0;
+	}
+
+	/**
+	 * Vira o personagem na direção do centro da célula {@code (alvoX, alvoY)}.
+	 *
+	 * @return {@code true} se a direção foi atualizada, {@code false} se o centro da célula coincide com o do personagem
+	 */
+	public boolean virarParaCelula(int alvoX, int alvoY) {
+		double origemX = this.posX + Math.max(1, this.tamanhoX) / 2.0;
+		double origemY = this.posY + Math.max(1, this.tamanhoY) / 2.0;
+		double angulo = calcularDirecaoMapa(origemX, origemY, alvoX + 0.5, alvoY + 0.5);
+		if (Double.isNaN(angulo)) {
+			return false;
+		}
+		setDirecaoMapa(angulo);
+		return true;
+	}
+
+	/**
+	 * Vira o personagem na direção do centro de outro personagem/entidade.
+	 *
+	 * @return {@code true} se a direção foi atualizada, {@code false} caso contrário
+	 */
+	public boolean virarParaAlvo(Personagem alvo) {
+		if (alvo == null || alvo == this) {
+			return false;
+		}
+		double origemX = this.posX + Math.max(1, this.tamanhoX) / 2.0;
+		double origemY = this.posY + Math.max(1, this.tamanhoY) / 2.0;
+		double destinoX = alvo.getPosX() + Math.max(1, alvo.getTamanhoX()) / 2.0;
+		double destinoY = alvo.getPosY() + Math.max(1, alvo.getTamanhoY()) / 2.0;
+		double angulo = calcularDirecaoMapa(origemX, origemY, destinoX, destinoY);
+		if (Double.isNaN(angulo)) {
+			return false;
+		}
+		setDirecaoMapa(angulo);
+		return true;
 	}
 
 	public boolean ocupa(int x, int y) {
@@ -1195,6 +1324,10 @@ public class Personagem {
 
 	public String getNomeBaseImagem() {
 		return nomeBaseImagem;
+	}
+
+	public String getBestiarioId() {
+		return bestiarioId;
 	}
 
 	public int getXpReward() {
@@ -1489,6 +1622,10 @@ public class Personagem {
 
 	public void setNomeBaseImagem(String nomeBaseImagem) {
 		this.nomeBaseImagem = nomeBaseImagem;
+	}
+
+	public void setBestiarioId(String bestiarioId) {
+		this.bestiarioId = bestiarioId;
 	}
 
 	public void setXpReward(int xp) {

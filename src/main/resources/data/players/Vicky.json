@@ -22,7 +22,7 @@
     "bronze": 0
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 140.7,
+  "vidaAtual": 160.0,
   "contadorTU": 1,
   "fantasmaNobre": "BloodMoon",
   "armaduraEquipada": "Armadura Leviatã",
@@ -31,6 +31,9 @@
   "xpAtual": 0,
   "vidaMaximaBase": 50.0,
   "classe": "Ladino",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
     "ChicoteVicky"
   ],
@@ -39,11 +42,11 @@
   "segmentos": 0,
   "grau": 0,
   "posX": 5,
-  "posY": 5,
+  "posY": 6,
   "vidas": 3,
   "amuleto2": "Medalhão da Maré",
   "amuleto1": "Medalhão da Tempestade",
-  "manaAtual": 7.5,
+  "manaAtual": 11.5,
   "escudoDivinoAtual": 0.0,
   "raca": "Vampiro",
   "nivel": 10,

@@ -1,4 +1,5 @@
 package br.com.dantesrpg.model.combat;
+import br.com.dantesrpg.model.util.ComboUtils;
 
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.AcaoMestreInput;
@@ -12,6 +13,7 @@ import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.ModoAtaque;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import br.com.dantesrpg.model.racas.Marionette;
+import br.com.dantesrpg.model.racas.HalfAngel;
 import br.com.dantesrpg.model.fantasmasnobres.GrandeRegente;
 import br.com.dantesrpg.model.util.DamageEvent;
 import br.com.dantesrpg.model.util.DiceRoller;
@@ -19,6 +21,7 @@ import br.com.dantesrpg.model.util.ArmaduraUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -80,7 +83,8 @@ public class DamageCalculator {
 			if (i == 0) {
 				int tipoDado = DiceRoller
 						.getTipoDado(ator.getAtributosFinais().getOrDefault(arma.getAtributoMultiplicador(), 1));
-				int checkRolagem = (rolagemNatural > 0) ? rolagemNatural : rolagemDadoAtributo;
+				int checkRolagem = (rolagemNatural > 0 || rolagemNatural == HalfAngel.SEM_ROLAGEM_NATURAL_DA_ARMA)
+						? rolagemNatural : rolagemDadoAtributo;
 				if (checkRolagem == tipoDado) {
 					modGolpePerfeito = 1.25;
 				}
@@ -89,9 +93,7 @@ public class DamageCalculator {
 			double dano = arma.getDanoBase() * (1 + (0.075 * rolagemDadoAtributo));
 			dano *= fatorSorte;
 
-			if (ator.getBonusDanoPercentual() > 0) {
-				dano *= (1.0 + ator.getBonusDanoPercentual());
-			}
+			dano *= Math.max(0.0, 1.0 + ator.getBonusDanoPercentual());
 			dano *= getMultiplicadorDanoDominio(ator);
 			dano *= (1.0 + bonusTiroEspecial);
 
@@ -127,7 +129,7 @@ public class DamageCalculator {
 		}
 		Arma armaPrincipal = armasDaAcao.get(0);
 
-		Map<Personagem, List<DamageEvent>> matrizDeDanos = new HashMap<>();
+		Map<Personagem, List<DamageEvent>> matrizDeDanos = new LinkedHashMap<>();
 
 		boolean isAtaqueBasico = habilidade == null;
 		List<Arma> armasDosTicksBasicos = isAtaqueBasico ? expandirArmasPorTicks(armasDaAcao) : List.of(armaPrincipal);
@@ -231,7 +233,7 @@ public class DamageCalculator {
 								isTiroEspecial, multiplicadorHabilidade));
 
 						// Eco (Combo)
-						if (ator.getEfeitosAtivos().containsKey("Combo!")) {
+						if (ator.getEfeitosAtivos().containsKey("Combo!") && !ComboUtils.isPermanente(ator)) {
 							eventosDoAlvo.add(new DamageEvent(danoLiquido * 0.30, prefixoArea + "Eco", false, null));
 						}
 						// Cascata Marionette
@@ -263,7 +265,7 @@ public class DamageCalculator {
 									armaDoTick, input, estado, isTiroEspecial, multiplicadorHabilidade));
 
 							// Eco (Combo)
-							if (ator.getEfeitosAtivos().containsKey("Combo!")) {
+							if (ator.getEfeitosAtivos().containsKey("Combo!") && !ComboUtils.isPermanente(ator)) {
 								eventosDoAlvo.add(new DamageEvent(danoLiquidoRajada * 0.30,
 										prefixoArea + "Eco", false, null));
 							}
@@ -291,7 +293,7 @@ public class DamageCalculator {
 							isTiroEspecial, multiplicadorHabilidadeAlvo));
 
 					// Eco (Combo)
-					if (ator.getEfeitosAtivos().containsKey("Combo!")) {
+					if (ator.getEfeitosAtivos().containsKey("Combo!") && !ComboUtils.isPermanente(ator)) {
 						eventosDoAlvo.add(new DamageEvent(danoLiquido * 0.30, prefixoArea + "Eco", false, null));
 					}
 				}
@@ -303,7 +305,10 @@ public class DamageCalculator {
 		finalizarAcao(ator, isTiroEspecial, alvos);
 
 		if (!matrizDeDanos.isEmpty()) {
-			getController().abrirJanelaResolucao(ator, alvos, habilidade, matrizDeDanos);
+			ComboUtils.prepararEventos(ator, matrizDeDanos);
+			if (getController() != null) {
+				getController().abrirJanelaResolucao(ator, alvos, habilidade, matrizDeDanos);
+			}
 		}
 	}
 
@@ -318,7 +323,7 @@ public class DamageCalculator {
 		double fatorSorte = 1.0 + ator.getSortePercentual();
 		double bonusCriticoDeadEye = ator.getTaxaCritica() * 2.0;
 		double modCritico = 1.0 + ator.getDanoCritico() + bonusCriticoDeadEye;
-		Map<Personagem, List<DamageEvent>> matrizDeDanos = new HashMap<>();
+		Map<Personagem, List<DamageEvent>> matrizDeDanos = new LinkedHashMap<>();
 
 		for (Personagem alvo : alvos) {
 			if (!isAlvoValido(alvo)) {
@@ -335,7 +340,7 @@ public class DamageCalculator {
 					isTiroEspecial, habilidade.getMultiplicadorDeDano()));
 					
 			// Eco (Combo)
-			if (ator.getEfeitosAtivos().containsKey("Combo!")) {
+			if (ator.getEfeitosAtivos().containsKey("Combo!") && !ComboUtils.isPermanente(ator)) {
 				eventos.add(new DamageEvent(danoLiquido * 0.30, "Eco", false, null));
 			}
 			
@@ -346,6 +351,7 @@ public class DamageCalculator {
 		if (!matrizDeDanos.isEmpty()) {
 			System.out.println(">>> DeadEye: crítico garantido com bônus crítico adicional de +"
 					+ String.format("%.1f", bonusCriticoDeadEye * 100) + "%.");
+			ComboUtils.prepararEventos(ator, matrizDeDanos);
 			getController().abrirJanelaResolucao(ator, alvos, habilidade, matrizDeDanos);
 		}
 	}
@@ -360,24 +366,17 @@ public class DamageCalculator {
 
 		int cursorX = input.getEpicentroX();
 		int cursorY = input.getEpicentroY();
-		int px = ator.getPosX();
-		int py = ator.getPosY();
-		int deltaX = Math.abs(cursorX - px);
-		int deltaY = Math.abs(cursorY - py);
-		boolean isHorizontal = (deltaX > deltaY);
+		br.com.dantesrpg.model.habilidades.classe.SocoSerio soco = habilidade instanceof
+				br.com.dantesrpg.model.habilidades.classe.SocoSerio original ? original
+				: new br.com.dantesrpg.model.habilidades.classe.SocoSerio(ComboUtils.isPermanente(ator));
 
-		Map<Personagem, List<DamageEvent>> matrizDeDanos = new HashMap<>();
+		Map<Personagem, List<DamageEvent>> matrizDeDanos = new LinkedHashMap<>();
 
 		for (Personagem alvo : alvos) {
-			boolean estaNaLinhaCentral = false;
-			if (isHorizontal && alvo.getPosY() == py)
-				estaNaLinhaCentral = true;
-			if (!isHorizontal && alvo.getPosX() == px)
-				estaNaLinhaCentral = true;
+			boolean estaNaLinhaCentral = soco.isEpicentro(ator, alvo, cursorX, cursorY);
 
 			double danoCalculado = arma.getDanoBase() * (1 + (0.075 * rolagemDadoAtributo));
-			if (ator.getBonusDanoPercentual() > 0)
-				danoCalculado *= (1.0 + ator.getBonusDanoPercentual());
+			danoCalculado *= Math.max(0.0, 1.0 + ator.getBonusDanoPercentual());
 			danoCalculado *= getMultiplicadorDanoDominio(ator);
 			danoCalculado *= getMultiplicadorBonusDanoComArma(ator, arma, alvo, estado, input);
 
@@ -401,7 +400,7 @@ public class DamageCalculator {
 			eventos.add(new DamageEvent(danoPosArmadura, estaNaLinhaCentral ? "EPICENTRO" : "ONDA", isCrit, null));
 			
 			// Eco (Combo)
-			if (ator.getEfeitosAtivos().containsKey("Combo!")) {
+			if (ator.getEfeitosAtivos().containsKey("Combo!") && !ComboUtils.isPermanente(ator)) {
 				eventos.add(new DamageEvent(danoPosArmadura * 0.30, "Eco", false, null));
 			}
 			
@@ -409,7 +408,10 @@ public class DamageCalculator {
 		}
 
 		if (!matrizDeDanos.isEmpty()) {
-			getController().abrirJanelaResolucao(ator, alvos, habilidade, matrizDeDanos);
+			ComboUtils.prepararEventos(ator, matrizDeDanos);
+			if (getController() != null) {
+				getController().abrirJanelaResolucao(ator, alvos, habilidade, matrizDeDanos);
+			}
 		}
 
 		return 0;
@@ -432,9 +434,7 @@ public class DamageCalculator {
 
 		dano *= modSorte;
 
-		if (ator.getBonusDanoPercentual() > 0) {
-			dano *= (1.0 + ator.getBonusDanoPercentual());
-		}
+		dano *= Math.max(0.0, 1.0 + ator.getBonusDanoPercentual());
 		dano *= getMultiplicadorDanoDominio(ator);
 
 		if (isTiroEspecial) {
@@ -466,7 +466,8 @@ public class DamageCalculator {
 		if (tickIndex == 0) {
 			int tipoDado = DiceRoller
 					.getTipoDado(ator.getAtributosFinais().getOrDefault(arma.getAtributoMultiplicador(), 1));
-			int checkRolagem = (rolagemNatural > 0) ? rolagemNatural : rolagem;
+			int checkRolagem = (rolagemNatural > 0 || rolagemNatural == HalfAngel.SEM_ROLAGEM_NATURAL_DA_ARMA)
+					? rolagemNatural : rolagem;
 			if (checkRolagem == tipoDado) {
 				mod *= 1.25;
 				System.out.println(">>> GOLPE PERFEITO!");
@@ -521,9 +522,10 @@ public class DamageCalculator {
 				alvo.getArmaduraTotal(), penetracaoArmadura);
 		double reducaoArmadura = ArmaduraUtils.calcularReducaoPorPontos(armaduraEfetiva);
 		double reducaoTotal = reducaoArmadura + alvo.getReducaoDanoTopor();
-		reducaoTotal = Math.max(0.0, Math.min(reducaoTotal, ArmaduraUtils.REDUCAO_MAXIMA));
+		double minimoReducao = Math.min(0.0, reducaoArmadura);
+		reducaoTotal = Math.max(minimoReducao, Math.min(reducaoTotal, ArmaduraUtils.REDUCAO_MAXIMA));
 		if (alvo.getEfeitosAtivos().containsKey("Ruptura"))
-			reducaoTotal = Math.max(0.0, reducaoTotal - 0.25);
+			reducaoTotal = Math.max(minimoReducao, reducaoTotal - 0.25);
 		return Math.max(0, danoAjustado * (1.0 - reducaoTotal));
 	}
 
@@ -541,7 +543,7 @@ public class DamageCalculator {
 	public double getMultiplicadorDanoDominio(Personagem ator) {
 		double mult = 1.0;
 		if (ator.getEfeitosAtivos().containsKey("Domínio: Idle Death Gamble")
-				&& getController() != null && getController().isPersonagemNoDominio(ator, "dominio_lyria")) {
+				&& combatManager.getDomainManager().isPersonagemNoDominio(ator, "dominio_lyria")) {
 			mult *= 0.50;
 			System.out.println(">>> Idle Death Gamble: -50% dano (dentro do domínio).");
 		}
@@ -566,8 +568,7 @@ public class DamageCalculator {
 			AcaoMestreInput input, EstadoCombate estado, boolean isTiroEspecial, List<DamageEvent> listaEventos,
 			double danoBaseAnterior) {
 		double danoParaCascata = arma.getDanoBase() * (1 + (0.075 * rolagemOriginal));
-		if (ator.getBonusDanoPercentual() > 0)
-			danoParaCascata *= (1.0 + ator.getBonusDanoPercentual());
+		danoParaCascata *= Math.max(0.0, 1.0 + ator.getBonusDanoPercentual());
 		danoParaCascata *= getMultiplicadorDanoDominio(ator);
 		danoParaCascata *= (1.0 + ator.getSortePercentual());
 		danoParaCascata *= getMultiplicadorBonusDanoComArma(ator, arma, alvo, estado, input);
@@ -635,6 +636,9 @@ public class DamageCalculator {
 					isTiroEspecial);
 			combatManager.getEffectProcessor().processarHooksDeSistema(ator, alvo, arma, input, danoRealPosResolucao,
 					estado, modHab, isCritico);
+			if (input != null && input.getHabilidade() != null) {
+				input.getHabilidade().onAcerto(ator, alvo, estado, combatManager);
+			}
 		};
 
 		return new DamageEvent(danoEstimado, label, isCritico, onHit);

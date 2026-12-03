@@ -12,6 +12,7 @@ import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 
 public abstract class Arma extends Item {
+	private String chaveCatalogo;
 	private String categoria;
 	private Raridade raridade;
 
@@ -80,6 +81,14 @@ public abstract class Arma extends Item {
 	}
 
 	// --- Getters ---
+	public String getChaveCatalogo() {
+		return chaveCatalogo;
+	}
+
+	public void setChaveCatalogo(String chaveCatalogo) {
+		this.chaveCatalogo = chaveCatalogo;
+	}
+
 	public String getCategoria() {
 		return categoria;
 	}

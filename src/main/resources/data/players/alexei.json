@@ -1,62 +1,66 @@
 {
-  "iniciativaBase": 27,
-  "pecado": 39,
+  "iniciativaBase": 36,
+  "pecado": 48,
   "atributosBase": {
     "FORCA": 20,
     "PERCEPCAO": 20,
     "ENDURANCE": 10,
     "CARISMA": 3,
     "INTELIGENCIA": 3,
-    "DESTREZA": 12,
+    "DESTREZA": 14,
     "SORTE": 3,
     "INSPIRACAO": 2,
     "SAGACIDADE": 2,
-    "TOPOR": 5
+    "TOPOR": 8
   },
   "escudoSangueAtual": 0.0,
   "pontosParaDistribuir": 0,
-  "inventarioOverclock": {
-    "Punho Infinito": 1
-  },
   "escudoNormalAtual": 0.0,
+  "armaOverclock": 1,
   "carteira": {
     "prata": 64,
     "ouro": 0,
     "bronze": 27308
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 144.0,
-  "contadorTU": -643,
+  "vidaAtual": 19.2,
+  "contadorTU": 2,
   "fantasmaNobre": "RingOfTheUndyingWill",
   "armaduraEquipada": "Exoesqueleto Oceânico",
-  "armaEquipada": "Espada Atômica",
+  "armaEquipada": "Punho Infinito",
   "inventario": {
     "Armadura de Mergulho": 1,
+    "Espada Atômica": 1,
     "Souna, o Chicote do Primeiro Desejo": 1,
     "Besta Pesada": 1,
     "Seixo da Absolvição": 1,
     "Núcleo Abissal": 1,
-    "MoedaDeAjuda": 1,
-    "Punho Infinito": 1
+    "MoedaDeAjuda": 1
   },
-  "xpAtual": 1421,
-  "vidaMaximaBase": 104.0,
+  "xpAtual": 0,
+  "vidaMaximaBase": 120.0,
   "classe": "Pugilista",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
-    "Espada Atômica"
+    {
+      "overclock": 1,
+      "nome": "Punho Infinito"
+    }
   ],
   "nome": "Alexei",
   "segmentos": 0,
   "grau": 2,
   "posX": 4,
-  "posY": 12,
+  "posY": 4,
   "vidas": 3,
   "amuleto2": "Anel Esofágico",
   "amuleto1": "Medalhão da Promessa SHINY",
   "manaAtual": 6.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Humano",
-  "nivel": 9,
+  "nivel": 10,
   "racaData": {
     "contratoAtivoDividaRestante": 0.0,
     "estadoEmprestimo": "NENHUM",

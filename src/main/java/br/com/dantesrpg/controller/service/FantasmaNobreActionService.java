@@ -90,8 +90,33 @@ public class FantasmaNobreActionService {
 			return;
 		}
 
+		java.util.List<Personagem> alvosExecucao = input.getAlvos();
+		br.com.dantesrpg.model.enums.TipoAlvo tipoAlvoFn = fantasmaNobre.getTipoAlvo();
+		boolean precisaFiltrarAlvosFn = tipoAlvoFn != br.com.dantesrpg.model.enums.TipoAlvo.SI_MESMO
+				&& tipoAlvoFn != br.com.dantesrpg.model.enums.TipoAlvo.AREA
+				&& tipoAlvoFn != br.com.dantesrpg.model.enums.TipoAlvo.EQUIPE;
+		if (precisaFiltrarAlvosFn && alvosExecucao != null && !alvosExecucao.isEmpty() && combatManager != null) {
+			java.util.List<Personagem> alvosPermitidos = new java.util.ArrayList<>();
+			for (Personagem alvo : alvosExecucao) {
+				if (alvo != null && combatManager.getDomainManager().podemInteragir(ator, alvo)) {
+					alvosPermitidos.add(alvo);
+				}
+			}
+			if (alvosPermitidos.isEmpty()) {
+				System.out.println(">>> AÇÃO BLOQUEADA: Alvo(s) isolado(s) por Domínio ou Hougou.");
+				return;
+			}
+			alvosExecucao = alvosPermitidos;
+		}
+
 		System.out.println(">>> " + ator.getNome() + " está ativando: " + fantasmaNobre.getNome() + "!");
-		fantasmaNobre.executar(ator, input.getAlvos(), estado, input, combatManager);
+		if (combatManager != null) {
+			combatManager.iniciarRastreamentoAcao(input);
+		}
+		fantasmaNobre.executar(ator, alvosExecucao, estado, input, combatManager);
+		if (combatManager != null) {
+			combatManager.atualizarDirecaoAposAcao(ator, input, alvosExecucao);
+		}
 		aplicarCustosCooldownEHook(ator, fantasmaNobre, input, combatManager);
 		fecharHudEAvancar.run();
 	}

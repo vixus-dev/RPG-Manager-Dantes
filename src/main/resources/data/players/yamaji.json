@@ -31,6 +31,9 @@
   "xpAtual": 850,
   "vidaMaximaBase": 100.0,
   "classe": "Pugilista",
+  "corrupcao": {
+    "acumulos": 24
+  },
   "armasEquipadas": [
     "PunhosYamaji"
   ],
@@ -38,12 +41,12 @@
   "RaçaV2": true,
   "segmentos": 0,
   "grau": 1,
-  "posX": 6,
-  "posY": 4,
+  "posX": 4,
+  "posY": 6,
   "vidas": 3,
   "amuleto2": "Colar de Canopos Quebrados",
   "amuleto1": "Medalhão da Tempestade",
-  "manaAtual": 5.5,
+  "manaAtual": 15.5,
   "escudoDivinoAtual": 0.0,
   "raca": "Lobisomem",
   "nivel": 10,

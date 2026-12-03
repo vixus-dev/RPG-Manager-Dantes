@@ -22,6 +22,17 @@ public class HabilidadeFactory {
 
 	static {
 		// Genéricas
+		registro.put("Rotacionar", Rotacionar::new);
+		registro.put("Baforada", Baforada::new);
+		registro.put("O desbravador", ODesbravador::new);
+		registro.put("Whirlwind", Whirlwind::new);
+		registro.put("Grito de Honra", GritoDeHonra::new);
+		registro.put("Rotacionar+", RotacionarPlus::new);
+		registro.put("Baforada sombria", BaforadaSombria::new);
+		registro.put("????", () -> new AtaqueCorruptor(false));
+		registro.put("????+", () -> new AtaqueCorruptor(true));
+		registro.put("Whirlwind+", WhirlwindPlus::new);
+		registro.put("Grito de HORROR", GritoDeHorror::new);
 		registro.put("Paleta de Cores", PaletaDeCores::new);
 		registro.put("Iaijutsu", Iaijutsu::new);
 		registro.put("Passo Sombrio", PassoSombrio::new);
@@ -130,6 +141,7 @@ public class HabilidadeFactory {
 		registro.put("Descarregar Tambor", DescarregarTambor::new);
 		registro.put("Justiça Dourada", JusticaDourada::new);
 		registro.put("Combo!", Combo::new);
+		registro.put("Overpunch", Overpunch::new);
 		registro.put("Ilusão", Ilusao::new);
 		registro.put("Rezar", Rezar::new);
 		registro.put("Auto-Guarda", AutoGuarda::new);
@@ -139,6 +151,7 @@ public class HabilidadeFactory {
 		registro.put("Impacto Vingativo", ImpactoVingativo::new);
 		registro.put("Drenagem de Efeitos", DrenagemDeEfeitos::new);
 		registro.put("Raiva Imparável", RaivaImparavel::new);
+		registro.put("Raiva Indescritível", () -> new RaivaImparavel(true));
 		registro.put("Balanço Temerário", BalancoTemerario::new);
 		registro.put("Grito de Guerra", GritoDeGuerra::new);
 		registro.put("Golpe Devastador", GolpeDevastador::new);

@@ -42,6 +42,7 @@ import br.com.dantesrpg.model.fantasmasnobres.RevelacaoDeYaweh;
 import br.com.dantesrpg.model.fantasmasnobres.VigiliaEterna;
 import br.com.dantesrpg.model.racas.Humano;
 import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.util.CorrupcaoUtils;
 
 public class PersonagemJsonService {
 
@@ -129,6 +130,7 @@ public class PersonagemJsonService {
 				carregarInventario(personagem, data);
 				carregarFantasmaNobre(personagem, nome, data);
 				carregarDadosRaca(personagem, data);
+				carregarCorrupcao(personagem, data);
 
 				personagem.recalcularAtributosEstatisticas();
 				carregarEstadoSessao(personagem, data);
@@ -525,8 +527,23 @@ public class PersonagemJsonService {
 		salvarInventario(personagem, data);
 		salvarEstadoSessao(personagem, data);
 		salvarDadosHumano(personagem, data);
+		salvarCorrupcao(personagem, data);
 
 		return data;
+	}
+
+	private void salvarCorrupcao(Personagem personagem, Map<String, Object> data) {
+		Map<String, Object> corrupcao = new HashMap<>();
+		corrupcao.put("acumulos", CorrupcaoUtils.getAcumulos(personagem));
+		data.put("corrupcao", corrupcao);
+	}
+
+	private void carregarCorrupcao(Personagem personagem, Map<String, Object> data) {
+		if (!(data.get("corrupcao") instanceof Map<?, ?> corrupcao)) return;
+		if (corrupcao.get("acumulos") instanceof Number numero) {
+			personagem.restaurarCorrupcao(numero.intValue());
+		}
+		// Saves da versão anterior podem conter "contratos" aqui. A penalidade foi retirada.
 	}
 
 	private void salvarArmaLegada(Personagem personagem, Map<String, Object> data) {

@@ -6,26 +6,28 @@
     "raridade": "UNICO",
     "shiny": false,
     "andar": "NULO",
-    "valorMoedas": 0,
+    "valorMoedas": 0.0,
     "tipoMoeda": "BRONZE",
-    "danoBase": 22,
-    "ticksDeDano": 1,
+    "danoBase": 22.0,
+    "ticksDeDano": 1.0,
     "atributoMultiplicador": "INSPIRACAO",
-    "custoTU": 100,
+    "custoTU": 100.0,
     "tipo": "Magico",
-    "alcance": 3,
-    "wielding": 2,
-    "penetracaoArmadura": 0,
+    "alcance": 3.0,
+    "wielding": 2.0,
+    "penetracaoArmadura": 0.0,
     "tipoAlvo": "INDIVIDUAL",
-    "tamanhoArea": 0,
-    "habilidadesConcedidas": ["Paleta de Cores"],
+    "tamanhoArea": 0.0,
+    "habilidadesConcedidas": [
+      "Paleta de Cores"
+    ],
     "HasSpecialAttack": true,
     "SpecialAttackName": "Traço Caótico",
     "SpecialAttackDMG": 1.05,
     "SpecialAttackCD": 0.95,
     "SpecialAttackType": "CONE",
-    "SpecialAttackSize": 100,
-    "SpecialAttackRange": 3
+    "SpecialAttackSize": 100.0,
+    "SpecialAttackRange": 3.0
   },
   "Punhos": {
     "nome": "Punhos",
@@ -4386,7 +4388,7 @@
     "andar": "5",
     "valorMoedas": 20.0,
     "tipoMoeda": "OURO",
-    "danoBase": 17.0,
+    "danoBase": 30.0,
     "ticksDeDano": 1.0,
     "atributoMultiplicador": "FORCA",
     "modificadoresDeAtributo": {},
@@ -5125,6 +5127,27 @@
     "chanceEfeito": 0.35,
     "wielding": 2.0
   },
+  "Rifle Submersível XM-13": {
+    "nome": "Rifle Submersível XM-12",
+    "categoria": "Fuzil",
+    "descricao": "Um rifle estanque que mantém seu impacto acima ou sob as águas.",
+    "raridade": "RARO",
+    "shiny": false,
+    "andar": "5",
+    "valorMoedas": 23500.0,
+    "tipoMoeda": "BRONZE",
+    "danoBase": 25.0,
+    "ticksDeDano": 1.0,
+    "atributoMultiplicador": "SAGACIDADE",
+    "custoTU": 90.0,
+    "tipo": "Ranged",
+    "alcance": 8.0,
+    "municaoMaxima": 20.0,
+    "tipoAlvo": "INDIVIDUAL",
+    "efeitoAoAcertar": "Armadura Quebrada",
+    "chanceEfeito": 0.35,
+    "wielding": 2.0
+  },
   "Canhão de Pressão": {
     "nome": "Canhão de Pressão",
     "categoria": "Arma Pesada",
@@ -5662,21 +5685,21 @@
     "descricao": "Martelo de vidro, quebra em um golpe, mas tem 100% de chance critica",
     "raridade": "RARO",
     "andar": "5",
-    "valorMoedas": 12500,
+    "valorMoedas": 12500.0,
     "tipoMoeda": "BRONZE",
     "shiny": false,
-    "danoBase": 25,
-    "ticksDeDano": 1,
+    "danoBase": 25.0,
+    "ticksDeDano": 1.0,
     "atributoMultiplicador": "SORTE",
-    "custoTU": 120,
+    "custoTU": 120.0,
     "tipo": "Melee",
-    "alcance": 3,
-    "wielding": 2,
+    "alcance": 3.0,
+    "wielding": 2.0,
     "tipoAlvo": "AREA_QUADRADA",
-    "tamanhoArea": 2,
+    "tamanhoArea": 2.0,
     "modificadoresStatus": {
-      "TAXA_CRITICA": 1.00,
-      "DANO_CRITICO": 0.50
+      "TAXA_CRITICA": 1.0,
+      "DANO_CRITICO": 0.5
     },
     "efeitoAoAcertar": "Armadura Quebrada",
     "chanceEfeito": 0.3
@@ -5765,9 +5788,14 @@
     "tipo": "Melee",
     "alcance": 2.0,
     "tipoAlvo": "INDIVIDUAL",
-    "habilidadesConcedidas": ["Carapaça de Pedra"],
+    "habilidadesConcedidas": [
+      "Carapaça de Pedra"
+    ],
     "efeitosAoAcertar": [
-      { "efeito": "STUN", "chance": 0.2 }
+      {
+        "efeito": "STUN",
+        "chance": 0.2
+      }
     ],
     "wielding": 2.0
   },
@@ -5787,7 +5815,9 @@
     "tipo": "Melee",
     "alcance": 2.0,
     "tipoAlvo": "INDIVIDUAL",
-    "habilidadesConcedidas": ["Auto-Guarda II"],
+    "habilidadesConcedidas": [
+      "Auto-Guarda II"
+    ],
     "HasSpecialAttack": true,
     "SpecialAttackName": "Impacto do Recife",
     "SpecialAttackDMG": 1.0,
@@ -5850,7 +5880,11 @@
     "tipo": "Melee",
     "alcance": 2.0,
     "tipoAlvo": "INDIVIDUAL",
-    "habilidadesConcedidas": ["Orbe Coral", "Enraizar Coral", "Dash Cerberus"],
+    "habilidadesConcedidas": [
+      "Orbe Coral",
+      "Enraizar Coral",
+      "Dash Cerberus"
+    ],
     "wielding": 2.0
   },
   "minigun[inimigo]": {
@@ -5874,7 +5908,10 @@
     "modificadoresDeAtributo": {
       "SAGACIDADE": 12.0
     },
-    "habilidadesConcedidas": ["Shield Bash", "shield Restock"]
+    "habilidadesConcedidas": [
+      "Shield Bash",
+      "shield Restock"
+    ]
   },
   "minigunlauncher[inimigo]": {
     "nome": "minigunlauncher[inimigo]",
@@ -5896,7 +5933,10 @@
     "modificadoresDeAtributo": {
       "SAGACIDADE": 12.0
     },
-    "habilidadesConcedidas": ["ROCKET LAUNCHER", "GasLeak"]
+    "habilidadesConcedidas": [
+      "ROCKET LAUNCHER",
+      "GasLeak"
+    ]
   },
   "manopla do regente": {
     "nome": "manopla do regente",
@@ -5916,7 +5956,9 @@
     "tipoAlvo": "AREA_CIRCULAR",
     "tamanhoArea": 1.0,
     "wielding": 1.0,
-    "habilidadesConcedidas": ["Morte Viltrumita"]
+    "habilidadesConcedidas": [
+      "Morte Viltrumita"
+    ]
   },
   "orbeDoInfinito[inimigo]": {
     "nome": "orbeDoInfinito[inimigo]",
@@ -5938,7 +5980,10 @@
     "modificadoresDeAtributo": {
       "INSPIRACAO": 20.0
     },
-    "habilidadesConcedidas": ["Multiplos Detritos", "Gravity Punch"],
+    "habilidadesConcedidas": [
+      "Multiplos Detritos",
+      "Gravity Punch"
+    ],
     "HasSpecialAttack": true,
     "SpecialAttackName": "Arremesso de detritos",
     "SpecialAttackDMG": 1.3,
@@ -5983,5 +6028,157 @@
     "tipoAlvo": "LINHA",
     "tamanhoArea": 1.0,
     "wielding": 1.0
+  },
+  "Leviath[inimigo]": {
+    "nome": "Leviath[inimigo]",
+    "categoria": "NPC",
+    "descricao": "Arma exclusiva de inimigo.",
+    "raridade": "COMUM",
+    "shiny": false,
+    "andar": "5",
+    "valorMoedas": 0.0,
+    "tipoMoeda": "BRONZE",
+    "ticksDeDano": 1.0,
+    "atributoMultiplicador": "FORCA",
+    "tipo": "Melee",
+    "wielding": 1.0,
+    "danoBase": 32.0,
+    "custoTU": 100.0,
+    "alcance": 10.0,
+    "tipoAlvo": "LINHA",
+    "tamanhoArea": 3.0,
+    "modificadoresDeAtributo": {
+      "FORCA": 16.0
+    },
+    "habilidadesConcedidas": [
+      "Rotacionar",
+      "Baforada",
+      "O desbravador"
+    ],
+    "HasSpecialAttack": true,
+    "SpecialAttackName": "Bola Leviath",
+    "SpecialAttackDMG": 1.2,
+    "SpecialAttackCD": 1.0,
+    "SpecialAttackType": "AREA_CIRCULAR",
+    "SpecialAttackSize": 3.0,
+    "SpecialAttackRange": 10.0
+  },
+  "Machado do 7 mares[inimigo]": {
+    "nome": "Machado do 7 mares[inimigo]",
+    "categoria": "NPC",
+    "descricao": "Arma exclusiva de inimigo.",
+    "raridade": "COMUM",
+    "shiny": false,
+    "andar": "5",
+    "valorMoedas": 0.0,
+    "tipoMoeda": "BRONZE",
+    "ticksDeDano": 1.0,
+    "atributoMultiplicador": "FORCA",
+    "tipo": "Melee",
+    "wielding": 1.0,
+    "danoBase": 23.0,
+    "custoTU": 100.0,
+    "alcance": 3.0,
+    "tipoAlvo": "CONE",
+    "tamanhoArea": 135.0,
+    "modificadoresDeAtributo": {
+      "FORCA": 14.0
+    },
+    "habilidadesConcedidas": [
+      "Arremesso de Machado",
+      "Whirlwind",
+      "Grito de Honra"
+    ]
+  },
+  "Leviath_Alter[inimigo]": {
+    "nome": "Leviath_Alter[inimigo]",
+    "categoria": "NPC",
+    "descricao": "Arma exclusiva do Leviathan Alter. A bola alternativa aplica Corrupção ao contato.",
+    "raridade": "COMUM",
+    "shiny": false,
+    "andar": "5.5",
+    "valorMoedas": 0.0,
+    "tipoMoeda": "BRONZE",
+    "danoBase": 36.0,
+    "ticksDeDano": 1.0,
+    "atributoMultiplicador": "FORCA",
+    "custoTU": 100.0,
+    "tipo": "Melee",
+    "alcance": 8.0,
+    "wielding": 1.0,
+    "tipoAlvo": "LINHA",
+    "tamanhoArea": 3.0,
+    "modificadoresDeAtributo": {
+      "FORCA": 20.0
+    },
+    "habilidadesConcedidas": [
+      "Rotacionar+",
+      "Baforada sombria",
+      "????",
+      "????+"
+    ],
+    "HasSpecialAttack": true,
+    "SpecialAttackName": "Bola Leviath Alter",
+    "SpecialAttackDMG": 1.25,
+    "SpecialAttackCD": 1.0,
+    "SpecialAttackType": "AREA_CIRCULAR",
+    "SpecialAttackSize": 5.0,
+    "SpecialAttackRange": 8.0,
+    "SpecialAttackEffect": "Corrupção",
+    "SpecialAttackEffectChance": 1.0
+  },
+  "Machado do 7 mares MALDITO[inimigo]": {
+    "nome": "Machado do 7 mares MALDITO[inimigo]",
+    "categoria": "NPC",
+    "descricao": "Machado exclusivo do Desbravador MALDITO. Cada tick de dano aplica Corrupção.",
+    "raridade": "COMUM",
+    "shiny": false,
+    "andar": "5.5",
+    "valorMoedas": 0.0,
+    "tipoMoeda": "BRONZE",
+    "danoBase": 28.0,
+    "ticksDeDano": 1.0,
+    "atributoMultiplicador": "FORCA",
+    "custoTU": 100.0,
+    "tipo": "Melee",
+    "alcance": 3.0,
+    "wielding": 1.0,
+    "tipoAlvo": "CONE",
+    "tamanhoArea": 135.0,
+    "modificadoresDeAtributo": {
+      "FORCA": 20.0
+    },
+    "efeitosAoAcertar": [
+      {
+        "efeito": "Corrupção",
+        "chance": 1.0
+      }
+    ],
+    "habilidadesConcedidas": [
+      "Arremesso de Machado",
+      "Whirlwind+",
+      "Grito de HORROR"
+    ]
+  },
+  "Espada Santa": {
+    "nome": "Espada Santa",
+    "categoria": "Custom",
+    "descricao": "Uma espada desselada",
+    "raridade": "MITICO",
+    "andar": "A1",
+    "valorMoedas": 250,
+    "tipoMoeda": "PRATA",
+    "shiny": false,
+    "danoBase": 40,
+    "ticksDeDano": 1,
+    "atributoMultiplicador": "INSPIRACAO",
+    "custoTU": 100,
+    "tipo": "Melee",
+    "alcance": 3,
+    "wielding": 2,
+    "tipoAlvo": "CONE",
+    "tamanhoArea": 45,
+    "efeitoAoAcertar": "HellFire",
+    "chanceEfeito": 0.5
   }
 }

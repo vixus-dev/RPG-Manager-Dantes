@@ -31,6 +31,9 @@
   "xpAtual": 0,
   "vidaMaximaBase": 100.0,
   "classe": "Mago",
+  "corrupcao": {
+    "acumulos": 14
+  },
   "armasEquipadas": [
     "Pincel Gigante"
   ],
@@ -43,7 +46,7 @@
   "vidas": 3,
   "amuleto2": "Seixo da Absolvição",
   "amuleto1": "Seixo da Absolvição",
-  "manaAtual": 12.0,
+  "manaAtual": 18.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Half-Demon",
   "nivel": 10,

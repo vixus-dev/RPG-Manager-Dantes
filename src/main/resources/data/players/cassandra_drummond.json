@@ -22,7 +22,7 @@
     "bronze": 0
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 44.7,
+  "vidaAtual": 135.0,
   "contadorTU": 2,
   "fantasmaNobre": "AstrapiVasileas",
   "armaduraEquipada": "Nano-Armadura MK1",
@@ -31,18 +31,21 @@
   "xpAtual": 0,
   "vidaMaximaBase": 100.0,
   "classe": "Elementalista",
+  "corrupcao": {
+    "acumulos": 3
+  },
   "armasEquipadas": [
     "Astrapí Vasiléas Sword"
   ],
   "nome": "Cassandra",
   "segmentos": 0,
   "grau": 0,
-  "posX": 5,
-  "posY": 4,
+  "posX": 4,
+  "posY": 5,
   "vidas": 3,
   "amuleto2": "Medalhão da Maré",
   "amuleto1": "Medalhão da Tempestade",
-  "manaAtual": 4.0,
+  "manaAtual": 18.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Half-Angel",
   "nivel": 10,

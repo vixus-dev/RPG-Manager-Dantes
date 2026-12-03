@@ -75,7 +75,7 @@ public class BestiarioSpawnService {
 		return bestiarioDatabase;
 	}
 
-	static boolean isAndarAbaixoDoSexto(String andar) {
+	static boolean isAndarAteQuinto(String andar) {
 		if (andar == null) {
 			return false;
 		}
@@ -84,11 +84,11 @@ public class BestiarioSpawnService {
 			return false;
 		}
 		double numeroAndar = Double.parseDouble(matcher.group(1).replace(',', '.'));
-		return numeroAndar < 6.0;
+		return numeroAndar <= 5.0;
 	}
 
 	static double calcularVidaBalanceada(double vidaBase, String andar) {
-		if (!isAndarAbaixoDoSexto(andar)) {
+		if (!isAndarAteQuinto(andar)) {
 			return vidaBase;
 		}
 		return Math.max(1.0, vidaBase * MULTIPLICADOR_VIDA_ATE_ANDAR_5);
@@ -98,11 +98,11 @@ public class BestiarioSpawnService {
 		if (monstro == null) {
 			return;
 		}
-		boolean balanceado = isAndarAbaixoDoSexto(andar);
+		boolean balanceado = isAndarAteQuinto(andar);
 		monstro.setMultiplicadorDanoCausado(balanceado ? MULTIPLICADOR_DANO_ATE_ANDAR_5 : 1.0);
 		if (balanceado) {
 			System.out.println(">>> BALANCEAMENTO: " + monstro.getNome()
-					+ " recebe -30% HP e -10% dano causado (andar " + andar + ").");
+					+ " recebe -33% HP e -20% dano causado (andar " + andar + ").");
 		}
 	}
 
@@ -115,13 +115,15 @@ public class BestiarioSpawnService {
 			return false;
 		}
 
-		Map<String, Object> dadosMalditos = localizarVersaoMaldita(monstro);
-		if (dadosMalditos == null) {
+		Map.Entry<String, Map<String, Object>> entradaMaldita = localizarEntradaVersaoMaldita(monstro);
+		if (entradaMaldita == null) {
 			return false;
 		}
+		Map<String, Object> dadosMalditos = entradaMaldita.getValue();
 
 		String nomeMaldito = (String) dadosMalditos.getOrDefault("nome", monstro.getNome() + " Maldito");
 		monstro.setNome(aplicarSufixoDeInstancia(monstro.getNome(), nomeMaldito));
+		monstro.setBestiarioId(entradaMaldita.getKey());
 		monstro.setNomeBaseImagem((String) dadosMalditos.getOrDefault("nomeBaseImagem", nomeMaldito));
 
 		String andar = (String) dadosMalditos.getOrDefault("andar", "Não informado");
@@ -141,8 +143,7 @@ public class BestiarioSpawnService {
 		monstro.setSegmentosVida(((Number) dadosMalditos.getOrDefault("segmentos", 0.0)).intValue());
 		monstro.setAndar(andar);
 		monstro.setPesoEntidade(PesoEntidade.fromJsonId((String) dadosMalditos.getOrDefault("peso", "medio_padrao")));
-		monstro.setTamanhoX(((Number) dadosMalditos.getOrDefault("tamanhoX", 1.0)).intValue());
-		monstro.setTamanhoY(((Number) dadosMalditos.getOrDefault("tamanhoY", 1.0)).intValue());
+		aplicarPorteDoBestiario(monstro, dadosMalditos);
 		List<String> propriedadesMalditas = lerPropriedades(dadosMalditos);
 		propriedadesMalditas.removeIf(prop -> "MALDICAO_AO_MORRER".equalsIgnoreCase(prop));
 		if (propriedadesMalditas.stream().noneMatch(prop -> "MALDITO".equalsIgnoreCase(prop))) {
@@ -162,7 +163,7 @@ public class BestiarioSpawnService {
 		return true;
 	}
 
-	private Map<String, Object> localizarVersaoMaldita(Personagem monstro) {
+	private Map.Entry<String, Map<String, Object>> localizarEntradaVersaoMaldita(Personagem monstro) {
 		if (bestiarioDatabase == null || bestiarioDatabase.isEmpty()) {
 			return null;
 		}
@@ -172,6 +173,7 @@ public class BestiarioSpawnService {
 		// Compare também a forma normalizada para não perder variantes por
 		// diferenças de acentuação, caixa ou espaços.
 		List<String> nomesBase = new ArrayList<>();
+		adicionarNomeBase(nomesBase, monstro.getBestiarioId());
 		adicionarNomeBase(nomesBase, monstro.getNomeBaseImagem());
 		adicionarNomeBase(nomesBase, monstro.getNome());
 
@@ -195,7 +197,7 @@ public class BestiarioSpawnService {
 				String normalizado = normalizarNome(nomeBase);
 				if (normalizado.equals(normalizarNome(baseDaVariante))
 						|| normalizado.equals(normalizarNome(baseDaChave))) {
-					return dados;
+					return entrada;
 				}
 			}
 		}
@@ -282,6 +284,7 @@ public class BestiarioSpawnService {
 		String nomeBase = (String) data.getOrDefault("nome", idMonstro);
 		String nomeBaseImagem = (String) data.getOrDefault("nomeBaseImagem", nomeBase);
 		double vidaBase = ((Number) data.getOrDefault("vida", 10.0)).doubleValue();
+		double mana = ((Number) data.getOrDefault("mana", 0.0)).doubleValue();
 		int agilidade = ((Double) data.getOrDefault("agilidade", 1.0)).intValue();
 		int defesa = ((Double) data.getOrDefault("defesa", 0.0)).intValue();
 		String nomeArma = (String) data.getOrDefault("arma", null);
@@ -302,14 +305,18 @@ public class BestiarioSpawnService {
 		Personagem monstro = new Personagem(nomeFinal, criarRaca(idMonstro, racaStr), new ClassePlaceholder(), 1, atributos,
 				vidaMax, 0);
 		monstro.setArmaduraNatural(ArmaduraUtils.calcularPontosParaReducaoPercentual(defesa));
+		monstro.setManaMaxima(mana);
+		monstro.setManaAtual(mana);
 		monstro.setFaccao("INIMIGO");
 		monstro.setAndar(andar);
+		monstro.setBestiarioId(idMonstro);
 		monstro.setNomeBaseImagem(nomeBaseImagem);
 		monstro.setXpReward(xpReward);
 		monstro.setPosX(x);
 		monstro.setPosY(y);
 		monstro.setTamanhoX(tamanhoX);
 		monstro.setTamanhoY(tamanhoY);
+		monstro.setAltura(lerAlturaOpcional(data.get("altura")));
 
 		if (idMonstro.equalsIgnoreCase("Nebrion")) {
 			monstro.setTamanhoX(7);
@@ -400,12 +407,15 @@ public class BestiarioSpawnService {
 
 		monstro.setTamanhoX(tamanhoX);
 		monstro.setTamanhoY(tamanhoY);
+		monstro.setAltura(lerAlturaOpcional(dadosMonstro.get("altura")));
 		monstro.setPosX(x);
 		monstro.setPosY(y);
 		monstro.setFaccao("INIMIGO");
 		monstro.setAndar(andar);
+		monstro.setBestiarioId(idMonstro);
 		monstro.setNomeBaseImagem(nomeBaseImagem);
 		monstro.setPropriedades(props);
+		monstro.setPesoEntidade(PesoEntidade.fromJsonId((String) dadosMonstro.getOrDefault("peso", "medio_padrao")));
 		
 		boolean poderoso = dadosMonstro.containsKey("poderoso") && (Boolean) dadosMonstro.get("poderoso");
 		monstro.setPoderoso(poderoso);
@@ -608,5 +618,46 @@ public class BestiarioSpawnService {
 		if (idMonstro.equalsIgnoreCase("ATorreDevastadaXVI")) {
 			monstro.setFantasmaNobre(new br.com.dantesrpg.model.fantasmasnobres.GravityCiclone());
 		}
+	}
+
+	/** Aplica tamanho no grid (X/Y) e altura 3D opcional definidos na entrada do bestiário. */
+	public static void aplicarPorteDoBestiario(Personagem personagem, Map<String, Object> dados) {
+		if (personagem == null) {
+			return;
+		}
+		int tamanhoX = 1;
+		int tamanhoY = 1;
+		double altura = 0.0;
+		if (dados != null) {
+			Object txObj = dados.get("tamanhoX");
+			if (txObj instanceof Number n) {
+				tamanhoX = Math.max(1, n.intValue());
+			}
+			Object tyObj = dados.get("tamanhoY");
+			if (tyObj instanceof Number n) {
+				tamanhoY = Math.max(1, n.intValue());
+			}
+			altura = lerAlturaOpcional(dados.get("altura"));
+		}
+		personagem.setTamanhoX(tamanhoX);
+		personagem.setTamanhoY(tamanhoY);
+		personagem.setAltura(altura);
+	}
+
+	/** Interpreta campo opcional "altura" do JSON (nulo, vazio ou &lt;= 0 retorna 0 para modo automático). */
+	public static double lerAlturaOpcional(Object valor) {
+		if (valor instanceof Number n) {
+			double d = n.doubleValue();
+			return (Double.isFinite(d) && d > 0.0) ? d : 0.0;
+		}
+		if (valor instanceof String s && !s.isBlank()) {
+			try {
+				double d = Double.parseDouble(s.trim().replace(',', '.'));
+				return (Double.isFinite(d) && d > 0.0) ? d : 0.0;
+			} catch (NumberFormatException ignored) {
+				return 0.0;
+			}
+		}
+		return 0.0;
 	}
 }

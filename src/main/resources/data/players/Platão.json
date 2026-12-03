@@ -1,8 +1,6 @@
 {
-  "xpAtual": 245,
   "iniciativaBase": 12,
-  "vidaMaximaBase": 75,
-  "classe": "???",
+  "pecado": 3,
   "atributosBase": {
     "FORCA": 9,
     "PERCEPCAO": 3,
@@ -15,35 +13,47 @@
     "SAGACIDADE": 3,
     "TOPOR": 10
   },
-  "nome": "Platão",
+  "escudoSangueAtual": 0.0,
   "pontosParaDistribuir": 0,
-  "posX": 5,
-  "posY": 7,
-  "amuleto2": "Anel de Rei",
-  "amuleto1": "Anel de Rei",
-  "manaAtual": 8,
-  "pecado": 3,
-  "vidas": 0,
-  "raca": "Humano",
+  "escudoNormalAtual": 0.0,
   "carteira": {
     "prata": 351,
     "ouro": 0,
     "bronze": 854
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 175,
+  "vidaAtual": 175.0,
   "contadorTU": 6,
   "armaduraEquipada": "Armadura do Mestre",
-  "nivel": 10,
   "armaEquipada": "Ataduras de Ferro",
   "inventario": {},
-  "escudoAtual": 0,
-  "racaData": {
-    "vidaNegativaAcumulada": 0,
-    "filaContratos": []
+  "xpAtual": 245,
+  "vidaMaximaBase": 75.0,
+  "classe": "???",
+  "corrupcao": {
+    "acumulos": 0
   },
-  "wieldingMaximo": 2,
   "armasEquipadas": [
     "Ataduras de Ferro"
-  ]
+  ],
+  "nome": "Platão",
+  "segmentos": 0,
+  "grau": 0,
+  "posX": 5,
+  "posY": 4,
+  "vidas": 0,
+  "amuleto2": "Anel de Rei",
+  "amuleto1": "Anel de Rei",
+  "manaAtual": 8.0,
+  "escudoDivinoAtual": 0.0,
+  "raca": "Humano",
+  "nivel": 10,
+  "racaData": {
+    "contratoAtivoDividaRestante": 0.0,
+    "estadoEmprestimo": "NENHUM",
+    "vidaNegativaAcumulada": 0.0,
+    "contratoAtivoValorTotal": 0.0,
+    "filaContratos": []
+  },
+  "wieldingMaximo": 2
 }

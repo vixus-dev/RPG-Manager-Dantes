@@ -1,5 +1,6 @@
 {
   "iniciativaBase": 20,
+  "pecado": 6,
   "atributosBase": {
     "FORCA": 5,
     "PERCEPCAO": 11,
@@ -23,8 +24,6 @@
   "faccao": "JOGADOR",
   "vidaAtual": 5.0,
   "contadorTU": 1,
-  "pecado": 6,
-  "vidas": 0,
   "armaduraEquipada": "Manto do Mestre",
   "armaEquipada": {
     "magiasSalvas": [
@@ -40,6 +39,9 @@
   "xpAtual": 245,
   "vidaMaximaBase": 50.0,
   "classe": "???",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
     {
       "magiasSalvas": [
@@ -56,10 +58,12 @@
   "segmentos": 0,
   "grau": 0,
   "posX": 4,
-  "posY": 6,
+  "posY": 4,
+  "vidas": 0,
   "amuleto2": "Anel de Rei",
   "amuleto1": "Anel de Rei",
   "manaAtual": 12.5,
+  "escudoDivinoAtual": 0.0,
   "raca": "Elfo",
   "nivel": 3,
   "wieldingMaximo": 2

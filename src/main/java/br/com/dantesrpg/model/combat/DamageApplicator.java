@@ -55,6 +55,11 @@ public class DamageApplicator {
 				tipoAcaoDano, estado, ataqueTotal, true);
 	}
 
+	/** Retorno já calculado: mantém a origem para hooks e morte, sem bônus ofensivos adicionais. */
+	public void aplicarDanoDeRetorno(Personagem origem, Personagem alvo, double dano, EstadoCombate estado) {
+		aplicarDanoAoAlvoInterno(origem, alvo, dano, true, TipoAcao.OUTRO, estado, 0, true, false, true);
+	}
+
 	private double aplicarMultiplicadoresDanoAtacante(Personagem ator, double dano) {
 		if (ator == null) {
 			return dano;
@@ -100,6 +105,13 @@ public class DamageApplicator {
 	private void aplicarDanoAoAlvoInterno(Personagem ator, Personagem alvo, double dano, boolean ignoraEscudo,
 			TipoAcao tipoAcaoDano, EstadoCombate estado, int ataqueTotal, boolean danoJaResolvido,
 			boolean skipVinculoDano) {
+		aplicarDanoAoAlvoInterno(ator, alvo, dano, ignoraEscudo, tipoAcaoDano, estado, ataqueTotal,
+				danoJaResolvido, skipVinculoDano, false);
+	}
+
+	private void aplicarDanoAoAlvoInterno(Personagem ator, Personagem alvo, double dano, boolean ignoraEscudo,
+			TipoAcao tipoAcaoDano, EstadoCombate estado, int ataqueTotal, boolean danoJaResolvido,
+			boolean skipVinculoDano, boolean danoDeRetorno) {
 		if (alvo == null || dano <= 0)
 			return;
 		if (IdoloUtils.temBencao(alvo)) {
@@ -157,7 +169,7 @@ public class DamageApplicator {
 		}
 
 		// Fúria
-		if (ator != null) {
+		if (ator != null && !danoDeRetorno) {
 			int nivelFuria = ator.getValorPropriedade("FURIA");
 			if (nivelFuria > 0 && ator.getVidaAtual() <= (ator.getVidaMaxima() * 0.5)) {
 				double bonus = 1.0 + (nivelFuria / 100.0);
@@ -220,6 +232,11 @@ public class DamageApplicator {
 			}
 		}
 
+		if (ator != null && alvo != null && ator != alvo && !danoDeRetorno && !skipVinculoDano
+				&& tipoAcaoDano != TipoAcao.DOT && tipoAcaoDano != TipoAcao.AMBIENTE) {
+			combatManager.registrarInimigoAtingido(ator, alvo);
+		}
+
 		// Vampirismo
 		if (ator != null && ator.isVivo() && !ignoraEscudo) {
 			int nivelVamp = ator.getValorPropriedade("VAMPIRISMO");
@@ -274,6 +291,8 @@ public class DamageApplicator {
 				reducaoArmadura = Math.min(reducaoArmadura, 0.90);
 				if (alvo.getEfeitosAtivos().containsKey("Ruptura"))
 					reducaoArmadura -= 0.25;
+				if (alvo.getArmaduraTotal() < 0)
+					reducaoArmadura = Math.max(alvo.getReducaoDanoArmadura(), reducaoArmadura);
 				double fatorReducao = Math.max(0.05, 1.0 - reducaoArmadura);
 
 				double danoBrutoContraSangue = danoRestante / fatorReducao;
@@ -333,7 +352,7 @@ public class DamageApplicator {
 // ========== EMPUXO (KNOCKBACK) ==========
 			// Executado após o dano ser registrado, mas antes da checagem de morte,
 			// para que a posição final do alvo reflita o combate mesmo se ele morrer.
-			if (ator != null && alvo.isVivo()) {
+			if (ator != null && alvo.isVivo() && !danoDeRetorno) {
 				Habilidade habilidadeAtiva = combatManager.getLastInput() != null
 						? combatManager.getLastInput().getHabilidade()
 						: null;

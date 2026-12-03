@@ -1,5 +1,6 @@
 {
   "iniciativaBase": 1,
+  "pecado": 2,
   "atributosBase": {
     "FORCA": 10,
     "PERCEPCAO": 4,
@@ -23,8 +24,6 @@
   "faccao": "JOGADOR",
   "vidaAtual": 40.0,
   "contadorTU": 2,
-  "pecado": 2,
-  "vidas": 0,
   "armaduraEquipada": "Armadura do Mestre",
   "armaEquipada": "Espada Longa",
   "inventario": {
@@ -34,6 +33,9 @@
   "xpAtual": 0,
   "vidaMaximaBase": 10.0,
   "classe": "Barbaro",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
     "Espada Longa",
     "Espada de Prata"
@@ -41,8 +43,9 @@
   "nome": "Zakaris",
   "segmentos": 0,
   "grau": 0,
-  "posX": 2,
-  "posY": 3,
+  "posX": 6,
+  "posY": 4,
+  "vidas": 0,
   "manaAtual": 7.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Orc",

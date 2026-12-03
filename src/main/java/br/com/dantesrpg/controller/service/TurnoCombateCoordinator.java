@@ -109,6 +109,20 @@ public class TurnoCombateCoordinator {
 		fecharHudEAvancar();
 	}
 
+	public void resolverAcaoEncerrarDominio(Personagem ator) {
+		EstadoCombate estado = estadoSupplier.get();
+		if (estado == null || ator == null || ator != estado.getAtorAtual() || !estado.isCombateAtivo()) {
+			return;
+		}
+		CombatManager cm = combatManagerSupplier.get();
+		if (cm == null) {
+			return;
+		}
+		if (cm.getDomainManager().encerrarDominioPrematuramente(ator, estado)) {
+			fecharHudEAvancar();
+		}
+	}
+
 	public void verificarInteracaoTerreno(Personagem ator) {
 		CombatManager combatManager = combatManagerSupplier.get();
 		MapController mapController = mapControllerSupplier.get();

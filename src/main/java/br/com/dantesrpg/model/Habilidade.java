@@ -181,6 +181,19 @@ public abstract class Habilidade {
 		return 1;
 	}
 
+	/** Alcance para seleção e geometria; bônus de Corrupção apenas em ataques ofensivos. */
+	public int getAlcanceEfetivo(Personagem ator) {
+		int base = getAlcanceMaximo();
+		if (ator == null) return base;
+		if (base < 0) base = ator.getArmaEquipada() != null ? ator.getArmaEquipada().getAlcance() : 1;
+		return base + getBonusAlcance(ator);
+	}
+
+	public int getBonusAlcance(Personagem ator) {
+		boolean ataque = getMultiplicadorDeDano() > 0 || "Ataque Basico".equals(getNome());
+		return ator != null && ataque ? ator.getBonusAlcanceAtaques() : 0;
+	}
+
 	public int getAlcanceMaximo() {
 		return -1;
 	}
@@ -203,6 +216,9 @@ public abstract class Habilidade {
 	public int getAnguloCone() {
 		return 30; // Padrão de 30°
 	}
+
+	/** Chamado para cada golpe confirmado que causou dano. */
+	public void onAcerto(Personagem conjurador, Personagem alvo, EstadoCombate estado, CombatManager manager) {}
 
 	public abstract void executar(Personagem conjurador, List<Personagem> alvos, EstadoCombate estado,
 			CombatManager manager);

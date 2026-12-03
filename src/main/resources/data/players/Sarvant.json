@@ -1,5 +1,6 @@
 {
   "iniciativaBase": 16,
+  "pecado": 0,
   "atributosBase": {
     "FORCA": 1,
     "PERCEPCAO": 10,
@@ -36,10 +37,11 @@
   },
   "inventario": {},
   "xpAtual": 120,
-  "pecado": 0,
-  "vidas": 2,
   "vidaMaximaBase": 33.0,
   "classe": "Alquimista",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
     {
       "magiasSalvas": [
@@ -54,8 +56,9 @@
   "nome": "Servant",
   "segmentos": 0,
   "grau": 0,
-  "posX": 3,
-  "posY": 2,
+  "posX": 4,
+  "posY": 4,
+  "vidas": 2,
   "amuleto2": "Pingente de Cruz",
   "amuleto1": "Botas de Berseker",
   "manaAtual": 2.5,

@@ -1,5 +1,6 @@
 {
   "iniciativaBase": 10,
+  "pecado": 0,
   "atributosBase": {
     "FORCA": 10,
     "PERCEPCAO": 4,
@@ -32,16 +33,18 @@
   "xpAtual": 0,
   "vidaMaximaBase": 75.0,
   "classe": "Pugilista",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
     "Lança Cesariana"
   ],
   "nome": "Julius Cesarius",
   "segmentos": 0,
-  "pecado": 0,
-  "vidas": 0,
   "grau": 0,
-  "posX": 2,
-  "posY": 2,
+  "posX": 4,
+  "posY": 6,
+  "vidas": 0,
   "amuleto2": "Amuleto de Julius Cesarianus",
   "amuleto1": "Amuleto de Julius Cesarianus",
   "manaAtual": 7.5,

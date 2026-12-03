@@ -106,6 +106,17 @@ public class CatalogoItensService {
 			return null;
 		}
 
+		Arma arma = instanciarArma(nomeArma);
+		if (arma != null) {
+			arma.setChaveCatalogo(nomeArma);
+			return arma;
+		}
+
+		System.err.println("FÁBRICA DE ARMAS: Arma '" + nomeArma + "' não encontrada em .java ou .json!");
+		return null;
+	}
+
+	private Arma instanciarArma(String nomeArma) {
 		if (nomeArma.equals("Punho Infinito"))
 			return new br.com.dantesrpg.model.armas.unicas.PunhoInfinito();
 		if (nomeArma.equals("Astrapí Vasiléas Sword"))
@@ -137,7 +148,6 @@ public class CatalogoItensService {
 			return mapearArma(armaData);
 		}
 
-		System.err.println("FÁBRICA DE ARMAS: Arma '" + nomeArma + "' não encontrada em .java ou .json!");
 		return null;
 	}
 

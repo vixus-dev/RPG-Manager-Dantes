@@ -1,17 +1,17 @@
 {
-  "iniciativaBase": 45,
-  "pecado": 16,
+  "iniciativaBase": 54,
+  "pecado": 26,
   "atributosBase": {
-    "FORCA": 17,
+    "FORCA": 18,
     "PERCEPCAO": 5,
     "ENDURANCE": 15,
     "CARISMA": 1,
     "INTELIGENCIA": 4,
-    "DESTREZA": 10,
+    "DESTREZA": 12,
     "SORTE": 3,
     "INSPIRACAO": 5,
     "SAGACIDADE": 1,
-    "TOPOR": 8
+    "TOPOR": 9
   },
   "escudoSangueAtual": 0.0,
   "pontosParaDistribuir": 0,
@@ -19,11 +19,11 @@
   "carteira": {
     "prata": 0,
     "ouro": 1,
-    "bronze": 28160
+    "bronze": 34727
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 148.0,
-  "contadorTU": -645,
+  "vidaAtual": 127.0,
+  "contadorTU": 0,
   "fantasmaNobre": "ProfetaDeBehemoth",
   "armaduraEquipada": "Armadura de Mergulho Militar",
   "armaEquipada": "Machado Rita",
@@ -32,9 +32,12 @@
     "Colete Militar": 1,
     "Bastão Primordial Behemoth": 1
   },
-  "xpAtual": 850,
+  "xpAtual": 0,
   "vidaMaximaBase": 93.0,
   "classe": "Campeão",
+  "corrupcao": {
+    "acumulos": 0
+  },
   "armasEquipadas": [
     "Machado Rita"
   ],
@@ -42,8 +45,8 @@
   "RaçaV2": true,
   "segmentos": 0,
   "grau": 1,
-  "posX": 4,
-  "posY": 14,
+  "posX": 6,
+  "posY": 4,
   "vidas": 3,
   "amuleto2": "Amuleto de Ferro",
   "amuleto1": "Nódulo de Carne Viva",
