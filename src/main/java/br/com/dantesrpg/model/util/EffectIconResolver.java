@@ -18,6 +18,7 @@ public class EffectIconResolver {
 		}
 
 		String nomeOriginal = nomeEfeito.trim();
+		if (CorrupcaoUtils.NOME.equals(nomeOriginal)) return "/effects/debuff_generico.png";
 		String nomeSanitized = sanitizarNome(nomeOriginal);
 
 		// 1. Fallback de Cooldowns (qualquer um que comece com "CD:")

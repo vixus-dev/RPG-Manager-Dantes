@@ -8,7 +8,8 @@ import java.util.List;
 public class Ascensao extends Habilidade {
 
 	public Ascensao() {
-		super("Ascensão", "Consome 5 de Benevolência para assumir a forma angelical.", TipoHabilidade.ATIVA, 0, 0, 1,
+		super("Ascensão", "Requer 5 de Benevolência para assumir a forma angelical. "
+				+ "Ataques básicos passam a somar os dados de Força, Inspiração e Sagacidade, sem limite na soma (+7,5% de dano por ponto).", TipoHabilidade.ATIVA, 0, 0, 1,
 				TipoAlvo.SI_MESMO, 0, 0, Collections.emptyList());
 	}
 

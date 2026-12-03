@@ -4,11 +4,69 @@ import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.*;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.TipoEfeito;
+import br.com.dantesrpg.model.util.DiceRoller;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class HalfAngel extends Raça {
+	/** A arma usa um atributo que não participa das três rolagens da Ascensão. */
+	public static final int SEM_ROLAGEM_NATURAL_DA_ARMA = -2;
+	public static final List<Atributo> ATRIBUTOS_ASCENSAO = List.of(
+			Atributo.FORCA, Atributo.INSPIRACAO, Atributo.SAGACIDADE);
+
+	public static String chaveDadoAscensao(Atributo atributo) {
+		return "DADO_ASCENSAO_" + atributo.name();
+	}
+
+	public static boolean usaDadosAscensao(Personagem personagem) {
+		return personagem != null && personagem.getRaca() instanceof HalfAngel anjo
+				&& anjo.isTransformed() && personagem.getEfeitosAtivos().containsKey("Ascensão");
+	}
+
+	public static int somarDadosAscensao(AcaoMestreInput input) {
+		int soma = 0;
+		Personagem ator = input.getAtor();
+		int sorte = ator.getAtributosFinais().getOrDefault(Atributo.SORTE, 1);
+		for (Atributo atributo : ATRIBUTOS_ASCENSAO) {
+			int resultado = input.getResultadoDado(chaveDadoAscensao(atributo));
+			int valor = ator.getAtributosFinais().getOrDefault(atributo, 1);
+			int faces = DiceRoller.getTipoDado(valor);
+			if (resultado < 1 || resultado > faces) {
+				throw new IllegalArgumentException("Informe o dado de " + nomeAtributoAscensao(atributo)
+						+ " entre 1 e " + faces + ".");
+			}
+			// Os bônus usuais são aplicados por dado; a soma não recebe limite.
+			soma += DiceRoller.aplicarBonusRankESorte(resultado, valor, sorte);
+		}
+		return soma;
+	}
+
+	public static String nomeAtributoAscensao(Atributo atributo) {
+		return switch (atributo) {
+			case FORCA -> "Força";
+			case INSPIRACAO -> "Inspiração";
+			case SAGACIDADE -> "Sagacidade";
+			default -> atributo.name();
+		};
+	}
+
+	public static void prepararDadosAtaqueBasico(AcaoMestreInput input) {
+		if (input.getHabilidade() != null || input.getFantasmaNobre() != null
+				|| input.getItemSendoUsado() != null || !usaDadosAscensao(input.getAtor())) return;
+		int soma = somarDadosAscensao(input);
+		input.adicionarResultadoDado("DADO_ATRIBUTO", soma);
+		// Preserva o dado natural da arma para os hooks de golpe perfeito.
+		Arma arma = input.getAtor().getArmaEquipada();
+		Atributo atributo = arma != null ? arma.getAtributoMultiplicador() : Atributo.FORCA;
+		input.adicionarResultadoDado("DADO_ATRIBUTO_NATURAL",
+				ATRIBUTOS_ASCENSAO.contains(atributo) ? input.getResultadoDado(chaveDadoAscensao(atributo)) : SEM_ROLAGEM_NATURAL_DA_ARMA);
+	}
+
+	@Override
+	public void prepararDadosAcao(AcaoMestreInput input) {
+		prepararDadosAtaqueBasico(input);
+	}
 
 	public HalfAngel() {
 		this.maxStacks = 10;
@@ -23,9 +81,11 @@ public class HalfAngel extends Raça {
 	@Override
 	public String getDescricaoPassiva() {
 		if (isV2) {
-			return "λογοσ: Benevolência sem limite. A cada 5 acúmulos, +20% dano. Transformado com >10 stacks gasta 2/turno.";
+			return "λογοσ: Benevolência sem limite. A cada 5 acúmulos, +20% dano. Transformado com >10 stacks gasta 2/turno. "
+					+ "Na Ascensão, ataques básicos somam os dados de Força, Inspiração e Sagacidade, sem limite na soma.";
 		}
-		return "Ascensão: Golpes geram Benevolência (Críticos geram 2). Max 10. Acima de 10, gera Sobrecarga Angelical (+Dano).";
+		return "Ascensão: Golpes geram Benevolência (Críticos geram 2). Max 10. Acima de 10, gera Sobrecarga Angelical (+Dano). "
+				+ "Transformado, ataques básicos somam os dados de Força, Inspiração e Sagacidade, sem limite na soma.";
 	}
 
 	@Override
@@ -155,7 +215,7 @@ public class HalfAngel extends Raça {
 	public List<Habilidade> getRacialAbilities(Personagem personagem) {
 		br.com.dantesrpg.model.habilidades.raciais.Ascensao asc = new br.com.dantesrpg.model.habilidades.raciais.Ascensao();
 		if (isV2) {
-			asc.setDescricao("Consome 5 de Benevolência para ascender (λογοσ). Stacks sem cap, +20% dano a cada 5 acúmulos. Gasta 2/turno acima de 10.");
+			asc.setDescricao(asc.getDescricao() + " λογοσ: Stacks sem cap, +20% dano a cada 5 acúmulos. Gasta 2/turno acima de 10.");
 		}
 		return java.util.Arrays.asList(asc);
 	}

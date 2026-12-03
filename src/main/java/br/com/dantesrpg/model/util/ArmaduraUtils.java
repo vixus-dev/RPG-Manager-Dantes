@@ -11,8 +11,8 @@ public final class ArmaduraUtils {
 	}
 
 	public static double calcularReducaoPorPontos(double pontosArmadura) {
-		double pontosValidos = Math.max(0.0, pontosArmadura);
-		return pontosValidos / (100.0 + pontosValidos);
+		// Valores negativos ampliam dano de forma contínua, sem singularidade em -100.
+		return pontosArmadura / (100.0 + Math.abs(pontosArmadura));
 	}
 
 	/**
@@ -25,6 +25,8 @@ public final class ArmaduraUtils {
 	}
 
 	public static double calcularPontosAposPenetracao(double pontosArmadura, double penetracaoPercentual) {
+		// Penetração remove defesa positiva; não atenua a vulnerabilidade já existente.
+		if (pontosArmadura <= 0.0) return pontosArmadura;
 		double penetracao = Math.max(0.0, Math.min(penetracaoPercentual, 1.0));
 		return Math.max(0.0, pontosArmadura) * (1.0 - penetracao);
 	}

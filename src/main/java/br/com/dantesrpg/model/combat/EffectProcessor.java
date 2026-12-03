@@ -1,4 +1,5 @@
 package br.com.dantesrpg.model.combat;
+import br.com.dantesrpg.model.util.ComboUtils;
 
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.AcaoMestreInput;
@@ -68,7 +69,7 @@ public class EffectProcessor {
 			}
 		}
 
-		alvo.adicionarEfeito(efeito);
+		alvo.adicionarEfeito(efeito, getController() != null ? getController().getEstadoCombate() : null, combatManager);
 		System.out.println(">>> Efeito [" + efeito.getNome() + "] aplicado em " + alvo.getNome() + " ("
 				+ efeito.getDuracaoTUInicial() + " TU).");
 	}
@@ -83,7 +84,7 @@ public class EffectProcessor {
 			System.out.println(">>> IMUNE! " + alvo.getNome() + " é imune ao efeito ambiental: " + efeito.getNome());
 			return;
 		}
-		alvo.adicionarEfeito(efeito);
+		alvo.adicionarEfeito(efeito, getController() != null ? getController().getEstadoCombate() : null, combatManager);
 		System.out.println(">>> Efeito ambiental [" + efeito.getNome() + "] aplicado em " + alvo.getNome()
 				+ " (" + efeito.getDuracaoTUInicial() + " TU).");
 	}
@@ -164,11 +165,7 @@ public class EffectProcessor {
 			}
 		}
 
-		if (ator.getEfeitosAtivos().containsKey(BarbaroUtils.EFEITO_BALANCO_TEMERARIO) && Math.random() <= 0.50) {
-			Efeito choque = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Choque", 1, 20);
-			aplicarEfeito(alvo, choque);
-			System.out.println(">>> Balanço Temerário aplicou Choque em " + alvo.getNome() + " (+20 TU no próximo TU).");
-		}
+		BarbaroUtils.processarBalancoTemerario(ator, alvo, danoCausado, estado, combatManager);
 
 		if (arma != null) {
 			arma.onAttackHit(ator, alvo, danoCausado, estado, combatManager);
@@ -306,11 +303,11 @@ alvo.removerEfeito("Charm");
 			aplicarBuffDanoEstadoDourado(ator);
 		}
 
-		// Combo (Pugilista)
-		if (modHabilidade == 1.0 && ator.getEfeitosAtivos().containsKey("Combo!")) {
-			double danoEco = danoTick * 0.30;
-			System.out.println(">>> Combo! Eco: +" + String.format("%.1f", danoEco));
-			combatManager.getDamageApplicator().aplicarDanoAoAlvo(ator, alvo, danoEco, false, TipoAcao.ECO, estado);
+		// Compatibilidade do Combo anterior ao nível 10.
+		if (modHabilidade == 1.0 && ator.getEfeitosAtivos().containsKey("Combo!")
+				&& !ComboUtils.isPermanente(ator)) {
+			combatManager.getDamageApplicator().aplicarDanoAoAlvo(ator, alvo, danoTick * 0.30,
+					false, TipoAcao.ECO, estado);
 		}
 
 		// Custo de Mana por Hit
@@ -364,12 +361,13 @@ alvo.removerEfeito("Charm");
 
 		if (ator.getEfeitosAtivos().containsKey("Fimbulwinter")) {
 			CombatController controller = combatManager.getMainController();
-			if (controller != null) {
-				List<Personagem> combatentes = controller.getCombatentes();
+			if (estado != null || controller != null) {
+				List<Personagem> combatentes = (estado != null) ? estado.getCombatentes()
+						: (controller != null ? controller.getCombatentes() : null);
 				if (combatentes != null) {
 					for (Personagem p : combatentes) {
 						if (p.isAtivoNoCombate() && p.getFaccao() != null && !p.getFaccao().equals(ator.getFaccao())) {
-							if (controller.isPersonagemNoDominio(p, "fimbulwinter_brunhilda")) {
+							if (combatManager.getDomainManager().isPersonagemNoDominio(p, "fimbulwinter_brunhilda")) {
 								p.setContadorTU(p.getContadorTU() + 20);
 								System.out.println(">>> Fimbulwinter: " + p.getNome() + " ganha +20 TU devido à ação de " + ator.getNome() + ".");
 							}

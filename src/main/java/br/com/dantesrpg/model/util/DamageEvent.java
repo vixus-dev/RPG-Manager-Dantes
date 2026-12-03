@@ -1,6 +1,7 @@
 package br.com.dantesrpg.model.util;
 
 import java.util.function.Consumer;
+import java.util.List;
 
 public class DamageEvent {
 	private double valorDano;
@@ -32,5 +33,15 @@ public class DamageEvent {
 		if (onHitAction != null) {
 			onHitAction.accept(danoFinalReal);
 		}
+	}
+
+	/** Cópias previstas sem alterar o combate. */
+	public List<DamageEvent> preverEventosAposAcerto() {
+		return List.of();
+	}
+
+	/** Chamado somente após um tick confirmado com dano positivo. */
+	public List<DamageEvent> criarEventosAposAcerto() {
+		return List.of();
 	}
 }

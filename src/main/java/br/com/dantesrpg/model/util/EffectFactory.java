@@ -15,6 +15,7 @@ public class EffectFactory {
 	private static final int TICK_INTERVAL = 100;
 
 	static {
+		presets.put(CorrupcaoUtils.NOME, (duracao, valor) -> CorrupcaoUtils.criarEfeito(1));
 		// =====================================================================
 		// EFEITOS RÁPIDOS (Pouca duração)
 		// =====================================================================
@@ -144,6 +145,7 @@ public class EffectFactory {
 				(duracao, valor) -> createMod(duracao, TipoEfeito.BUFF, "ARMADURA_TOTAL", 20.0));
 		presets.put("Tiro Especial",
 				(duracao, valor) -> new Efeito("Tiro Especial", TipoEfeito.BUFF, duracao, null, 0, 0));
+		presets.put("Overpunch", (duracao, valor) -> new Efeito("Overpunch", TipoEfeito.BUFF, duracao, null, 0, 0));
 		presets.put("Combo!", (duracao, valor) -> new Efeito("Combo!", TipoEfeito.BUFF, duracao, null, 0, 0));
 		presets.put("Restrição Celestial",
 				(duracao, valor) -> new Efeito("Restrição Celestial", TipoEfeito.BUFF, duracao, null, 0, 0));

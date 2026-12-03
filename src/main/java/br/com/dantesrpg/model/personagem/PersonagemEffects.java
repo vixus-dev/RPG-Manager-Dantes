@@ -3,6 +3,9 @@ package br.com.dantesrpg.model.personagem;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.TipoEfeito;
+import br.com.dantesrpg.model.CombatManager;
+import br.com.dantesrpg.model.EstadoCombate;
+import br.com.dantesrpg.model.util.CorrupcaoUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -31,9 +34,25 @@ public class PersonagemEffects {
 	// ========== ADICIONAR EFEITO ==========
 
 	public void adicionarEfeito(Efeito efeito) {
+		adicionarEfeito(efeito, null, null);
+	}
+
+	public void adicionarEfeito(Efeito efeito, EstadoCombate estado, CombatManager manager) {
 		Map<String, Efeito> efeitosAtivos = personagem.getEfeitosAtivosMutavel();
 		if (efeito == null || efeitosAtivos == null)
 			return;
+
+		if (CorrupcaoUtils.NOME.equals(efeito.getNome())) {
+			Efeito ativo = efeitosAtivos.get(CorrupcaoUtils.NOME);
+			if (ativo == null) {
+				ativo = CorrupcaoUtils.criarEfeito(1);
+				ativo.setStacks(0);
+				efeitosAtivos.put(CorrupcaoUtils.NOME, ativo);
+			}
+			CorrupcaoUtils.acumular(personagem, ativo, Math.max(1, efeito.getStacks()));
+			if (personagem.getRaca() != null) personagem.getRaca().onEffectUpdate(personagem, ativo, true);
+			return;
+		}
 
 		// Imunidade DoT
 		if (efeito.getTipo() == TipoEfeito.DOT) {
@@ -117,6 +136,11 @@ public class PersonagemEffects {
 	// ========== REMOVER EFEITO ==========
 
 	public Efeito removerEfeito(String nomeEfeito) {
+		if (CorrupcaoUtils.NOME.equals(nomeEfeito)) return null;
+		return removerEfeitoPeloMestre(nomeEfeito);
+	}
+
+	public Efeito removerEfeitoPeloMestre(String nomeEfeito) {
 		Map<String, Efeito> efeitosAtivos = personagem.getEfeitosAtivosMutavel();
 		if (efeitosAtivos.containsKey(nomeEfeito)) {
 			Efeito removido = efeitosAtivos.remove(nomeEfeito);
@@ -203,6 +227,7 @@ public class PersonagemEffects {
 		List<String> paraRemover = new ArrayList<>();
 
 		for (Efeito e : efeitosAtivos.values()) {
+			if (CorrupcaoUtils.NOME.equals(e.getNome())) continue;
 			if (!e.getNome().equals("Charm")) { // Charm não expira por tempo
 				e.reduzirDuracao(tempoDecorrido);
 				if (e.expirou()) {
@@ -215,5 +240,13 @@ public class PersonagemEffects {
 			System.out.println(">>> Efeito expirou: " + nome);
 			removerEfeito(nome);
 		}
+	}
+
+	/** Restaura o estado salvo sem disparar dano, contratos ou perda de vidas. */
+	public void restaurarCorrupcao(int acumulos) {
+		Map<String, Efeito> efeitos = personagem.getEfeitosAtivosMutavel();
+		if (acumulos > 0 && acumulos < 100) efeitos.put(CorrupcaoUtils.NOME, CorrupcaoUtils.criarEfeito(acumulos));
+		else efeitos.remove(CorrupcaoUtils.NOME);
+		personagem.recalcularAtributosEstatisticas();
 	}
 }

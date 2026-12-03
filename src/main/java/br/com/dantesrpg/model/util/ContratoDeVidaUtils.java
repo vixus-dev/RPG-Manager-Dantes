@@ -30,6 +30,7 @@ public final class ContratoDeVidaUtils {
 
 	public static final String EFEITO_VISUAL = "Contrato de Vida";
 	public static final String EFEITO_BARBARO_BUFF = "Raiva Imparável";
+	public static final String EFEITO_BARBARO_EVOLUIDO = "Raiva Indescritível";
 
 	private static final double TAMANHO_STACK_BARBARO_PCT = 0.05;
 	private static final double BONUS_DANO_POR_STACK_BARBARO = 0.25;
@@ -235,6 +236,17 @@ public final class ContratoDeVidaUtils {
 
 	// ========== CICLO DE COMBATE ==========
 
+	/** Expira contratos temporários; duração negativa permanece indefinida. */
+	public static void avancarTempoContratos(Personagem p, int deltaTU) {
+		if (p == null || deltaTU <= 0) return;
+		for (ContratoDeVida contrato : List.copyOf(p.getContratosDeVida())) {
+			if (contrato.getDuracaoTURestante() > 0) {
+				contrato.setDuracaoTURestante(Math.max(0, contrato.getDuracaoTURestante() - deltaTU));
+				if (contrato.getDuracaoTURestante() == 0) removerContrato(p, contrato);
+			}
+		}
+	}
+
 	/** Remove todos os contratos não-persistentes (Bárbaro, Respirar, Sit in Balance). */
 	public static void limparEfemeros(Personagem p) {
 		if (p == null)
@@ -276,11 +288,14 @@ public final class ContratoDeVidaUtils {
 		Map<String, Double> mods = new HashMap<>();
 		mods.put("DANO_BONUS_PERCENTUAL", bonusDano);
 
-		Efeito buff = p.getEfeitosAtivos().get(EFEITO_BARBARO_BUFF);
+		String nomeBuff = p.getNivel() >= 10 ? EFEITO_BARBARO_EVOLUIDO : EFEITO_BARBARO_BUFF;
+		String nomeAntigo = p.getNivel() >= 10 ? EFEITO_BARBARO_BUFF : EFEITO_BARBARO_EVOLUIDO;
+		p.removerEfeito(nomeAntigo);
+		Efeito buff = p.getEfeitosAtivos().get(nomeBuff);
 		if (buff == null || buff.getModificadores() == null) {
 			if (buff != null)
-				p.removerEfeito(EFEITO_BARBARO_BUFF);
-			Efeito novo = new Efeito(EFEITO_BARBARO_BUFF, TipoEfeito.BUFF, 99999, mods, 0, 0);
+				p.removerEfeito(nomeBuff);
+			Efeito novo = new Efeito(nomeBuff, TipoEfeito.BUFF, 99999, mods, 0, 0);
 			novo.setStacks(stacks);
 			p.adicionarEfeito(novo);
 		} else {
@@ -292,6 +307,7 @@ public final class ContratoDeVidaUtils {
 	}
 
 	private static void removerBuffBarbaro(Personagem p) {
+		p.removerEfeito(EFEITO_BARBARO_EVOLUIDO);
 		if (p.getEfeitosAtivos().containsKey(EFEITO_BARBARO_BUFF)) {
 			p.removerEfeito(EFEITO_BARBARO_BUFF);
 		}

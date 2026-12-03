@@ -37,6 +37,11 @@ public abstract class Raça {
 		// Padrao: nao faz nada
 	}
 
+	/** Valida e prepara dados raciais antes de consumir recursos de uma ação. */
+	public void prepararDadosAcao(AcaoMestreInput input) {
+		// Por padrão, preserva os dados informados.
+	}
+
 	public double getBonusArmaduraPercentual(Personagem personagem) {
 		return 0.0;
 	}

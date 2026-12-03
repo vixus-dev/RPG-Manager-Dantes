@@ -72,11 +72,17 @@ public class Efeito {
 	}
 
 	public void reduzirDuracao(int tempo) {
+		if (br.com.dantesrpg.model.util.CorrupcaoUtils.NOME.equals(nome)) return;
 		this.duracaoTURestante -= tempo;
 	}
 
 	public boolean expirou() {
+		if (br.com.dantesrpg.model.util.CorrupcaoUtils.NOME.equals(nome)) return false;
 		return this.duracaoTURestante <= 0;
+	}
+
+	public boolean isRemovivelAutomaticamente() {
+		return !br.com.dantesrpg.model.util.CorrupcaoUtils.NOME.equals(nome);
 	}
 
 	public int getStacks() {

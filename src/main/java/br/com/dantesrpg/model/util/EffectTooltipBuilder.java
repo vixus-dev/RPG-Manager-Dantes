@@ -70,7 +70,8 @@ public class EffectTooltipBuilder {
 				"O personagem está invisível. Não pode ser alvo de ataques diretos. Quebra ao atacar.");
 		DESCRICOES.put("Bênção da Vigília", "Bênção sagrada que concede +20 de armadura total.");
 		DESCRICOES.put("Tiro Especial", "Prepara um tiro potencializado com efeito especial no próximo ataque.");
-		DESCRICOES.put("Combo!", "Encadeamento de golpes! Modifica o próximo ataque ou habilidade.");
+		DESCRICOES.put("Combo!", "Cada golpe original gera uma cópia de 30% de dano.");
+		DESCRICOES.put("Overpunch", "Cada tick original que acerta concede um acúmulo. Somente o primeiro tick que causa dano na ação gera uma cópia de 30% por acúmulo, mesmo com múltiplos alvos. Dura 400 TU.");
 		DESCRICOES.put("Restrição Celestial",
 				"Selo celestial que restringe o alvo, impedindo ações específicas.");
 		DESCRICOES.put("Guardião",
@@ -194,7 +195,14 @@ public class EffectTooltipBuilder {
 		sb.append("─────────────────────\n");
 
 		// === DURAÇÃO ===
-		if (efeito.getDuracaoTUInicial() >= 99999) {
+		if (CorrupcaoUtils.NOME.equals(efeito.getNome())) {
+			sb.append("Raro • Duração indeterminada; persiste após combate. Só o mestre remove.\n")
+					.append("Cada 20: -50 pontos de armadura (pode ficar negativa), +30% dano e -1 MP máximo.\n")
+					.append("Armadura comprometida: -").append(CorrupcaoUtils.getReducaoArmadura(efeito.getStacks())).append(" pontos.\n")
+					.append("40+: +1 alcance de ataques e -1 movimento.\n")
+					.append("Atributos (mín. 1): 50: -1; 60: -2; 70: -3; 80: -5; 90: -8.\n")
+					.append("100: perde uma vida e volta a 50; bônus e penalidades são recalculados.\n");
+		} else if (efeito.getDuracaoTUInicial() >= 99999) {
 			sb.append("Duração: Permanente (por acúmulo)\n");
 		} else {
 			sb.append("Duração: ").append(efeito.getDuracaoTURestante()).append(" / ")
