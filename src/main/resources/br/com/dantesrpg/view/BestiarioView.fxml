@@ -11,6 +11,7 @@
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
@@ -106,10 +107,20 @@
                                 <TextField fx:id="inputTamanhoY" promptText="Y" />
                             </HBox>
 
-                            <Label text="Arma" GridPane.columnIndex="0" GridPane.rowIndex="6" />
-                            <ComboBox fx:id="comboArma" editable="true" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.columnSpan="3" GridPane.rowIndex="6" />
+                            <Label text="Altura 3D" GridPane.columnIndex="0" GridPane.rowIndex="6" />
+                            <HBox alignment="CENTER_LEFT" spacing="10.0" GridPane.columnIndex="1" GridPane.columnSpan="3" GridPane.rowIndex="6">
+                                <TextField fx:id="inputAltura" prefWidth="120.0" promptText="Auto (1:1)">
+                                    <tooltip>
+                                        <Tooltip text="Opcional. Deixe vazio para altura automática 1:1 pelo tamanho (ex.: 2x2 = 2). Informe um valor positivo (ex.: 2) para peões 1x1 mais altos." />
+                                    </tooltip>
+                                </TextField>
+                                <Label fx:id="lblAlturaEfetiva" styleClass="bestiary-field-label" text="Efetiva: 1 (automática 1:1)" HBox.hgrow="ALWAYS" />
+                            </HBox>
 
-                            <HBox spacing="16.0" GridPane.columnIndex="1" GridPane.columnSpan="3" GridPane.rowIndex="7">
+                            <Label text="Arma" GridPane.columnIndex="0" GridPane.rowIndex="7" />
+                            <ComboBox fx:id="comboArma" editable="true" maxWidth="Infinity" GridPane.columnIndex="1" GridPane.columnSpan="3" GridPane.rowIndex="7" />
+
+                            <HBox spacing="16.0" GridPane.columnIndex="1" GridPane.columnSpan="3" GridPane.rowIndex="8">
                                 <CheckBox fx:id="chkPoderoso" text="Poderoso" />
                                 <CheckBox fx:id="chkRadiante" text="Radiante" />
                             </HBox>

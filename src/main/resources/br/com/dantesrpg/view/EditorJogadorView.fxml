@@ -3,6 +3,7 @@
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TextField?>
@@ -12,6 +13,7 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.RowConstraints?>
 <?import javafx.scene.layout.VBox?>
@@ -39,7 +41,7 @@
             </ScrollPane>
             <Region prefHeight="8"/>
             <Button fx:id="btnSalvar" text="Salvar Ficha" onAction="#onSalvarClick" maxWidth="Infinity" styleClass="editor-btn-save"/>
-            <Button fx:id="btnResetar" text="Resetar Alterações" onAction="#onResetarClick" maxWidth="Infinity" styleClass="editor-btn-reset"/>
+            <Button fx:id="btnResetar" text="Resetar Alterações" onAction="#onResetarClick" maxWidth="Infinity" wrapText="true" styleClass="editor-btn-reset"/>
         </VBox>
     </left>
 
@@ -50,7 +52,7 @@
                                 maxColumns="2" minColumnWidth="320.0">
                 <children>
                     <HBox spacing="15.0" alignment="CENTER_LEFT" minWidth="0.0">
-                        <StackPane prefWidth="68" prefHeight="68" styleClass="portrait-container">
+                        <StackPane prefWidth="68" prefHeight="68" minWidth="68" minHeight="68" maxWidth="68" maxHeight="68" styleClass="portrait-container">
                             <StackPane minWidth="64.0" minHeight="64.0" prefWidth="64.0" prefHeight="64.0" maxWidth="64.0" maxHeight="64.0">
                                 <ImageView fx:id="imgPortrait" fitWidth="64" fitHeight="64" preserveRatio="true" />
                                 <clip>
@@ -59,14 +61,20 @@
                             </StackPane>
                             <Region mouseTransparent="true" maxWidth="Infinity" maxHeight="Infinity" styleClass="portrait-container-border" />
                         </StackPane>
-                        <VBox spacing="4" alignment="CENTER_LEFT" minWidth="0.0" HBox.hgrow="ALWAYS">
+                        <VBox spacing="6" alignment="CENTER_LEFT" minWidth="0.0" HBox.hgrow="ALWAYS">
                             <Label fx:id="labelNomePersonagem" text="Selecione um jogador" styleClass="label-name"
                                    wrapText="true" minWidth="0.0" maxWidth="Infinity"/>
-                            <HBox spacing="10" alignment="CENTER_LEFT">
-                                <Label fx:id="labelClassePersonagem" text="" styleClass="label-class" textOverrun="ELLIPSIS"/>
-                                <Label text="|" style="-fx-text-fill: #444455;"/>
-                                <Label fx:id="labelRacaPersonagem" text="" styleClass="label-race" textOverrun="ELLIPSIS"/>
-                            </HBox>
+                            <!-- Chips de origem: abrem o dossiê de Classe/Raça em um pop-up. -->
+                            <FlowPane hgap="8" vgap="6" alignment="CENTER_LEFT">
+                                <Button fx:id="btnInfoClasse" text="Classe" onAction="#onInfoClasseClick"
+                                        styleClass="origin-chip, origin-chip-classe" focusTraversable="true">
+                                    <graphic><Label text="i" styleClass="origin-chip-icon" mouseTransparent="true"/></graphic>
+                                </Button>
+                                <Button fx:id="btnInfoRaca" text="Raça" onAction="#onInfoRacaClick"
+                                        styleClass="origin-chip, origin-chip-raca" focusTraversable="true">
+                                    <graphic><Label text="i" styleClass="origin-chip-icon" mouseTransparent="true"/></graphic>
+                                </Button>
+                            </FlowPane>
                         </VBox>
                     </HBox>
                     <VBox minWidth="0.0" spacing="4" alignment="CENTER">
@@ -82,166 +90,201 @@
             <!-- CONTEÚDO PRINCIPAL: TAB PANELS ESTILIZADOS -->
             <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS" styleClass="editor-tab-pane">
                 <tabs>
-                    <!-- TAB 1: Atributos & COMBATE -->
-                    <Tab text="Atributos &amp; Combate" styleClass="editor-tab">
+                    <!-- TAB 1: DASHBOARD -->
+                    <Tab text="Dashboard" styleClass="editor-tab">
                         <content>
-                            <ScrollPane fitToWidth="true" styleClass="editor-content-scroll">
+                            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="editor-content-scroll">
                                 <content>
-                                    <ResponsiveGridPane fx:id="editorAttributesGrid" hgap="15.0" vgap="15.0"
-                                                        maxColumns="3" minColumnWidth="280.0">
+                                    <VBox spacing="0" minWidth="0.0">
+                                        <!-- Faixa de indicadores rápidos -->
+                                        <FlowPane fx:id="dashboardKpiStrip" hgap="10.0" vgap="10.0" styleClass="dashboard-kpi-strip" minWidth="0.0">
+                                            <padding><javafx.geometry.Insets top="15.0" right="15.0" bottom="0.0" left="15.0" /></padding>
+                                        </FlowPane>
+                                        <ResponsiveGridPane fx:id="editorAttributesGrid" hgap="15.0" vgap="15.0"
+                                                            maxColumns="3" minColumnWidth="280.0">
+                                            <padding><javafx.geometry.Insets top="15.0" right="15.0" bottom="15.0" left="15.0" /></padding>
+                                            <children>
+                                                <!-- Avatar 3D -->
+                                                <VBox fx:id="avatarCard" styleClass="editor-column, bento-card, avatar-card" minHeight="440.0" maxWidth="Infinity" spacing="10.0">
+                                                    <Label text="Avatar" styleClass="header-label"/>
+                                                    <StackPane fx:id="avatar3DHost" styleClass="avatar-stage" minHeight="260.0" prefHeight="300.0" VBox.vgrow="ALWAYS"/>
+                                                    <Label text="Arraste para girar o modelo" styleClass="viewer3d-dica" maxWidth="Infinity" alignment="CENTER"/>
+                                                    <VBox fx:id="avatarEquipContainer" spacing="6.0"/>
+                                                </VBox>
+
+                                                <!-- Atributos Base -->
+                                                <VBox fx:id="attributesCard" styleClass="editor-column, bento-card" minHeight="440.0" maxWidth="Infinity" spacing="12.0">
+                                                    <Label text="Atributos do personagem" styleClass="header-label"/>
+                                                    <Label fx:id="labelPontosParaDistribuir" text="" visible="false" managed="false" styleClass="points-available"/>
+                                                    <GridPane fx:id="attributesGrid" vgap="6.0" hgap="10.0" styleClass="attributes-grid"/>
+                                                    <Region styleClass="editor-separator" prefHeight="1"/>
+                                                    <Label text="Resumo" styleClass="dossie-secao"/>
+                                                    <VBox fx:id="attributeSummaryBox" spacing="8.0"/>
+                                                </VBox>
+
+                                                <!-- Radar Chart -->
+                                                <VBox styleClass="editor-column, bento-card, editor-chart-card" minHeight="440.0" maxWidth="Infinity" spacing="12.0" alignment="CENTER">
+                                                    <Label text="Gráfico de Atributos" styleClass="header-label" maxWidth="Infinity"/>
+                                                    <Pane fx:id="radarChartPlaceholder" VBox.vgrow="ALWAYS" styleClass="radar-chart-pane" />
+                                                </VBox>
+
+                                                <!-- Estatísticas de Combate -->
+                                                <VBox styleClass="editor-column, bento-card" minHeight="320.0" maxWidth="Infinity" spacing="12.0">
+                                                    <Label text="Estatísticas de Combate" styleClass="header-label"/>
+                                                    <VBox fx:id="detailedAttributesPane" spacing="6.0" />
+                                                </VBox>
+
+                                                <!-- Efeitos ativos -->
+                                                <VBox styleClass="editor-column, bento-card" minHeight="320.0" maxWidth="Infinity" spacing="12.0">
+                                                    <Label text="Efeitos &amp; Recargas" styleClass="header-label"/>
+                                                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" prefHeight="260.0" styleClass="editor-content-scroll">
+                                                        <content><VBox fx:id="effectsContainer" spacing="6.0"/></content>
+                                                    </ScrollPane>
+                                                </VBox>
+
+                                                <!-- Vidas -->
+                                                <VBox styleClass="editor-column, bento-card" minHeight="320.0" maxWidth="Infinity" spacing="12.0" alignment="TOP_CENTER">
+                                                    <Label text="Vidas" styleClass="header-label" maxWidth="Infinity"/>
+                                                    <StackPane fx:id="vidasContainer" minWidth="120.0" minHeight="120.0" prefWidth="250.0" prefHeight="250.0" maxWidth="265.0" maxHeight="265.0" styleClass="vidas-stage"/>
+                                                </VBox>
+                                            </children>
+                                        </ResponsiveGridPane>
+                                    </VBox>
+                                </content>
+                            </ScrollPane>
+                        </content>
+                    </Tab>
+
+                    <!-- TAB 2: ARSENAL &amp; MOCHILA -->
+                    <Tab text="Inventário" styleClass="editor-tab">
+                        <content>
+                            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="editor-content-scroll">
+                                <content>
+                                    <ResponsiveGridPane fx:id="editorInventoryGrid" hgap="15.0" vgap="15.0"
+                                                        maxColumns="2" minColumnWidth="320.0">
                                         <padding><javafx.geometry.Insets top="15.0" right="15.0" bottom="15.0" left="15.0" /></padding>
                                         <children>
-                                <!-- Atributos Base -->
-                                <VBox styleClass="editor-column, bento-card" minHeight="420.0" maxWidth="Infinity" spacing="12.0">
-                                    <Label text="Atributos do personagem" styleClass="header-label"/>
-                                    <Label fx:id="labelPontosParaDistribuir" text="" visible="false" managed="false" styleClass="points-available"/>
-                                    <!-- Os 8px de padding, somados aos 12px do VBox, formam a margem de 20px. -->
-                                    <GridPane fx:id="attributesGrid" vgap="6.0" hgap="10.0" style="-fx-padding: 0 0 8 0;" />
-
-                                    <Label text="Informações de Origem" styleClass="header-label" />
-                                    <TitledPane fx:id="painelInfoClasse" text="Classe" animated="true" expanded="false" styleClass="origin-info-panel">
-                                        <content>
-                                            <ScrollPane fitToWidth="true" prefViewportHeight="220.0" maxHeight="260.0" styleClass="origin-info-scroll">
-                                                <content>
-                                                    <Label fx:id="labelInfoClasse" wrapText="true" maxWidth="Infinity" minHeight="-Infinity" styleClass="origin-info-content" />
-                                                </content>
-                                            </ScrollPane>
-                                        </content>
-                                    </TitledPane>
-                                    <TitledPane fx:id="painelInfoRaca" text="Raça" animated="true" expanded="false" styleClass="origin-info-panel">
-                                        <content>
-                                            <ScrollPane fitToWidth="true" prefViewportHeight="220.0" maxHeight="260.0" styleClass="origin-info-scroll">
-                                                <content>
-                                                    <Label fx:id="labelInfoRaca" wrapText="true" maxWidth="Infinity" minHeight="-Infinity" styleClass="origin-info-content" />
-                                                </content>
-                                            </ScrollPane>
-                                        </content>
-                                    </TitledPane>
-                                </VBox>
-                                
-                                <!-- Radar Chart -->
-                                <VBox styleClass="editor-column, bento-card" minHeight="420.0" maxWidth="Infinity" spacing="12.0" alignment="CENTER">
-                                    <Label text="Gráfico de Atributos" styleClass="header-label" maxWidth="Infinity"/>
-                                    <Pane fx:id="radarChartPlaceholder" VBox.vgrow="ALWAYS" styleClass="radar-chart-pane" />
-                                </VBox>
-                                
-                                <!-- Atributos de Combate e retrato de vidas -->
-                                <VBox minHeight="420.0" maxWidth="Infinity" spacing="12.0" alignment="TOP_CENTER">
-                                    <VBox styleClass="editor-column, bento-card" spacing="12.0">
-                                        <Label text="Estátisticas de Combate" styleClass="header-label"/>
-                                        <ScrollPane fx:id="detailedAttributesScrollPane" prefHeight="300.0" maxHeight="300.0" fitToWidth="true" style="-fx-background-color: transparent; -fx-background: transparent;">
-                                            <VBox fx:id="detailedAttributesPane" spacing="6.0" />
-                                        </ScrollPane>
-                                    </VBox>
-                                    <StackPane fx:id="vidasContainer" minWidth="120.0" minHeight="120.0" prefWidth="265.0" prefHeight="265.0" maxWidth="265.0" maxHeight="265.0" styleClass="bento-card" style="-fx-padding: 0;" />
-                                </VBox>
+                                            <!-- Arsenal (Equipados) -->
+                                            <VBox styleClass="editor-column, bento-card" minHeight="420.0" maxWidth="Infinity" spacing="12.0">
+                                                <Label text="Arsenal Equipado" styleClass="header-label"/>
+                                                <VBox fx:id="equipSummaryContainer" spacing="8.0"/>
+                                                <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" styleClass="editor-content-scroll">
+                                                    <VBox fx:id="equipmentContainer" spacing="10.0" />
+                                                </ScrollPane>
+                                            </VBox>
+                                            <!-- Mochila (Inventário) -->
+                                            <VBox styleClass="editor-column, bento-card" minHeight="650.0" maxWidth="Infinity" spacing="12.0">
+                                                <HBox alignment="CENTER_LEFT" spacing="10.0">
+                                                    <Label text="Inventário" styleClass="header-label" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                                                    <TextField fx:id="txtPesquisaInventario" promptText="Filtrar itens..." styleClass="editor-search-field" prefWidth="180.0"/>
+                                                </HBox>
+                                                <FlowPane hgap="6.0" vgap="6.0" alignment="CENTER_LEFT">
+                                                    <Button fx:id="btnFiltroTudo" text="Tudo" onAction="#onFiltrarTudo" styleClass="editor-btn-filter-active"/>
+                                                    <Button fx:id="btnFiltroArmas" text="Armas" onAction="#onFiltrarArmas" styleClass="editor-btn-filter"/>
+                                                    <Button fx:id="btnFiltroDefesas" text="Defesas" onAction="#onFiltrarDefesas" styleClass="editor-btn-filter"/>
+                                                    <Button fx:id="btnFiltroConsumiveis" text="Consumiveis" onAction="#onFiltrarConsumiveis" styleClass="editor-btn-filter"/>
+                                                </FlowPane>
+                                                <ListView fx:id="inventarioListView" minHeight="180.0" prefHeight="240.0" VBox.vgrow="ALWAYS" styleClass="editor-list-view"/>
+                                                <Button fx:id="btnDoarItem" text="Doar Item Selecionado" onAction="#onDoarItemClick" maxWidth="Infinity" styleClass="editor-btn-save"/>
+                                                <Separator/>
+                                                <Label text="Item selecionado" styleClass="header-label"/>
+                                                <HBox spacing="12.0" alignment="TOP_LEFT" minHeight="120.0" prefHeight="190.0">
+                                                    <StackPane fx:id="itemPreview3DHost" styleClass="item-stage" minWidth="120.0" prefWidth="130.0" maxWidth="130.0" minHeight="120.0" prefHeight="150.0" maxHeight="170.0"/>
+                                                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" HBox.hgrow="ALWAYS" prefHeight="180.0" minHeight="120.0" styleClass="editor-content-scroll">
+                                                        <content><Label fx:id="lblItemPreview" text="Selecione um item para ver seus detalhes." wrapText="true" minHeight="-Infinity" maxWidth="Infinity" styleClass="item-preview-texto"/></content>
+                                                    </ScrollPane>
+                                                </HBox>
+                                                <Button fx:id="btnCompararItem" text="Comparar" onAction="#onCompararItem" disable="true" maxWidth="Infinity" styleClass="editor-btn-filter"/>
+                                            </VBox>
                                         </children>
                                     </ResponsiveGridPane>
                                 </content>
                             </ScrollPane>
                         </content>
                     </Tab>
-                    
-                    <!-- TAB 2: ARSENAL & MOCHILA -->
-                    <Tab text="Inventário" styleClass="editor-tab">
-                        <content>
-                            <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="editor-content-scroll">
-                                <ResponsiveGridPane fx:id="editorInventoryGrid" hgap="15.0" vgap="15.0"
-                                                    maxColumns="2" minColumnWidth="320.0">
-                                    <padding><javafx.geometry.Insets top="15.0" right="15.0" bottom="15.0" left="15.0" /></padding>
-                                    <children>
-                                <!-- Arsenal (Equipados) -->
-                                <VBox styleClass="editor-column, bento-card" minHeight="420.0" maxWidth="Infinity" spacing="12.0">
-                                    <Label text="Arsenal Equipado" styleClass="header-label"/>
-                                    <ScrollPane fitToWidth="true" VBox.vgrow="ALWAYS" style="-fx-background-color: transparent; -fx-background: transparent;">
-                                        <VBox fx:id="equipmentContainer" spacing="10.0" />
-                                    </ScrollPane>
-                                </VBox>
-                                
-                                <!-- Mochila (Inventário) -->
-                                <VBox styleClass="editor-column, bento-card" minHeight="420.0" maxWidth="Infinity" spacing="12.0">
-                                    <HBox alignment="CENTER_LEFT" spacing="10.0">
-                                        <Label text="Inventário" styleClass="header-label" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                                        <TextField fx:id="txtPesquisaInventario" promptText="Filtrar itens..." styleClass="editor-search-field" prefWidth="180.0"/>
-                                    </HBox>
-                                    <HBox spacing="6.0" alignment="CENTER_LEFT" style="-fx-padding: 0 0 4 0;">
-                                        <Button fx:id="btnFiltroTudo" text="Tudo" onAction="#onFiltrarTudo" styleClass="editor-btn-filter-active"/>
-                                        <Button fx:id="btnFiltroArmas" text="Armas" onAction="#onFiltrarArmas" styleClass="editor-btn-filter"/>
-                                        <Button fx:id="btnFiltroDefesas" text="Defesas" onAction="#onFiltrarDefesas" styleClass="editor-btn-filter"/>
-                                        <Button fx:id="btnFiltroConsumiveis" text="Consumiveis" onAction="#onFiltrarConsumiveis" styleClass="editor-btn-filter"/>
-                                    </HBox>
-                                    <ListView fx:id="inventarioListView" VBox.vgrow="ALWAYS" styleClass="editor-list-view"/>
-                                    <Button fx:id="btnDoarItem" text="Doar Item Selecionado" onAction="#onDoarItemClick" maxWidth="Infinity" styleClass="editor-btn-save"/>
-                                </VBox>
-                                    </children>
-                                </ResponsiveGridPane>
-                            </ScrollPane>
-                        </content>
-                    </Tab>
-                    
-                    <!-- TAB 3: HABILIDADES & GRIMÓRIO -->
+
+                    <!-- TAB 3: HABILIDADES &amp; GRIMÓRIO -->
                     <Tab text="Habilidades" styleClass="editor-tab">
                         <content>
-                            <ScrollPane fitToWidth="true" fitToHeight="true" hbarPolicy="NEVER" styleClass="editor-content-scroll">
-                                <ResponsiveGridPane fx:id="editorSkillsGrid" hgap="15.0" vgap="15.0"
-                                                    maxColumns="2" minColumnWidth="320.0">
-                                    <padding><javafx.geometry.Insets top="15.0" right="15.0" bottom="15.0" left="15.0" /></padding>
-                                    <children>
-                                <!-- Habilidades -->
-                                <VBox styleClass="editor-column, bento-card" minHeight="420.0" maxWidth="Infinity" spacing="12.0">
-                                    <Label text="Técnicas &amp; Habilidades" styleClass="header-label"/>
-                                    <ListView fx:id="habilidadesListView" VBox.vgrow="ALWAYS" styleClass="editor-list-view"/>
-                                </VBox>
-                                
-                                <!-- Painel Dinâmico: Boas-vindas ou Inspetor de Habilidade -->
-                                <StackPane minHeight="420.0" maxWidth="Infinity">
-                                    <!-- 1. Boas-vindas (Grimório) -->
-                                    <VBox fx:id="skillWelcomePane" styleClass="editor-column, bento-card" spacing="15.0" alignment="CENTER">
-                                        <Label text="Descrição" styleClass="header-label" maxWidth="Infinity"/>
-                                        <Region VBox.vgrow="ALWAYS" />
-                                        <Label text="Descrição de Habilidades" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #e94560;" />
-                                        <Label text="Selecione uma habilidade ao lado para ver seus detalhes táticos." 
-                                               wrapText="true" alignment="CENTER" textAlignment="CENTER" style="-fx-text-fill: #808090; -fx-font-size: 13px;" maxWidth="320" />
-                                        <Region VBox.vgrow="ALWAYS" />
-                                    </VBox>
-                                    
-                                    <!-- 2. Inspetor de Habilidade (Oculto por padrão) -->
-                                    <VBox fx:id="skillPreviewPane" styleClass="editor-column, bento-card" spacing="12.0" visible="false">
-                                        <Label text="Detalhes da Técnica" styleClass="header-label" maxWidth="Infinity"/>
-                                        
-                                        <HBox spacing="10.0" alignment="CENTER_LEFT">
-                                            <Label fx:id="lblSkillPreviewNome" text="" style="-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #e94560; -fx-effect: dropshadow(gaussian, rgba(233,69,96,0.3), 6, 0, 0, 0);"/>
-                                            <Region HBox.hgrow="ALWAYS"/>
-                                            <Label fx:id="lblSkillPreviewDetalhes" text="" styleClass="rank-badge, rank-A"/>
-                                        </HBox>
-                                        
-                                        <HBox spacing="10.0" alignment="CENTER_LEFT">
-                                            <Label fx:id="lblSkillPreviewTU" text="0 TU" style="-fx-background-color: #2b1800; -fx-text-fill: #ffd700; -fx-font-weight: bold; -fx-padding: 3 8; -fx-background-radius: 4; -fx-font-size: 11px;"/>
-                                            <Label fx:id="lblSkillPreviewMana" text="0 MP" style="-fx-background-color: #001a33; -fx-text-fill: #00f0ff; -fx-font-weight: bold; -fx-padding: 3 8; -fx-background-radius: 4; -fx-font-size: 11px;"/>
-                                        </HBox>
-                                        
-                                        <Region styleClass="editor-separator" />
-                                        
-                                        <Label text="Descrição Tática" style="-fx-text-fill: #808090; -fx-font-size: 11px; -fx-font-weight: bold;"/>
-                                        <Label fx:id="lblSkillPreviewDescricao" text="" wrapText="true" style="-fx-text-fill: #e0e0e0; -fx-font-size: 13px;" VBox.vgrow="ALWAYS" maxHeight="100.0"/>
-                                        
-                                        <Region styleClass="editor-separator" />
-                                        
-                                        <HBox spacing="15.0" alignment="CENTER_LEFT">
-                                            <VBox spacing="6.0" HBox.hgrow="ALWAYS">
-                                                <Label text="Estimativa de Dano (Total)" style="-fx-text-fill: #808090; -fx-font-size: 11px; -fx-font-weight: bold;"/>
-                                                <Label fx:id="lblSkillPreviewDano" text="—" style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: #2ecc71;"/>
+                            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="editor-content-scroll">
+                                <content>
+                                    <ResponsiveGridPane fx:id="editorSkillsGrid" hgap="15.0" vgap="15.0"
+                                                        maxColumns="2" minColumnWidth="320.0">
+                                        <padding><javafx.geometry.Insets top="15.0" right="15.0" bottom="15.0" left="15.0" /></padding>
+                                        <children>
+                                            <!-- Habilidades -->
+                                            <VBox styleClass="editor-column, bento-card, editor-skills-card" minHeight="420.0" maxWidth="Infinity" spacing="12.0">
+                                                <Label text="Técnicas &amp; Habilidades" styleClass="header-label"/>
+                                                <FlowPane fx:id="skillsSummaryBox" hgap="8.0" vgap="8.0"/>
+                                                <HBox spacing="8.0" alignment="CENTER_LEFT">
+                                                    <FlowPane hgap="6.0" vgap="6.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS">
+                                                        <Button fx:id="btnSkillTodas" text="Todas" onAction="#onFiltrarHabilidadesTodas" styleClass="editor-btn-filter-active"/>
+                                                        <Button fx:id="btnSkillAtivas" text="Ativas" onAction="#onFiltrarHabilidadesAtivas" styleClass="editor-btn-filter"/>
+                                                        <Button fx:id="btnSkillPassivas" text="Passivas" onAction="#onFiltrarHabilidadesPassivas" styleClass="editor-btn-filter"/>
+                                                    </FlowPane>
+                                                    <TextField fx:id="txtPesquisaHabilidade" promptText="Buscar técnica..." styleClass="editor-search-field" prefWidth="150.0"/>
+                                                </HBox>
+                                                <ListView fx:id="habilidadesListView" minHeight="100.0" prefHeight="300.0" maxHeight="Infinity" VBox.vgrow="ALWAYS" styleClass="editor-list-view, editor-skills-list"/>
+                                                <VBox fx:id="skillUnlocksBox" spacing="6.0"/>
                                             </VBox>
-                                            
-                                            <VBox spacing="4.0" alignment="CENTER_RIGHT">
-                                                <Label text="Projeção de Área (AOE)" style="-fx-text-fill: #808090; -fx-font-size: 11px; -fx-font-weight: bold;" maxWidth="Infinity" alignment="CENTER_RIGHT"/>
-                                                <GridPane fx:id="gridSkillPreviewAOE" hgap="2" vgap="2" alignment="CENTER_RIGHT" />
-                                            </VBox>
-                                        </HBox>
-                                    </VBox>
-                                </StackPane>
-                                    </children>
-                                </ResponsiveGridPane>
+
+                                            <!-- Painel Dinâmico: Boas-vindas ou Inspetor de Habilidade -->
+                                            <StackPane minHeight="420.0" maxWidth="Infinity">
+                                                <!-- 1. Boas-vindas (Grimório) -->
+                                                <VBox fx:id="skillWelcomePane" styleClass="editor-column, bento-card, skill-welcome" spacing="12.0" alignment="CENTER">
+                                                    <Label text="Descrição" styleClass="header-label" maxWidth="Infinity"/>
+                                                    <Region VBox.vgrow="ALWAYS" />
+                                                    <Label text="Inspetor de técnicas" styleClass="skill-welcome-titulo"/>
+                                                    <Label text="Selecione uma habilidade ao lado para ver custos, alcance, efeitos e uma estimativa de dano."
+                                                           wrapText="true" alignment="CENTER" textAlignment="CENTER" styleClass="skill-welcome-texto" maxWidth="340" />
+                                                    <Label fx:id="lblSkillWelcomeResumo" text="" wrapText="true" alignment="CENTER" textAlignment="CENTER" styleClass="skill-welcome-resumo" maxWidth="340"/>
+                                                    <Region VBox.vgrow="ALWAYS" />
+                                                </VBox>
+
+                                                <!-- 2. Inspetor de Habilidade (oculto por padrão) -->
+                                                <VBox fx:id="skillPreviewPane" styleClass="editor-column, bento-card, skill-inspector" spacing="12.0" visible="false">
+                                                    <Label text="Detalhes da Técnica" styleClass="header-label" maxWidth="Infinity"/>
+
+                                                    <HBox spacing="10.0" alignment="CENTER_LEFT">
+                                                        <VBox spacing="2.0" HBox.hgrow="ALWAYS" minWidth="0">
+                                                            <Label fx:id="lblSkillPreviewEyebrow" text="" styleClass="dossie-eyebrow"/>
+                                                            <Label fx:id="lblSkillPreviewNome" text="" wrapText="true" minWidth="0" maxWidth="Infinity" styleClass="editor-skill-title"/>
+                                                        </VBox>
+                                                        <Label fx:id="lblSkillPreviewDetalhes" text="" styleClass="rank-badge, rank-A"/>
+                                                    </HBox>
+
+                                                    <FlowPane fx:id="skillChips" hgap="8.0" vgap="8.0"/>
+
+                                                    <Region styleClass="editor-separator" />
+
+                                                    <Label text="DESCRIÇÃO" styleClass="dossie-secao"/>
+                                                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" VBox.vgrow="ALWAYS" minHeight="110.0" prefHeight="190.0" styleClass="skill-desc-scroll">
+                                                        <content><VBox fx:id="skillDescricaoContainer" minWidth="0.0"/></content>
+                                                    </ScrollPane>
+
+                                                    <VBox fx:id="skillEfeitosSection" spacing="6.0">
+                                                        <Label text="EFEITOS APLICADOS" styleClass="dossie-secao"/>
+                                                        <FlowPane fx:id="skillEfeitosBox" hgap="6.0" vgap="6.0"/>
+                                                    </VBox>
+
+                                                    <Region styleClass="editor-separator" />
+
+                                                    <HBox spacing="15.0" alignment="CENTER_LEFT">
+                                                        <VBox spacing="6.0" HBox.hgrow="ALWAYS">
+                                                            <Label text="ESTIMATIVA DE DANO (TOTAL)" styleClass="dossie-secao"/>
+                                                            <Label fx:id="lblSkillPreviewDano" text="—" styleClass="skill-dano-valor"/>
+                                                        </VBox>
+
+                                                        <VBox spacing="4.0" alignment="CENTER_RIGHT">
+                                                            <Label text="PROJEÇÃO DE ÁREA" styleClass="dossie-secao" maxWidth="Infinity" alignment="CENTER_RIGHT"/>
+                                                            <GridPane fx:id="gridSkillPreviewAOE" hgap="2" vgap="2" alignment="CENTER_RIGHT" />
+                                                        </VBox>
+                                                    </HBox>
+                                                </VBox>
+                                            </StackPane>
+                                        </children>
+                                    </ResponsiveGridPane>
+                                </content>
                             </ScrollPane>
                         </content>
                     </Tab>

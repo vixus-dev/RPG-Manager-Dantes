@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 
+import br.com.dantesrpg.controller.map.RenderizadorMapa3D;
 import br.com.dantesrpg.model.Arma;
 import br.com.dantesrpg.model.enums.PesoEntidade;
 import br.com.dantesrpg.model.util.CharacterImageResolver;
@@ -99,6 +100,10 @@ public class BestiarioController {
 	@FXML
 	private TextField inputTamanhoY;
 	@FXML
+	private TextField inputAltura;
+	@FXML
+	private Label lblAlturaEfetiva;
+	@FXML
 	private ComboBox<String> comboArma;
 	@FXML
 	private CheckBox chkPoderoso;
@@ -147,6 +152,9 @@ public class BestiarioController {
 
 		inputNome.textProperty().addListener((obs, oldVal, newVal) -> carregarImagem(newVal));
 		comboArma.valueProperty().addListener((obs, oldVal, newVal) -> atualizarHabilidadesArma(newVal));
+		inputTamanhoX.textProperty().addListener((obs, oldVal, newVal) -> atualizarResumoAltura());
+		inputTamanhoY.textProperty().addListener((obs, oldVal, newVal) -> atualizarResumoAltura());
+		inputAltura.textProperty().addListener((obs, oldVal, newVal) -> atualizarResumoAltura());
 	}
 
 	public void inicializar(CombatController controller, Map<String, Map<String, Object>> dados) {
@@ -257,7 +265,9 @@ public class BestiarioController {
 		inputSegmentos.setText(formatarInteiro(data, "segmentos", 0));
 		inputTamanhoX.setText(formatarInteiro(data, "tamanhoX", 1));
 		inputTamanhoY.setText(formatarInteiro(data, "tamanhoY", 1));
+		inputAltura.setText(formatarAlturaOpcional(data.get("altura")));
 		comboPeso.setValue((String) data.getOrDefault("peso", PesoEntidade.MEDIO_PADRAO.getJsonId()));
+		atualizarResumoAltura();
 		chkPoderoso.setSelected(Boolean.TRUE.equals(data.get("poderoso")));
 		chkRadiante.setSelected(Boolean.TRUE.equals(data.get("radiante")));
 
@@ -312,6 +322,10 @@ public class BestiarioController {
 		dados.put("segmentos", lerCampoNumerico(inputSegmentos, "Segmentos", 0, true, erros));
 		dados.put("tamanhoX", lerCampoNumerico(inputTamanhoX, "Tamanho X", 1, true, erros));
 		dados.put("tamanhoY", lerCampoNumerico(inputTamanhoY, "Tamanho Y", 1, true, erros));
+		Double alturaOpcional = lerAlturaOpcional(erros);
+		if (alturaOpcional != null) {
+			dados.put("altura", alturaOpcional);
+		}
 
 		String peso = comboPeso.getValue();
 		if (peso == null || peso.isBlank()) {
@@ -385,6 +399,7 @@ public class BestiarioController {
 		limparCampoInvalido(inputSegmentos);
 		limparCampoInvalido(inputTamanhoX);
 		limparCampoInvalido(inputTamanhoY);
+		limparCampoInvalido(inputAltura);
 		limparCampoInvalido(comboPeso);
 	}
 
@@ -396,6 +411,86 @@ public class BestiarioController {
 
 	private void limparCampoInvalido(Control campo) {
 		campo.getStyleClass().remove(CLASSE_CAMPO_INVALIDO);
+	}
+
+	private Double lerAlturaOpcional(List<String> erros) {
+		if (inputAltura == null) {
+			return null;
+		}
+		String texto = inputAltura.getText() == null ? "" : inputAltura.getText().trim().replace(',', '.');
+		if (texto.isEmpty()) {
+			return null;
+		}
+		try {
+			double valor = Double.parseDouble(texto);
+			if (!Double.isFinite(valor) || valor <= 0.0) {
+				marcarCampoInvalido(inputAltura);
+				erros.add("Altura 3D deve ser maior que zero (ou vazia para automática).");
+				return null;
+			}
+			return valor;
+		} catch (NumberFormatException e) {
+			marcarCampoInvalido(inputAltura);
+			erros.add("Altura 3D deve ser numérica (ou vazia para automática).");
+			return null;
+		}
+	}
+
+	private String formatarAlturaOpcional(Object valor) {
+		if (!(valor instanceof Number n)) {
+			return "";
+		}
+		double d = n.doubleValue();
+		if (!Double.isFinite(d) || d <= 0.0) {
+			return "";
+		}
+		return formatarNumeroLimpo(d);
+	}
+
+	private String formatarNumeroLimpo(double valor) {
+		long arredondado = Math.round(valor);
+		if (Math.abs(valor - arredondado) < 1e-6) {
+			return Long.toString(arredondado);
+		}
+		return Double.toString(valor);
+	}
+
+	private void atualizarResumoAltura() {
+		if (lblAlturaEfetiva == null) {
+			return;
+		}
+		int tx = parseInteiroPositivoSeguro(inputTamanhoX != null ? inputTamanhoX.getText() : null, 1);
+		int ty = parseInteiroPositivoSeguro(inputTamanhoY != null ? inputTamanhoY.getText() : null, 1);
+		String textoAltura = inputAltura == null || inputAltura.getText() == null
+				? ""
+				: inputAltura.getText().trim().replace(',', '.');
+		if (textoAltura.isEmpty()) {
+			double auto = RenderizadorMapa3D.escalaAltura(tx, ty);
+			lblAlturaEfetiva.setText("Efetiva: " + formatarNumeroLimpo(auto) + " (automática 1:1)");
+			return;
+		}
+		try {
+			double custom = Double.parseDouble(textoAltura);
+			if (Double.isFinite(custom) && custom > 0.0) {
+				lblAlturaEfetiva.setText("Efetiva: " + formatarNumeroLimpo(custom) + " (personalizada)");
+			} else {
+				lblAlturaEfetiva.setText("Altura inválida (use valor > 0)");
+			}
+		} catch (NumberFormatException e) {
+			lblAlturaEfetiva.setText("Altura inválida (use número > 0)");
+		}
+	}
+
+	private int parseInteiroPositivoSeguro(String texto, int padrao) {
+		if (texto == null || texto.isBlank()) {
+			return padrao;
+		}
+		try {
+			int v = Integer.parseInt(texto.trim());
+			return v >= 1 ? v : padrao;
+		} catch (NumberFormatException e) {
+			return padrao;
+		}
 	}
 
 	private void configurarListasDePropriedades() {
@@ -617,7 +712,11 @@ public class BestiarioController {
 
 		try {
 			Map<String, Object> data = bestiarioData.get(idSelecionado);
-			data.putAll(coletarDadosDoFormulario());
+			Map<String, Object> dadosFormulario = coletarDadosDoFormulario();
+			if (!dadosFormulario.containsKey("altura")) {
+				data.remove("altura");
+			}
+			data.putAll(dadosFormulario);
 
 			salvarJsonNoDisco();
 

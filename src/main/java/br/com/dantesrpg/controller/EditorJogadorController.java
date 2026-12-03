@@ -5,8 +5,16 @@ import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.items.Consumivel;
 import br.com.dantesrpg.model.util.CharacterImageResolver;
+import br.com.dantesrpg.controller.editor.DossieOrigemOverlay;
+import br.com.dantesrpg.controller.editor.EditorPaineis;
+import br.com.dantesrpg.controller.editor.ModelosEquipamento3D;
+import br.com.dantesrpg.controller.editor.TextoRico;
+import br.com.dantesrpg.controller.editor.Visualizador3D;
 import br.com.dantesrpg.controller.hud.VidasPortraitRenderer;
+import br.com.dantesrpg.controller.map.MiniaturaPersonagem3D;
 import br.com.dantesrpg.controller.util.ItemVisualUtils;
+import br.com.dantesrpg.controller.util.MolduraGotica;
+import br.com.dantesrpg.controller.util.ResponsiveGridPane;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,9 +36,10 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.TextInputDialog;
-import javafx.scene.control.TitledPane;
+import javafx.scene.Node;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -65,10 +74,10 @@ public class EditorJogadorController {
     private Label labelNomePersonagem;
 
     @FXML
-    private Label labelClassePersonagem;
+    private Button btnInfoClasse;
 
     @FXML
-    private Label labelRacaPersonagem;
+    private Button btnInfoRaca;
 
     @FXML
     private Label labelNivelXP;
@@ -92,6 +101,22 @@ public class EditorJogadorController {
     @FXML
     private Button btnResetar;
 
+    // --- Dashboard ---
+    @FXML
+    private FlowPane dashboardKpiStrip;
+
+    @FXML
+    private StackPane avatar3DHost;
+
+    @FXML
+    private VBox avatarEquipContainer;
+
+    @FXML
+    private VBox attributeSummaryBox;
+
+    @FXML
+    private VBox effectsContainer;
+
     // --- Coluna 1: Atributos ---
     @FXML
     private GridPane attributesGrid;
@@ -107,7 +132,7 @@ public class EditorJogadorController {
     private VBox equipmentContainer;
 
     @FXML
-    private ScrollPane detailedAttributesScrollPane;
+    private VBox equipSummaryContainer;
 
     @FXML
     private VBox detailedAttributesPane;
@@ -124,6 +149,10 @@ public class EditorJogadorController {
 
     @FXML
     private Button btnDoarItem;
+
+    @FXML private Label lblItemPreview;
+    @FXML private Button btnCompararItem;
+    @FXML private StackPane itemPreview3DHost;
 
     @FXML
     private TextField txtPesquisaInventario;
@@ -142,25 +171,41 @@ public class EditorJogadorController {
 
     private String categoriaSelecionada = "Tudo";
 
-    // --- Painéis do Dossiê ---
+    // --- Filtros de habilidades ---
     @FXML
-    private TitledPane painelInfoClasse;
+    private FlowPane skillsSummaryBox;
 
     @FXML
-    private TitledPane painelInfoRaca;
+    private VBox skillUnlocksBox;
 
     @FXML
-    private Label labelInfoClasse;
+    private Button btnSkillTodas;
 
     @FXML
-    private Label labelInfoRaca;
+    private Button btnSkillAtivas;
+
+    @FXML
+    private Button btnSkillPassivas;
+
+    @FXML
+    private TextField txtPesquisaHabilidade;
+
+    private enum FiltroHabilidade { TODAS, ATIVAS, PASSIVAS }
+
+    private FiltroHabilidade filtroHabilidade = FiltroHabilidade.TODAS;
 
     // --- Inspetor de Habilidades ---
     @FXML
     private VBox skillWelcomePane;
 
     @FXML
+    private Label lblSkillWelcomeResumo;
+
+    @FXML
     private VBox skillPreviewPane;
+
+    @FXML
+    private Label lblSkillPreviewEyebrow;
 
     @FXML
     private Label lblSkillPreviewNome;
@@ -169,13 +214,16 @@ public class EditorJogadorController {
     private Label lblSkillPreviewDetalhes;
 
     @FXML
-    private Label lblSkillPreviewTU;
+    private FlowPane skillChips;
 
     @FXML
-    private Label lblSkillPreviewMana;
+    private VBox skillDescricaoContainer;
 
     @FXML
-    private Label lblSkillPreviewDescricao;
+    private VBox skillEfeitosSection;
+
+    @FXML
+    private FlowPane skillEfeitosBox;
 
     @FXML
     private Label lblSkillPreviewDano;
@@ -188,6 +236,10 @@ public class EditorJogadorController {
     private Personagem jogadorSelecionado;
     private CombatController mainController;
     private Button botaoSelecionadoAtual;
+    private DossieOrigemOverlay dossieOrigem;
+    private Visualizador3D avatarViewer;
+    private Visualizador3D itemPreviewViewer;
+    private final List<Visualizador3D> visualizadoresEquipamento = new ArrayList<>();
 
     private record ModificadorAtributoExibicao(
         int valor,
@@ -200,7 +252,16 @@ public class EditorJogadorController {
         editorThemeBackground.fitWidthProperty().bind(editorThemeRoot.widthProperty());
         editorThemeBackground.fitHeightProperty().bind(editorThemeRoot.heightProperty());
 
-        configurarPaineisDeOrigem();
+        configurarDossieDeOrigem();
+        MolduraGotica.aplicarEmDescendentes(editorThemeRoot, "bento-card");
+        configurarVisualizadores();
+
+        inventarioListView.getSelectionModel().selectedItemProperty().addListener((obs, anterior, item) -> {
+            lblItemPreview.setText(item == null ? "Selecione um item para ver seus detalhes."
+                : gerarTextoDetalhesItem(item) + previsaoDano(item));
+            btnCompararItem.setDisable(!(item instanceof Arma || item instanceof Armadura || item instanceof Amuleto));
+            atualizarPreview3DItem(item);
+        });
 
         inventarioListView.setOnMouseClicked(event -> {
             if (event.getClickCount() == 2) {
@@ -253,6 +314,7 @@ public class EditorJogadorController {
                 }
             }
         );
+        habilidadesListView.setFixedCellSize(50);
 
         radarChartPlaceholder
             .widthProperty()
@@ -273,6 +335,40 @@ public class EditorJogadorController {
                 .textProperty()
                 .addListener((obs, oldVal, newVal) -> atualizarInventario());
         }
+        txtPesquisaHabilidade
+            .textProperty()
+            .addListener((obs, oldVal, newVal) -> atualizarHabilidades());
+    }
+
+    /** Cria o pop-up de dossiê sobre o conteúdo do editor e liga os botões de origem. */
+    private void configurarDossieDeOrigem() {
+        dossieOrigem = new DossieOrigemOverlay();
+        editorThemeRoot.getChildren().add(dossieOrigem);
+        btnInfoClasse.setTooltip(new Tooltip("Ver detalhes da classe"));
+        btnInfoRaca.setTooltip(new Tooltip("Ver detalhes da raça"));
+    }
+
+    @FXML
+    private void onInfoClasseClick() {
+        if (jogadorSelecionado != null) dossieOrigem.mostrarClasse(jogadorSelecionado);
+    }
+
+    @FXML
+    private void onInfoRacaClick() {
+        if (jogadorSelecionado != null) dossieOrigem.mostrarRaca(jogadorSelecionado);
+    }
+
+    /** Cria o avatar 3D e a prévia 3D do item; ambos ficam pausados quando fora de vista. */
+    private void configurarVisualizadores() {
+        avatarViewer = new Visualizador3D(260, 300, 22, Color.web("#8fd3ff"));
+        avatarViewer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        avatar3DHost.getChildren().add(avatarViewer);
+
+        itemPreviewViewer = new Visualizador3D(120, 140, 36, Color.web("#ffe08a"));
+        itemPreviewViewer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        itemPreviewViewer.setVisible(false);
+        itemPreview3DHost.getChildren().add(itemPreviewViewer);
+        atualizarPreview3DItem(null);
     }
 
     public void inicializar(
@@ -364,6 +460,9 @@ public class EditorJogadorController {
 
     private void selecionarJogador(Personagem p) {
         this.jogadorSelecionado = p;
+        if (dossieOrigem != null && dossieOrigem.isAberto()) {
+            dossieOrigem.fechar();
+        }
         atualizarTudo();
 
         // Selecionar botão correspondente se chamado programaticamente
@@ -386,37 +485,30 @@ public class EditorJogadorController {
         jogadorSelecionado.recalcularAtributosEstatisticas();
 
         atualizarHeader();
+        atualizarDashboard();
         atualizarAtributosBase();
         atualizarEquipamento();
         atualizarAtributosDetalhados();
         atualizarInventario();
         atualizarHabilidades();
-        atualizarInformacoesDeOrigem();
     }
 
-    private void configurarPaineisDeOrigem() {
-        painelInfoClasse.expandedProperty().addListener((obs, estavaExpandido, expandido) -> {
-            if (expandido) {
-                painelInfoRaca.setExpanded(false);
-            }
-        });
-        painelInfoRaca.expandedProperty().addListener((obs, estavaExpandido, expandido) -> {
-            if (expandido) {
-                painelInfoClasse.setExpanded(false);
-            }
-        });
-    }
-
-    private void atualizarInformacoesDeOrigem() {
-        Classe classe = jogadorSelecionado.getClasse();
-        Raça raca = jogadorSelecionado.getRaca();
-
-        painelInfoClasse.setDisable(classe == null);
-        painelInfoRaca.setDisable(raca == null);
-        painelInfoClasse.setText(classe == null ? "Classe indisponível" : "Classe — " + classe.getNome());
-        painelInfoRaca.setText(raca == null ? "Raça indisponível" : "Raça — " + raca.getNome());
-        labelInfoClasse.setText(classe == null ? "Este personagem não possui uma classe definida." : criarDossieClasse());
-        labelInfoRaca.setText(raca == null ? "Este personagem não possui uma raça definida." : criarDossieRaca());
+    private void atualizarDashboard() {
+        if (dashboardKpiStrip != null) {
+            dashboardKpiStrip.getChildren().setAll(EditorPaineis.criarIndicadores(jogadorSelecionado));
+        }
+        if (avatarViewer != null) {
+            Node modelo = MiniaturaPersonagem3D.construir(jogadorSelecionado)
+                .<Node>map(g -> g)
+                .orElseGet(() -> ModelosEquipamento3D.figuraGenerica(jogadorSelecionado));
+            avatarViewer.setConteudo(modelo);
+        }
+        if (avatarEquipContainer != null) {
+            avatarEquipContainer.getChildren().setAll(EditorPaineis.criarChipsEquipados(jogadorSelecionado));
+        }
+        if (effectsContainer != null) {
+            effectsContainer.getChildren().setAll(EditorPaineis.criarListaEfeitos(jogadorSelecionado));
+        }
     }
 
     // =============================================
@@ -426,17 +518,16 @@ public class EditorJogadorController {
     private void atualizarHeader() {
         labelNomePersonagem.setText(jogadorSelecionado.getNome());
 
-        String classeNome =
-            jogadorSelecionado.getClasse() != null
-                ? jogadorSelecionado.getClasse().getNome()
-                : "—";
-        String racaNome =
-            jogadorSelecionado.getRaca() != null
-                ? jogadorSelecionado.getRaca().getNome()
-                : "—";
-
-        labelClassePersonagem.setText(classeNome);
-        labelRacaPersonagem.setText(racaNome);
+        Classe classe = jogadorSelecionado.getClasse();
+        Raça raca = jogadorSelecionado.getRaca();
+        if (btnInfoClasse != null) {
+            btnInfoClasse.setText(classe != null ? classe.getNome() : "Sem classe");
+            btnInfoClasse.setDisable(classe == null);
+        }
+        if (btnInfoRaca != null) {
+            btnInfoRaca.setText(raca != null ? raca.getNome() : "Sem raça");
+            btnInfoRaca.setDisable(raca == null);
+        }
 
         int xpAtual = jogadorSelecionado.getXpAtual();
         int xpProx = jogadorSelecionado.getXpParaProximoNivel();
@@ -557,12 +648,17 @@ public class EditorJogadorController {
                 valorFinal
             );
             Label lblDado = new Label("d" + dado);
-            lblDado.setStyle("-fx-text-fill: #606070; -fx-font-size: 11px;");
+            lblDado.getStyleClass().add("attr-dice-label");
             attributesGrid.add(lblDado, 5, i);
 
             i++;
         }
 
+        if (attributeSummaryBox != null) {
+            attributeSummaryBox.getChildren().setAll(
+                EditorPaineis.criarResumoAtributos(jogadorSelecionado, this::getRank)
+            );
+        }
         desenharGraficoRadar();
     }
 
@@ -775,10 +871,18 @@ public class EditorJogadorController {
     // =============================================
 
     private void atualizarEquipamento() {
+        visualizadoresEquipamento.forEach(Visualizador3D::parar);
+        visualizadoresEquipamento.clear();
         equipmentContainer
             .getChildren()
             .forEach(ItemVisualUtils::pararAnimacao);
         equipmentContainer.getChildren().clear();
+
+        if (equipSummaryContainer != null) {
+            equipSummaryContainer.getChildren().setAll(
+                EditorPaineis.criarResumoEquipamento(jogadorSelecionado)
+            );
+        }
 
         // Arma
         for (Arma arma : jogadorSelecionado.getArmasEquipadas()) {
@@ -877,6 +981,8 @@ public class EditorJogadorController {
 
         Label lblNome = new Label(item.getNomeComOverclock());
         lblNome.getStyleClass().add("equipment-item-name");
+        lblNome.setWrapText(true);
+        lblNome.setMinWidth(0);
         if (raridade != null) {
             lblNome
                 .getStyleClass()
@@ -892,8 +998,11 @@ public class EditorJogadorController {
 
         headerRow.getChildren().addAll(lblNome, btnRemover);
 
-        card.getChildren().addAll(lblSlot, headerRow);
-		adicionarDescricaoItem(card, item);
+        VBox colunaInfo = new VBox(3);
+        colunaInfo.setMinWidth(0);
+        HBox.setHgrow(colunaInfo, Priority.ALWAYS);
+        colunaInfo.getChildren().addAll(lblSlot, headerRow);
+        adicionarDescricaoItem(colunaInfo, item);
 
         // Stats do item
         String detalhes = gerarTextoDetalhesItemCompacto(item);
@@ -901,6 +1010,7 @@ public class EditorJogadorController {
             for (String linha : detalhes.split("\n")) {
                 if (linha.isEmpty()) continue;
                 Label lblStat = new Label(linha);
+                lblStat.setWrapText(true);
                 lblStat.getStyleClass().add("equipment-stat");
                 if (linha.startsWith("Dano:") || linha.startsWith("Defesa:")) {
                     lblStat.getStyleClass().add("equipment-stat-primary");
@@ -910,12 +1020,49 @@ public class EditorJogadorController {
                 } else if (linha.startsWith("-")) {
                     lblStat.getStyleClass().add("equipment-stat-negative");
                 }
-                card.getChildren().add(lblStat);
+                colunaInfo.getChildren().add(lblStat);
             }
         }
 
+        Visualizador3D viewer = new Visualizador3D(
+            76,
+            76,
+            32,
+            ModelosEquipamento3D.corDestaque(item)
+        );
+        viewer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+        viewer.setAnguloInicial(visualizadoresEquipamento.size() * 35.0);
+        viewer.setConteudo(ModelosEquipamento3D.paraItem(item));
+        visualizadoresEquipamento.add(viewer);
+
+        StackPane palco3D = new StackPane(viewer);
+        palco3D.getStyleClass().add("equipment-3d-stage");
+        palco3D.setMinSize(76, 76);
+        palco3D.setPrefSize(76, 76);
+        palco3D.setMaxSize(76, 76);
+
+        HBox conteudoCard = new HBox(12, palco3D, colunaInfo);
+        conteudoCard.setAlignment(Pos.CENTER_LEFT);
+        conteudoCard.setMinWidth(0);
+        card.getChildren().add(conteudoCard);
+
         ItemVisualUtils.aplicarEfeitosNoCard(card, item);
         return card;
+    }
+
+    private void atualizarPreview3DItem(Item item) {
+        if (itemPreviewViewer == null || itemPreview3DHost == null) return;
+        if (item == null) {
+            itemPreviewViewer.setConteudo(null);
+            itemPreviewViewer.setVisible(false);
+            itemPreview3DHost.setVisible(false);
+            itemPreview3DHost.setManaged(false);
+        } else {
+            itemPreview3DHost.setVisible(true);
+            itemPreview3DHost.setManaged(true);
+            itemPreviewViewer.setVisible(true);
+            itemPreviewViewer.setConteudo(ModelosEquipamento3D.paraItem(item));
+        }
     }
 
     private void adicionarDescricaoItem(VBox card, Item item) {
@@ -1303,6 +1450,17 @@ public class EditorJogadorController {
     private HBox criarCelulaHabilidade(Habilidade hab) {
         HBox row = new HBox(8);
         row.setAlignment(Pos.CENTER_LEFT);
+        row.getStyleClass().add("editor-skill-row");
+        boolean ativa = hab.getTipo() == br.com.dantesrpg.model.enums.TipoHabilidade.ATIVA;
+        javafx.scene.shape.SVGPath simbolo = new javafx.scene.shape.SVGPath();
+        simbolo.setContent(ativa
+            ? "M 4 3 L 12 11 L 20 3 L 17 10 L 14 12 L 20 18 L 18 20 L 12 14 L 6 20 L 4 18 L 10 12 L 7 10 Z"
+            : "M 12 2 L 21 6 L 20 13 Q 18 19 12 22 Q 6 19 4 13 L 3 6 Z");
+        simbolo.getStyleClass().add("editor-skill-symbol");
+        StackPane icone = new StackPane(simbolo);
+        icone.getStyleClass().add("editor-skill-icon");
+        icone.setAccessibleText(ativa ? "Habilidade ativa" : "Habilidade passiva");
+        row.getChildren().add(icone);
 
         Label lblNome = new Label(hab.getNome());
         lblNome.getStyleClass().add("editor-habilidade-nome");
@@ -1460,15 +1618,144 @@ public class EditorJogadorController {
             );
     }
 
+    @FXML
+    private void onFiltrarHabilidadesTodas() {
+        this.filtroHabilidade = FiltroHabilidade.TODAS;
+        atualizarHabilidades();
+    }
+
+    @FXML
+    private void onFiltrarHabilidadesAtivas() {
+        this.filtroHabilidade = FiltroHabilidade.ATIVAS;
+        atualizarHabilidades();
+    }
+
+    @FXML
+    private void onFiltrarHabilidadesPassivas() {
+        this.filtroHabilidade = FiltroHabilidade.PASSIVAS;
+        atualizarHabilidades();
+    }
+
+    private void atualizarBotoesFiltroHabilidade() {
+        if (btnSkillTodas == null) return;
+        btnSkillTodas.getStyleClass().removeAll("editor-btn-filter", "editor-btn-filter-active");
+        btnSkillAtivas.getStyleClass().removeAll("editor-btn-filter", "editor-btn-filter-active");
+        btnSkillPassivas.getStyleClass().removeAll("editor-btn-filter", "editor-btn-filter-active");
+
+        btnSkillTodas.getStyleClass().add(
+            filtroHabilidade == FiltroHabilidade.TODAS ? "editor-btn-filter-active" : "editor-btn-filter"
+        );
+        btnSkillAtivas.getStyleClass().add(
+            filtroHabilidade == FiltroHabilidade.ATIVAS ? "editor-btn-filter-active" : "editor-btn-filter"
+        );
+        btnSkillPassivas.getStyleClass().add(
+            filtroHabilidade == FiltroHabilidade.PASSIVAS ? "editor-btn-filter-active" : "editor-btn-filter"
+        );
+    }
+
     private void atualizarHabilidades() {
+        atualizarBotoesFiltroHabilidade();
         habilidadesListView.getItems().clear();
+        List<Habilidade> todas = new ArrayList<>();
         if (
             jogadorSelecionado != null &&
             jogadorSelecionado.getHabilidadesDeClasse() != null
         ) {
-            habilidadesListView
-                .getItems()
-                .addAll(jogadorSelecionado.getHabilidadesDeClasse());
+            jogadorSelecionado
+                .getHabilidadesDeClasse()
+                .stream()
+                .filter(java.util.Objects::nonNull)
+                .forEach(todas::add);
+        }
+
+        String busca = txtPesquisaHabilidade != null && txtPesquisaHabilidade.getText() != null
+            ? txtPesquisaHabilidade.getText().toLowerCase(java.util.Locale.ROOT).trim()
+            : "";
+
+        for (Habilidade hab : todas) {
+            boolean tipoOk = switch (filtroHabilidade) {
+                case TODAS -> true;
+                case ATIVAS -> hab.getTipo() == br.com.dantesrpg.model.enums.TipoHabilidade.ATIVA;
+                case PASSIVAS -> hab.getTipo() == br.com.dantesrpg.model.enums.TipoHabilidade.PASSIVA;
+            };
+            boolean textoOk = busca.isEmpty()
+                || (hab.getNome() != null && hab.getNome().toLowerCase(java.util.Locale.ROOT).contains(busca))
+                || (hab.getDescricao() != null && hab.getDescricao().toLowerCase(java.util.Locale.ROOT).contains(busca));
+            if (tipoOk && textoOk) {
+                habilidadesListView.getItems().add(hab);
+            }
+        }
+
+        atualizarResumoEPendenciasHabilidades(todas);
+        if (habilidadesListView.getSelectionModel().getSelectedItem() == null) {
+            mostrarPreviewHabilidade(null);
+        }
+    }
+
+    private void atualizarResumoEPendenciasHabilidades(List<Habilidade> todas) {
+        long ativas = todas.stream()
+            .filter(h -> h.getTipo() == br.com.dantesrpg.model.enums.TipoHabilidade.ATIVA)
+            .count();
+        long passivas = todas.size() - ativas;
+
+        if (skillsSummaryBox != null) {
+            skillsSummaryBox.getChildren().clear();
+            skillsSummaryBox.getChildren().add(
+                EditorPaineis.chipInfo("Total", String.valueOf(todas.size()), "resumo-neutro")
+            );
+            skillsSummaryBox.getChildren().add(
+                EditorPaineis.chipInfo("Ativas", String.valueOf(ativas), "resumo-positivo")
+            );
+            skillsSummaryBox.getChildren().add(
+                EditorPaineis.chipInfo("Passivas", String.valueOf(passivas), "resumo-neutro")
+            );
+            if (jogadorSelecionado != null && jogadorSelecionado.getFantasmaNobre() != null) {
+                skillsSummaryBox.getChildren().add(
+                    EditorPaineis.chipInfo(
+                        "Fantasma Nobre",
+                        jogadorSelecionado.getFantasmaNobre().getNome(),
+                        "resumo-positivo"
+                    )
+                );
+            }
+        }
+
+        if (lblSkillWelcomeResumo != null && jogadorSelecionado != null) {
+            String classeNome = jogadorSelecionado.getClasse() != null
+                ? jogadorSelecionado.getClasse().getNome()
+                : "Sem classe";
+            lblSkillWelcomeResumo.setText(
+                classeNome + " Nv. " + jogadorSelecionado.getNivel()
+                + "  •  " + ativas + " ativas, " + passivas + " passivas"
+            );
+        }
+
+        if (skillUnlocksBox != null) {
+            skillUnlocksBox.getChildren().clear();
+            if (jogadorSelecionado != null && jogadorSelecionado.getClasse() != null) {
+                List<Habilidade> pendentes = EditorPaineis
+                    .habilidadesDaClasse(jogadorSelecionado.getClasse())
+                    .stream()
+                    .filter(h -> h.getNivelNecessario() > jogadorSelecionado.getNivel())
+                    .toList();
+                if (!pendentes.isEmpty()) {
+                    Label titulo = new Label("PRÓXIMOS DESBLOQUEIOS DA CLASSE");
+                    titulo.getStyleClass().add("dossie-secao");
+                    FlowPane chips = new FlowPane(6, 6);
+                    for (Habilidade pendente : pendentes) {
+                        Button btn = new Button(
+                            "Nv. " + pendente.getNivelNecessario() + " · " + pendente.getNome()
+                        );
+                        btn.getStyleClass().add("skill-unlock-chip");
+                        btn.setOnAction(e -> {
+                            habilidadesListView.getSelectionModel().clearSelection();
+                            mostrarPreviewHabilidade(pendente);
+                        });
+                        chips.getChildren().add(btn);
+                    }
+                    skillUnlocksBox.getChildren().addAll(titulo, chips);
+                }
+            }
         }
     }
 
@@ -1589,6 +1876,9 @@ public class EditorJogadorController {
         }
 
         atualizarTudo();
+        if (mainController != null) {
+            mainController.atualizarInterfaceTotal();
+        }
     }
 
     @FXML
@@ -1601,6 +1891,9 @@ public class EditorJogadorController {
             jogadorSelecionado.getInventario().adicionarItem(arma);
             jogadorSelecionado.desequiparArma(arma);
             atualizarTudo();
+            if (mainController != null) {
+                mainController.atualizarInterfaceTotal();
+            }
         }
     }
 
@@ -2013,6 +2306,238 @@ public class EditorJogadorController {
         return sb.toString();
     }
 
+    private String previsaoDano(Item item) {
+        if (!(item instanceof Arma arma) || jogadorSelecionado == null || arma.getAtributoMultiplicador() == null) return "";
+        int atributo = jogadorSelecionado.getAtributosFinais().getOrDefault(arma.getAtributoMultiplicador(), 1);
+        int dado = br.com.dantesrpg.model.util.DiceRoller.getTipoDado(atributo);
+        int ticks = Math.max(1, arma.getTicksDeDano());
+        long minimo = Math.round(arma.getDanoBase() * 1.075 * ticks);
+        long maximo = Math.round(arma.getDanoBase() * (1 + 0.075 * dado) * ticks);
+        return "\nPrevisão básica: " + minimo + "–" + maximo + " (d" + dado + ", " + ticks
+            + " acerto(s), antes de defesas e outros bônus).\n";
+    }
+
+    @FXML
+    private void onCompararItem() {
+        Item atual = inventarioListView.getSelectionModel().getSelectedItem();
+        if (atual == null || jogadorSelecionado == null) return;
+        List<Item> equipados = new ArrayList<>();
+        List<String> nomes = new ArrayList<>();
+        if (atual instanceof Arma) {
+            int numero = 1;
+            for (Arma arma : jogadorSelecionado.getArmasEquipadas()) {
+                equipados.add(arma); nomes.add("Arma " + numero++);
+            }
+            if (equipados.isEmpty()) { equipados.add(null); nomes.add("Arma"); }
+        } else if (atual instanceof Armadura) {
+            equipados.add(jogadorSelecionado.getArmaduraEquipada()); nomes.add("Armadura");
+        } else if (atual instanceof Amuleto) {
+            equipados.add(jogadorSelecionado.getAmuleto1()); nomes.add("Amuleto 1");
+            equipados.add(jogadorSelecionado.getAmuleto2()); nomes.add("Amuleto 2");
+        } else return;
+
+        javafx.scene.control.Dialog<Void> dialogo = criarDialogoComparacao(atual, equipados, nomes);
+        javafx.geometry.Rectangle2D area = javafx.stage.Screen.getPrimary().getVisualBounds();
+        if (editorThemeRoot.getScene() != null && editorThemeRoot.getScene().getWindow() != null) {
+            javafx.stage.Window janela = editorThemeRoot.getScene().getWindow();
+            var telas = javafx.stage.Screen.getScreensForRectangle(janela.getX(), janela.getY(), janela.getWidth(), janela.getHeight());
+            if (!telas.isEmpty()) area = telas.get(0).getVisualBounds();
+            dialogo.initOwner(janela);
+        }
+        dialogo.getDialogPane().setPrefSize(Math.min(1060, area.getWidth() * 0.90), Math.min(760, area.getHeight() * 0.85));
+        if (mainController != null) mainController.aplicarTemaEmRaiz(dialogo.getDialogPane());
+        try { dialogo.showAndWait(); }
+        finally { if (mainController != null) mainController.removerTemaDeRaiz(dialogo.getDialogPane()); }
+    }
+
+    private javafx.scene.control.Dialog<Void> criarDialogoComparacao(Item atual, List<Item> equipados, List<String> nomes) {
+        Label titulo = textoComparacao("Comparar equipamento", "editor-comparison-title");
+        Label subtitulo = textoComparacao("Confira o que muda ao substituir um equipamento de "
+            + jogadorSelecionado.getNome() + ".", "editor-comparison-note");
+        VBox cabecalho = new VBox(4, titulo, subtitulo);
+        cabecalho.getStyleClass().add("editor-comparison-header");
+
+        VBox painelEquipado = new VBox();
+        VBox painelComparacao = new VBox();
+        VBox painelSelecionado = criarDetalhesComparacao("Item selecionado", atual);
+        painelSelecionado.getStyleClass().add("editor-comparison-selected");
+        javafx.scene.control.ComboBox<String> seletor = new javafx.scene.control.ComboBox<>();
+        seletor.getItems().addAll(nomes);
+        seletor.setId("comparisonSlotSelector");
+        seletor.setMinWidth(0);
+        seletor.setMaxWidth(Double.MAX_VALUE);
+        Runnable atualizar = () -> {
+            int indice = Math.max(0, seletor.getSelectionModel().getSelectedIndex());
+            Item equipado = equipados.get(indice);
+            painelEquipado.getChildren().setAll(criarDetalhesComparacao("Equipado · " + nomes.get(indice), equipado));
+            painelComparacao.getChildren().setAll(criarTabelasComparacao(equipado, atual));
+        };
+        seletor.getSelectionModel().selectedIndexProperty().addListener((obs, anterior, novo) -> atualizar.run());
+        VBox escolha = new VBox(8);
+        if (equipados.size() > 1) {
+            Label legenda = textoComparacao("Substituir no espaço", "editor-comparison-heading");
+            legenda.setLabelFor(seletor);
+            escolha.getChildren().addAll(legenda, seletor);
+        }
+        escolha.setVisible(equipados.size() > 1);
+        escolha.setManaged(equipados.size() > 1);
+        seletor.getSelectionModel().selectFirst();
+        atualizar.run();
+        ResponsiveGridPane itens = new ResponsiveGridPane();
+        itens.setId("comparisonItems");
+        itens.setMaxColumns(2);
+        itens.setMinColumnWidth(340);
+        itens.setHgap(16);
+        itens.setVgap(16);
+        itens.getChildren().addAll(painelEquipado, painelSelecionado);
+        Label nota = textoComparacao("Prévia dos itens. Os valores não incluem o recálculo do personagem. "
+            + "Aumentos de custo TU e wielding também representam custos maiores.", "editor-comparison-note");
+        VBox conteudo = new VBox(16, escolha, painelComparacao, itens, nota);
+        conteudo.getStyleClass().add("editor-comparison-content");
+        conteudo.setMinWidth(0);
+        conteudo.setMinHeight(Region.USE_PREF_SIZE);
+        ScrollPane scroll = new ScrollPane(conteudo);
+        scroll.setId("comparisonScroll");
+        scroll.setFitToWidth(true);
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        scroll.setMinSize(0, 0);
+        scroll.getStyleClass().add("editor-comparison-scroll");
+        VBox.setVgrow(scroll, Priority.ALWAYS);
+        VBox raiz = new VBox(cabecalho, scroll);
+        raiz.setMinSize(0, 0);
+        javafx.scene.control.Dialog<Void> dialogo = new javafx.scene.control.Dialog<>();
+        dialogo.setTitle("Comparar equipamento");
+        dialogo.getDialogPane().getButtonTypes().add(new ButtonType("Fechar", ButtonData.CANCEL_CLOSE));
+        dialogo.getDialogPane().getStyleClass().add("editor-comparison-dialog");
+        dialogo.getDialogPane().setMinSize(360, 280);
+        dialogo.getDialogPane().setContent(raiz);
+        dialogo.getDialogPane().setPrefSize(1060, 760);
+        dialogo.setResizable(true);
+        dialogo.getDialogPane().getStylesheets().add(getClass().getResource("/br/com/dantesrpg/view/style.css").toExternalForm());
+        return dialogo;
+    }
+
+    private Label textoComparacao(String texto, String classe) {
+        Label label = new Label(texto);
+        label.getStyleClass().add(classe);
+        label.setWrapText(true);
+        label.setMinWidth(0);
+        label.setMinHeight(Region.USE_PREF_SIZE);
+        label.setMaxWidth(Double.MAX_VALUE);
+        return label;
+    }
+
+    private VBox criarDetalhesComparacao(String titulo, Item item) {
+        Label cabecalho = textoComparacao(titulo.toUpperCase(java.util.Locale.forLanguageTag("pt-BR")), "editor-comparison-eyebrow");
+        Label nome = textoComparacao(item == null ? "Espaço vazio" : item.getNomeComOverclock(), "editor-comparison-item-name");
+        VBox painel = new VBox(12, cabecalho, nome);
+        painel.getStyleClass().add("editor-comparison-panel");
+        painel.setMinHeight(Region.USE_PREF_SIZE);
+        if (item == null) {
+            painel.getChildren().add(textoComparacao("Nenhum item equipado neste espaço.", "editor-comparison-note"));
+            return painel;
+        }
+        Raridade raridade = ItemVisualUtils.obterRaridade(item);
+        String tipo = item instanceof Arma ? "Arma" : item instanceof Armadura ? "Armadura" : "Amuleto";
+        painel.getChildren().add(textoComparacao(tipo + (raridade == null ? "" : " · " + raridade.name()), "editor-comparison-meta"));
+        // Reutiliza o texto completo do inspetor, retirando apenas o nome já destacado no card.
+        String detalhes = gerarTextoDetalhesItem(item);
+        detalhes = detalhes.substring(detalhes.indexOf('\n') + 1).strip();
+        painel.getChildren().add(textoComparacao(detalhes, "editor-comparison-body"));
+        String previsao = previsaoDano(item).strip();
+        if (!previsao.isEmpty()) painel.getChildren().add(textoComparacao(previsao, "editor-comparison-forecast"));
+        return painel;
+    }
+
+    private VBox criarTabelasComparacao(Item equipado, Item atual) {
+        VBox ganhos = new VBox(4);
+        VBox perdas = new VBox(4);
+        ganhos.getStyleClass().addAll("editor-comparison-table", "editor-comparison-gain");
+        perdas.getStyleClass().addAll("editor-comparison-table", "editor-comparison-loss");
+        Label tituloGanhos = textoComparacao("+  Aumentos e adições", "editor-comparison-heading");
+        Label tituloPerdas = textoComparacao("−  Reduções e remoções", "editor-comparison-heading");
+        ganhos.getChildren().add(tituloGanhos);
+        perdas.getChildren().add(tituloPerdas);
+        Map<String, Double> antes = valoresComparaveis(equipado);
+        Map<String, Double> depois = valoresComparaveis(atual);
+        java.util.Set<String> chaves = new java.util.TreeSet<>(antes.keySet());
+        chaves.addAll(depois.keySet());
+        for (String chave : chaves) {
+            double a = antes.getOrDefault(chave, 0.0), b = depois.getOrDefault(chave, 0.0);
+            double diferenca = b - a;
+            if (Math.abs(diferenca) < 0.000001) continue;
+            adicionarLinhaComparacao(diferenca > 0 ? ganhos : perdas, chave,
+                (diferenca > 0 ? "+" : "") + formatarComparacao(diferenca));
+        }
+        java.util.Set<String> anteriores = new java.util.TreeSet<>(habilidadesDoItem(equipado));
+        java.util.Set<String> novas = new java.util.TreeSet<>(habilidadesDoItem(atual));
+        java.util.Set<String> ganhas = new java.util.TreeSet<>(novas);
+        ganhas.removeAll(anteriores);
+        anteriores.removeAll(novas);
+        ganhas.forEach(habilidade -> adicionarLinhaComparacao(ganhos, habilidade, "+ habilidade"));
+        anteriores.forEach(habilidade -> adicionarLinhaComparacao(perdas, habilidade, "− habilidade"));
+        if (ganhos.getChildren().size() == 1) adicionarLinhaComparacao(ganhos, "Nenhuma alteração", "");
+        if (perdas.getChildren().size() == 1) adicionarLinhaComparacao(perdas, "Nenhuma alteração", "");
+        Label titulo = textoComparacao("O que muda na troca", "editor-comparison-section-title");
+        ResponsiveGridPane tabelas = new ResponsiveGridPane();
+        tabelas.setMaxColumns(2);
+        tabelas.setMinColumnWidth(300);
+        tabelas.setHgap(16);
+        tabelas.setVgap(12);
+        tabelas.getChildren().addAll(ganhos, perdas);
+        VBox painel = new VBox(12, titulo, tabelas);
+        painel.setMinHeight(Region.USE_PREF_SIZE);
+        return painel;
+    }
+
+    private void adicionarLinhaComparacao(VBox tabela, String nome, String valor) {
+        Label descricao = textoComparacao(nome, "editor-comparison-body");
+        HBox.setHgrow(descricao, Priority.ALWAYS);
+        Label quantidade = textoComparacao(valor, "editor-comparison-delta");
+        quantidade.setMinWidth(Region.USE_PREF_SIZE);
+        HBox linha = new HBox(8, descricao, quantidade);
+        linha.getStyleClass().add("editor-comparison-row");
+        linha.setMinHeight(Region.USE_PREF_SIZE);
+        linha.setAlignment(Pos.TOP_LEFT);
+        tabela.getChildren().add(linha);
+    }
+
+    private List<String> habilidadesDoItem(Item item) {
+        List<String> habilidades = null;
+        if (item instanceof Arma a) habilidades = a.getHabilidadesConcedidasNomes();
+        else if (item instanceof Armadura a) habilidades = a.getHabilidadesConcedidasNomes();
+        else if (item instanceof Amuleto a) habilidades = a.getHabilidadesConcedidasNomes();
+        return habilidades == null ? List.of() : habilidades;
+    }
+
+    private String formatarComparacao(double valor) {
+        return String.format(java.util.Locale.forLanguageTag("pt-BR"), "%.2f", valor);
+    }
+
+    private Map<String, Double> valoresComparaveis(Item item) {
+        Map<String, Double> valores = new java.util.TreeMap<>();
+        Map<Atributo, Integer> atributos = null;
+        Map<String, Double> status = null;
+        if (item instanceof Arma a) {
+            valores.put("Dano base por acerto", (double) a.getDanoBase());
+            valores.put("Acertos", (double) a.getTicksDeDano());
+            valores.put("Custo TU", (double) a.getCustoTU());
+            valores.put("Alcance", (double) a.getAlcance());
+            valores.put("Wielding", (double) a.getWielding());
+            valores.put("Penetração de armadura (%)", a.getPenetracaoArmadura() * 100);
+            atributos = a.getModificadoresDeAtributo(); status = a.getModificadoresStatus();
+        } else if (item instanceof Armadura a) {
+            valores.put("Defesa", (double) a.getArmaduraBase());
+            atributos = a.getModificadoresDeAtributo(); status = a.getModificadoresStatus();
+        } else if (item instanceof Amuleto a) {
+            valores.put("Defesa", (double) a.getArmaduraBonus());
+            atributos = a.getModificadoresDeAtributo(); status = a.getModificadoresStatus();
+        }
+        if (atributos != null) atributos.forEach((chave, valor) -> valores.put("Atributo: " + chave.name(), valor.doubleValue()));
+        if (status != null) status.forEach((chave, valor) -> valores.put("Estatística: " + traduzirNomeStatus(chave), valor));
+        return valores;
+    }
+
     // =============================================
     // === RANKS
     // =============================================
@@ -2077,40 +2602,113 @@ public class EditorJogadorController {
         skillPreviewPane.setVisible(true);
         skillPreviewPane.setManaged(true);
 
+        boolean ativa = hab.getTipo() == br.com.dantesrpg.model.enums.TipoHabilidade.ATIVA;
+        if (lblSkillPreviewEyebrow != null) {
+            String nivelTxt = hab.getNivelNecessario() > 0 ? "  •  NV. " + hab.getNivelNecessario() : "";
+            lblSkillPreviewEyebrow.setText((ativa ? "TÉCNICA ATIVA" : "TÉCNICA PASSIVA") + nivelTxt);
+        }
+
         lblSkillPreviewNome.setText(hab.getNome());
         lblSkillPreviewDetalhes.setText(hab.getTipo().name());
 
         // Atualizar badge de tipo
         lblSkillPreviewDetalhes.getStyleClass().clear();
         lblSkillPreviewDetalhes.getStyleClass().add("rank-badge");
-        if (
-            hab.getTipo() == br.com.dantesrpg.model.enums.TipoHabilidade.ATIVA
-        ) {
-            lblSkillPreviewDetalhes.getStyleClass().add("rank-A");
-        } else {
-            lblSkillPreviewDetalhes.getStyleClass().add("rank-C");
+        lblSkillPreviewDetalhes.getStyleClass().add(ativa ? "rank-A" : "rank-C");
+
+        if (skillChips != null) {
+            skillChips.getChildren().clear();
+            skillChips.getChildren().add(criarChipSkill(
+                hab.getCustoTU() > 0 ? hab.getCustoTU() + " TU" : "0 TU",
+                "dossie-custo-tu"
+            ));
+            skillChips.getChildren().add(criarChipSkill(
+                hab.getCustoMana() + " MP",
+                "dossie-custo-mp"
+            ));
+            if (hab.getCooldownTU() > 0) {
+                skillChips.getChildren().add(criarChipSkill(
+                    "Recarga " + hab.getCooldownTU() + " TU",
+                    "skill-chip-meta"
+                ));
+            }
+            if (hab.getTipoAlvoEfetivo() != null) {
+                skillChips.getChildren().add(criarChipSkill(
+                    "Alvo: " + hab.getTipoAlvoEfetivo().name().replace('_', ' '),
+                    "skill-chip-meta"
+                ));
+            }
+            if (hab.getAlcanceMaximo() > 0) {
+                skillChips.getChildren().add(criarChipSkill(
+                    "Alcance " + hab.getAlcanceMaximo(),
+                    "skill-chip-meta"
+                ));
+            }
+            if (hab.getMultiplicadorDeDano() > 0) {
+                skillChips.getChildren().add(criarChipSkill(
+                    String.format(java.util.Locale.ROOT, "%.0f%% mult.", hab.getMultiplicadorDeDano() * 100),
+                    "skill-chip-meta"
+                ));
+            }
+            if (hab.getTicksDeDano() > 1) {
+                skillChips.getChildren().add(criarChipSkill(
+                    hab.getTicksDeDano() + "× acertos",
+                    "skill-chip-meta"
+                ));
+            }
+            if (hab.getForcaEmpuxo() > 0) {
+                skillChips.getChildren().add(criarChipSkill(
+                    "Empuxo " + hab.getForcaEmpuxo(),
+                    "skill-chip-meta"
+                ));
+            }
         }
 
-        lblSkillPreviewTU.setText(hab.getCustoTU() + " TU");
-        lblSkillPreviewMana.setText(hab.getCustoMana() + " MP");
-        lblSkillPreviewDescricao.setText(hab.getDescricao());
+        if (skillDescricaoContainer != null) {
+            skillDescricaoContainer.getChildren().setAll(TextoRico.criar(hab.getDescricao()));
+        }
+
+        if (skillEfeitosSection != null && skillEfeitosBox != null) {
+            skillEfeitosBox.getChildren().clear();
+            List<Efeito> aplicados = hab.getEfeitosAplicados();
+            boolean possuiEfeitos = aplicados != null && !aplicados.isEmpty();
+            skillEfeitosSection.setVisible(possuiEfeitos);
+            skillEfeitosSection.setManaged(possuiEfeitos);
+            if (possuiEfeitos) {
+                for (Efeito ef : aplicados) {
+                    if (ef == null) continue;
+                    String dur = ef.getDuracaoTUInicial() > 0 ? " (" + ef.getDuracaoTUInicial() + " TU)" : "";
+                    String variante = switch (ef.getTipo()) {
+                        case BUFF -> "efeito-buff";
+                        case DEBUFF -> "efeito-debuff";
+                        case DOT -> "efeito-dot";
+                    };
+                    Label chip = new Label(ef.getNome() + dur);
+                    chip.getStyleClass().addAll("efeito-badge", variante);
+                    skillEfeitosBox.getChildren().add(chip);
+                }
+            }
+        }
 
         // Calcular e setar estimativa de dano
+        lblSkillPreviewDano.getStyleClass().removeAll("skill-dano-valor", "skill-dano-suporte");
         if (hab.getMultiplicadorDeDano() <= 0) {
             lblSkillPreviewDano.setText("Suporte / Defesa");
-            lblSkillPreviewDano.setStyle(
-                "-fx-text-fill: #808090; -fx-font-size: 15px; -fx-font-weight: bold;"
-            );
+            lblSkillPreviewDano.getStyleClass().add("skill-dano-suporte");
         } else {
             String faixaDano = calcularFaixaDeDano(hab);
             lblSkillPreviewDano.setText(faixaDano);
-            lblSkillPreviewDano.setStyle(
-                "-fx-text-fill: #2ecc71; -fx-font-size: 18px; -fx-font-weight: bold;"
-            );
+            lblSkillPreviewDano.getStyleClass().add("skill-dano-valor");
         }
 
         // Desenhar área de efeito
         desenharAOEPreview(hab.getTipoAlvoEfetivo(), hab.getTamanhoArea());
+    }
+
+    private Label criarChipSkill(String texto, String classeExtra) {
+        Label chip = new Label(texto);
+        chip.getStyleClass().addAll("dossie-custo", classeExtra);
+        return chip;
     }
 
     private void desenharAOEPreview(
@@ -2128,9 +2726,7 @@ public class EditorJogadorController {
             for (int c = 0; c < size; c++) {
                 StackPane cell = new StackPane();
                 cell.setPrefSize(18, 18);
-                cell.setStyle(
-                    "-fx-background-color: #151522; -fx-background-radius: 3; -fx-border-color: #252538; -fx-border-width: 0.5;"
-                );
+                cell.getStyleClass().add("aoe-cell");
 
                 boolean afetada = false;
                 boolean isCentro = r == centro && c == centro;
@@ -2170,6 +2766,7 @@ public class EditorJogadorController {
                             break;
                         case EQUIPE:
                         case MULTIPLOS:
+                        case MULTI_AOE:
                             afetada =
                                 isCentro ||
                                 (Math.abs(distR) == 1 && Math.abs(distC) == 1);
@@ -2178,13 +2775,9 @@ public class EditorJogadorController {
                 }
 
                 if (isCentro) {
-                    cell.setStyle(
-                        "-fx-background-color: #00f0ff; -fx-background-radius: 3; -fx-effect: dropshadow(gaussian, rgba(0,240,255,0.6), 4, 0, 0, 0);"
-                    );
+                    cell.getStyleClass().add("aoe-cell-center");
                 } else if (afetada) {
-                    cell.setStyle(
-                        "-fx-background-color: #e94560; -fx-background-radius: 3; -fx-effect: dropshadow(gaussian, rgba(233,69,96,0.6), 4, 0, 0, 0);"
-                    );
+                    cell.getStyleClass().add("aoe-cell-hit");
                 }
 
                 gridSkillPreviewAOE.add(cell, c, r);
@@ -2246,121 +2839,5 @@ public class EditorJogadorController {
                 (int) Math.ceil(danoMax)
             );
         }
-    }
-
-    // =============================================
-    // === DOSSIES DE ORIGEM
-    // =============================================
-
-    private String criarDossieClasse() {
-        if (jogadorSelecionado == null) return "";
-        Classe classe = jogadorSelecionado.getClasse();
-        if (classe == null) return "";
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("CLASSE: ")
-            .append(classe.getNome().toUpperCase())
-            .append("\n");
-        sb.append("=========================================\n\n");
-        sb.append(classe.getDescricao()).append("\n\n");
-
-        sb.append("MODIFICADORES DE ATRIBUTO:\n");
-        Map<Atributo, Integer> mods = classe.getModificadoresDeAtributo();
-        if (mods != null && !mods.isEmpty()) {
-            mods.forEach((atr, val) -> {
-                sb.append("  * ")
-                    .append(atr.name())
-                    .append(": ")
-                    .append(val > 0 ? "+" : "")
-                    .append(val)
-                    .append("\n");
-            });
-        } else {
-            sb.append("  * Nenhum modificador de atributo.\n");
-        }
-        sb.append("\n");
-
-        sb.append("HABILIDADES DA CLASSE:\n");
-        // Hack elegante: instanciar um dummy de nível 99 para obter todas as técnicas registradas
-        Personagem dummy = new Personagem(
-            "Dummy",
-            null,
-            classe,
-            99,
-            new java.util.HashMap<>(),
-            100,
-            10
-        );
-        List<Habilidade> todas = classe.getHabilidades(dummy);
-
-        if (todas != null && !todas.isEmpty()) {
-            for (Habilidade hab : todas) {
-                boolean desbloqueada =
-                    jogadorSelecionado.getNivel() >= hab.getNivelNecessario();
-                sb.append(desbloqueada ? "  [x] " : "  [ ] ");
-                sb.append(hab.getNome());
-                if (!desbloqueada) {
-                    sb.append(" (Bloqueado - Requer Nv. ")
-                        .append(hab.getNivelNecessario())
-                        .append(")");
-                } else {
-                    sb.append(" (Nv. ")
-                        .append(hab.getNivelNecessario())
-                        .append(")");
-                }
-                sb.append("\n    L> ")
-                    .append(hab.getDescricao())
-                    .append("\n\n");
-            }
-        } else {
-            sb.append("  * Nenhuma habilidade listada.\n");
-        }
-
-        return sb.toString();
-    }
-
-    private String criarDossieRaca() {
-        if (jogadorSelecionado == null) return "";
-        Raça raca = jogadorSelecionado.getRaca();
-        if (raca == null) return "";
-
-        StringBuilder sb = new StringBuilder();
-        sb.append("RACA: ").append(raca.getNome().toUpperCase()).append("\n");
-        sb.append("----------------------------------\n\n");
-        sb.append("EFEITO:\n");
-        sb.append("  L> ").append(raca.getDescricaoPassiva()).append("\n\n");
-
-        // Verificar transformação V2
-        String nomeV2 = raca.getNomeV2();
-        if (nomeV2 != null) {
-            sb.append("DESPERTAR RACIAL (V2):\n");
-            boolean desbloqueada = raca.isV2();
-            if (desbloqueada) {
-                sb.append("  [x] ").append(nomeV2).append(" (Desbloqueado)\n");
-                sb.append("    L> ")
-                    .append(raca.getDescricaoPassiva())
-                    .append("\n\n");
-            } else {
-                sb.append("  [ ] ").append(nomeV2).append(" (Bloqueado)\n");
-                sb.append(
-                    "    L> [Descricao oculta. Requer Desbloqueio da raça V2.]\n\n"
-                );
-            }
-        }
-
-        sb.append("HABILIDADES RACIAIS:\n");
-        List<Habilidade> habilidadesRaciais = raca.getRacialAbilities(
-            jogadorSelecionado
-        );
-        if (habilidadesRaciais != null && !habilidadesRaciais.isEmpty()) {
-            for (Habilidade hab : habilidadesRaciais) {
-                sb.append("  * ").append(hab.getNome()).append("\n");
-                sb.append("    L> ").append(hab.getDescricao()).append("\n\n");
-            }
-        } else {
-            sb.append("  * Nenhuma tecnica racial ativa.\n");
-        }
-
-        return sb.toString();
     }
 }

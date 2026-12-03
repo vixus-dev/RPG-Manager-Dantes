@@ -9,9 +9,13 @@ import br.com.dantesrpg.model.Armadura;
 import br.com.dantesrpg.model.Amuleto;
 import br.com.dantesrpg.model.items.Consumivel;
 import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.controller.editor.ModelosEquipamento3D;
+import br.com.dantesrpg.controller.editor.Visualizador3D;
 import br.com.dantesrpg.controller.util.ItemVisualUtils;
+import br.com.dantesrpg.controller.util.MolduraGotica;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
+import javafx.scene.paint.Color;
 
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -28,6 +32,7 @@ import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ButtonType;
 import javafx.scene.layout.HBox;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.shape.Arc;
 import javafx.scene.shape.ArcType;
 import javafx.scene.shape.Circle;
@@ -80,8 +85,8 @@ public class LojaController {
 	@FXML private ComboBox<String> comboFiltroWielding;
 	@FXML private ComboBox<String> comboFiltroTipoArma;
 
-	@FXML private javafx.scene.layout.StackPane previewImageContainer;
-	@FXML private javafx.scene.image.ImageView previewImageView;
+	@FXML private StackPane previewImageContainer;
+	@FXML private ImageView previewImageView;
 
 	@FXML private Label previewNome;
 	@FXML private Label previewDescricao;
@@ -92,7 +97,8 @@ public class LojaController {
 	private List<Oferta> ofertasAtuais = new ArrayList<>();
 	private boolean modoOverclock = false;
 	private boolean modoSangue = false;
-	private HBox cardOfertaSelecionado;
+	private javafx.scene.layout.Pane cardOfertaSelecionado;
+	private Visualizador3D previewViewer3D;
 
 	private enum TipoCustoOferta {
 		MOEDAS,
@@ -135,8 +141,10 @@ public class LojaController {
 
 	@FXML
 	public void initialize() {
+		MolduraGotica.aplicarEmDescendentes(lojaThemeRoot, "loja-section", "loja-preview-panel");
 		lojaThemeBackground.fitWidthProperty().bind(lojaThemeRoot.widthProperty());
 		lojaThemeBackground.fitHeightProperty().bind(lojaThemeRoot.heightProperty());
+		configurarPreview3D();
 
 		comboSelecaoLoja.getSelectionModel().selectedItemProperty().addListener((obs, oldVal, newVal) -> {
 			if (newVal != null) {
@@ -183,6 +191,7 @@ public class LojaController {
 		carregarListaDeArquivosDeLoja();
 
 		reconstruirRetratosCompradores(players);
+		popularPreview(null);
 
 		if (idLojaInicial != null && comboSelecaoLoja.getItems().contains(idLojaInicial)) {
 			comboSelecaoLoja.getSelectionModel().select(idLojaInicial);
@@ -290,6 +299,7 @@ public class LojaController {
 		this.ofertasAtuais.clear();
 		this.modoOverclock = false;
 		this.modoSangue = false;
+		popularPreview(null);
 		Gson gson = new Gson();
 
 		// Tenta carregar primeiro com '/data/Lojas/' (capitalizado), depois com '/data/lojas/'
@@ -592,6 +602,7 @@ public class LojaController {
 	private HBox criarCardOferta(Oferta oferta) {
 		HBox card = new HBox(8);
 		card.getStyleClass().add("loja-card-oferta");
+		MolduraGotica.aplicar(card);
 		card.setAlignment(Pos.CENTER_LEFT);
 
 		card.setOnMouseClicked(e -> {
@@ -605,6 +616,10 @@ public class LojaController {
 
 		// Nome com cor de raridade
 		Label lblNome = new Label(oferta.item.getNomeComOverclock());
+		lblNome.setWrapText(true);
+		lblNome.setMinWidth(0);
+		lblNome.setMaxWidth(Double.MAX_VALUE);
+		HBox.setHgrow(lblNome, Priority.ALWAYS);
 		lblNome.getStyleClass().add("loja-item-nome");
 		ItemVisualUtils.aplicarClasseRaridade(lblNome, oferta.item);
 		if (oferta.item.isOverclockado() || oferta.item.getNome().contains("Overclock")) {
@@ -614,8 +629,9 @@ public class LojaController {
 
 		// Badge de desconto
 		HBox nomeBox = new HBox(6);
+		nomeBox.setMinWidth(0);
 		nomeBox.setAlignment(Pos.CENTER_LEFT);
-		nomeBox.getChildren().add(lblNome);
+		nomeBox.getChildren().addAll(lblIcone, lblNome);
 
 		if (oferta.desconto > 0) {
 			Label lblDesconto = new Label("-" + (int) (oferta.desconto * 100) + "%");
@@ -696,25 +712,38 @@ public class LojaController {
 			btnComprar.setTooltip(tp);
 		}
 
+		lblPreco.setMinWidth(Region.USE_PREF_SIZE);
+		seletorQtdBox.setMinWidth(Region.USE_PREF_SIZE);
+		btnComprar.setMinWidth(Region.USE_PREF_SIZE);
+		FlowPane controles = new FlowPane(8, 6, lblPreco, seletorQtdBox);
+		controles.setPrefWrapLength(280);
 		if (!modoOverclock && !modoSangue) {
 			Button btnBarganhar = new Button("Barganhar");
+			btnBarganhar.setMinWidth(Region.USE_PREF_SIZE);
 			btnBarganhar.getStyleClass().add("loja-btn-barganhar");
 			btnBarganhar.setOnAction(e -> abrirModalBarganha(oferta, qtdHolder[0]));
-			card.getChildren().addAll(lblIcone, nomeBox, lblPreco, seletorQtdBox, btnBarganhar, btnComprar);
-		} else {
-			card.getChildren().addAll(lblIcone, nomeBox, lblPreco, seletorQtdBox, btnComprar);
+			controles.getChildren().add(btnBarganhar);
 		}
+		controles.getChildren().add(btnComprar);
+		VBox conteudo = new VBox(8, nomeBox, controles);
+		conteudo.setMinWidth(0);
+		HBox.setHgrow(conteudo, Priority.ALWAYS);
+		card.getChildren().add(conteudo);
 
 		// Borda com cor de desconto
 		if (oferta.desconto > 0) {
 			String corBorda = getCorDesconto(oferta.desconto);
-			card.setStyle(card.getStyle() + "-fx-border-color: " + corBorda + ";");
+			card.setStyle(card.getStyle() + "-rpg-gothic-metal: " + corBorda + ";");
 		}
 
 		return card;
 	}
 
 	private void selecionarCardOferta(HBox novoCard) {
+		selecionarCardLoja(novoCard);
+	}
+
+	private void selecionarCardLoja(javafx.scene.layout.Pane novoCard) {
 		if (cardOfertaSelecionado != null) {
 			cardOfertaSelecionado.getStyleClass().remove("loja-card-oferta-selected");
 		}
@@ -826,8 +855,9 @@ public class LojaController {
 	private HBox criarCardVendaJogador(Item item, int quantidade) {
 		HBox card = new HBox(8);
 		card.getStyleClass().add("loja-card-inventario");
+		MolduraGotica.aplicar(card);
 		card.setAlignment(Pos.CENTER_LEFT);
-		card.setOnMouseClicked(e -> popularPreview(item));
+		card.setOnMouseClicked(e -> { popularPreview(item); selecionarCardOferta(card); });
 
 		// Ícone
 		Label lblIcone = new Label(getIconeTipo(item));
@@ -882,7 +912,8 @@ public class LojaController {
 	private VBox criarCardOverclock(Item equipamento, String slotNome) {
 		VBox card = new VBox(4);
 		card.getStyleClass().add("loja-card-overclock");
-		card.setOnMouseClicked(e -> popularPreview(equipamento));
+		MolduraGotica.aplicar(card);
+		card.setOnMouseClicked(e -> { popularPreview(equipamento); selecionarCardLoja(card); });
 
 		int grauAtual = equipamento.getGrauOverclock();
 		boolean isMax = grauAtual >= Item.OVERCLOCK_MAXIMO;
@@ -1392,41 +1423,87 @@ mainController.salvarEstadoJogadores();
 	// === PREVIEW DE ITEM
 	// =============================================
 
-	private void popularPreview(Item item) {
-		if (item == null) return;
-
-		// Limpar imagem atual
-		previewImageView.setImage(null);
-		
-		// Tentar carregar imagem do item (específica)
-		String nomeImg = item.getNome().toLowerCase().replace(" ", "_").replace("'", "");
-		javafx.scene.image.Image img = br.com.dantesrpg.model.util.ImageCache.get("/items/" + nomeImg + ".png", 150, 150);
-		if (img == null || img.isError()) {
-			// Fallback genérico baseado no tipo
-			if (item instanceof Arma) {
-				Arma a = (Arma) item;
-				String tipo = a.getTipo() != null ? a.getTipo().toLowerCase() : "";
-				if (tipo.contains("pistola") || tipo.contains("revolver") || tipo.contains("arma de fogo")) {
-					img = br.com.dantesrpg.model.util.ImageCache.get("/items/fallback_pistol.png", 150, 150);
-				} else if (tipo.contains("espada") || tipo.contains("katana") || tipo.contains("lâmina") || tipo.contains("sword")) {
-					img = br.com.dantesrpg.model.util.ImageCache.get("/items/fallback_sword.png", 150, 150);
-				} else if (tipo.contains("pesada") || tipo.contains("machado") || tipo.contains("martelo") || a.isDuasMaos()) {
-					img = br.com.dantesrpg.model.util.ImageCache.get("/items/fallback_heavy.png", 150, 150);
-				} else if (a instanceof br.com.dantesrpg.model.ArmaRanged || "Ranged".equalsIgnoreCase(a.getTipo())) {
-					img = br.com.dantesrpg.model.util.ImageCache.get("/items/fallback_ranged.png", 150, 150);
-				} else {
-					img = br.com.dantesrpg.model.util.ImageCache.get("/items/fallback_melee.png", 150, 150);
-				}
-			} else if (item instanceof Armadura) {
-				img = br.com.dantesrpg.model.util.ImageCache.get("/items/fallback_armor.png", 150, 150);
-			} else if (item instanceof Amuleto) {
-				img = br.com.dantesrpg.model.util.ImageCache.get("/items/fallback_amulet.png", 150, 150);
-			} else if (item instanceof Consumivel) {
-				img = br.com.dantesrpg.model.util.ImageCache.get("/items/fallback_potion.png", 150, 150);
-			}
+	private void configurarPreview3D() {
+		if (previewImageContainer == null || previewViewer3D != null) {
+			return;
 		}
-		if (img != null && !img.isError()) {
-			previewImageView.setImage(img);
+		previewViewer3D = new Visualizador3D(168, 168, 36, Color.web("#ffe08a"));
+		previewViewer3D.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
+		previewImageContainer.getChildren().add(previewViewer3D);
+		limparPreviewVisual();
+	}
+
+	private void limparPreviewVisual() {
+		if (previewImageView != null) {
+			previewImageView.setImage(null);
+			previewImageView.setVisible(false);
+			previewImageView.setManaged(false);
+		}
+		if (previewViewer3D != null) {
+			previewViewer3D.setConteudo(null);
+			previewViewer3D.setVisible(false);
+			previewViewer3D.setManaged(false);
+		}
+	}
+
+	public void parar() {
+		limparPreviewVisual();
+		if (previewViewer3D != null) {
+			previewViewer3D.parar();
+		}
+	}
+
+	private Image carregarImagemEspecificaItem(Item item) {
+		if (item == null || item.getNome() == null || item.getNome().isBlank()) {
+			return null;
+		}
+		String nomeImg = item.getNome().toLowerCase(Locale.ROOT).replace(" ", "_").replace("'", "");
+		Image img = br.com.dantesrpg.model.util.ImageCache.getOpcional("/items/" + nomeImg + ".png", 150, 150);
+		return (img != null && !img.isError()) ? img : null;
+	}
+
+	private void popularPreview(Item item) {
+		configurarPreview3D();
+
+		if (item == null) {
+			limparPreviewVisual();
+			if (previewNome != null) {
+				previewNome.setText("Selecione um Item");
+				ItemVisualUtils.aplicarClasseRaridade(previewNome, null);
+				previewNome.getStyleClass().remove("loja-item-overclock-nome");
+			}
+			if (previewDescricao != null) {
+				previewDescricao.setText("A descrição do item aparecerá aqui.");
+			}
+			if (previewStatsPane != null) {
+				previewStatsPane.getChildren().clear();
+			}
+			return;
+		}
+
+		Image img = carregarImagemEspecificaItem(item);
+		if (img != null) {
+			if (previewViewer3D != null) {
+				previewViewer3D.setConteudo(null);
+				previewViewer3D.setVisible(false);
+				previewViewer3D.setManaged(false);
+			}
+			if (previewImageView != null) {
+				previewImageView.setImage(img);
+				previewImageView.setVisible(true);
+				previewImageView.setManaged(true);
+			}
+		} else {
+			if (previewImageView != null) {
+				previewImageView.setImage(null);
+				previewImageView.setVisible(false);
+				previewImageView.setManaged(false);
+			}
+			if (previewViewer3D != null) {
+				previewViewer3D.setVisible(true);
+				previewViewer3D.setManaged(true);
+				previewViewer3D.setConteudo(ModelosEquipamento3D.paraItem(item));
+			}
 		}
 
 		// Nome com cor de raridade

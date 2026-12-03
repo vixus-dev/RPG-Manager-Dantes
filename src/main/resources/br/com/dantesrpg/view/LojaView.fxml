@@ -81,9 +81,9 @@
          <!-- Coluna 2: Preview do Item -->
          <VBox fx:id="painelPreviewLoja" styleClass="loja-preview-panel" minHeight="360.0" maxWidth="Infinity" spacing="6.0">
             <HBox alignment="CENTER">
-               <javafx.scene.layout.StackPane fx:id="previewImageContainer" prefWidth="160.0" prefHeight="160.0" minWidth="160.0" minHeight="160.0" style="-fx-background-color: #0b0914; -fx-border-color: #3a3a4a; -fx-border-width: 1; -fx-border-radius: 4; -fx-background-radius: 4;">
-                  <javafx.scene.image.ImageView fx:id="previewImageView" fitWidth="150" fitHeight="150" preserveRatio="true"/>
-               </javafx.scene.layout.StackPane>
+               <StackPane fx:id="previewImageContainer" styleClass="item-stage" minWidth="120.0" prefWidth="168.0" maxWidth="200.0" minHeight="120.0" prefHeight="168.0" maxHeight="200.0">
+                  <ImageView fx:id="previewImageView" fitWidth="150.0" fitHeight="150.0" preserveRatio="true"/>
+               </StackPane>
             </HBox>
             <Label fx:id="previewNome" text="Selecione um Item" styleClass="loja-preview-nome" />
             <Label fx:id="previewDescricao" text="A descrição do item aparecerá aqui." styleClass="loja-preview-descricao" wrapText="true" />
