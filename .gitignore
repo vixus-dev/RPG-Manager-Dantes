@@ -58,6 +58,7 @@ scratch/
 design-system/
 historico/
 *.md
+src/test/
 
 # wwai:start
 /WWAI/
