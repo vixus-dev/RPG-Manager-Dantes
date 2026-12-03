@@ -7,7 +7,7 @@ import java.util.*;
 public class BolaDeFogo extends Habilidade {
 
 	public BolaDeFogo() {
-		super("Bola de Fogo", "KABUUMMMMMM!!!!!!", TipoHabilidade.ATIVA, 2, // Custo de Mana
+		super("Bola de Fogo", "Causa 100% de dano em uma área circular de tamanho 4, com alcance 3.", TipoHabilidade.ATIVA, 2, // Custo de Mana
 				120, // Custo de TU
 				1, // Nível Necessário
 				TipoAlvo.AREA_CIRCULAR, // Define o formato visual

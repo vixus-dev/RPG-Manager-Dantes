@@ -7,7 +7,7 @@ import java.util.*;
 public class LaminasDaJustiça extends Habilidade {
 
 	public LaminasDaJustiça() {
-		super("Barragem de Espadas", "Metralhadora de Jericó TURURURURURURU", TipoHabilidade.ATIVA, 2, 80, 1,
+		super("Barragem de Espadas", "Causa 6 golpes de 50% de dano em uma linha com alcance 4.", TipoHabilidade.ATIVA, 2, 80, 1,
 				TipoAlvo.LINHA, 1, 0.5, 6, Collections.emptyList());
 	}
 

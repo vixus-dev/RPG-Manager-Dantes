@@ -14,7 +14,7 @@ import java.util.Map;
 public class PalidaVigilia extends ArmaMelee {
 
 	public PalidaVigilia() {
-		super("Pálida Vigília", "Foice", "Uma foice invocavel composta de um material angelical", Raridade.UNICO, 0, 22,
+		super("Pálida Vigília", "Foice", "Uma foice invocavel composta de um material angelical", Raridade.UNICO, 0, 30,
 				1, Atributo.FORCA, 110, 2);
 		this.setTipoAlvo(br.com.dantesrpg.model.enums.TipoAlvo.CONE);
 		this.setTamanhoArea(2);
@@ -111,6 +111,9 @@ public class PalidaVigilia extends ArmaMelee {
 			Efeito cooldown = new Efeito("CD: Pálida Vigília", TipoEfeito.DEBUFF, 200, Map.of(), 0, 0);
 			ator.adicionarEfeito(cooldown);
 			ator.recalcularAtributosEstatisticas(); // Para atualizar ícone de CD
+			if (controller != null) {
+				controller.atualizarInterfaceTotal();
+			}
 		}
 	}
 }

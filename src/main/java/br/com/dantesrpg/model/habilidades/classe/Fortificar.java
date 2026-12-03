@@ -28,7 +28,7 @@ public class Fortificar extends Habilidade {
 
 		conjurador.adicionarEscudoSangue(escudoSangue);
 
-		Efeito fortificacao = new Efeito("Fortificar", TipoEfeito.BUFF, 200, null, 0, 0);
+		Efeito fortificacao = new Efeito("Fortificar", TipoEfeito.BUFF, 300, null, 0, 0);
 		fortificacao.setEscudoSangueOutorgado(escudoSangue);
 		conjurador.adicionarEfeito(fortificacao);
 

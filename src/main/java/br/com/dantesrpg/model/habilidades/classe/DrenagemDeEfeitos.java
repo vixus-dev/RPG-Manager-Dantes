@@ -6,9 +6,13 @@ import java.util.*;
 
 public class DrenagemDeEfeitos extends Habilidade {
 	public DrenagemDeEfeitos() {
+		this(false);
+	}
+
+	public DrenagemDeEfeitos(boolean evoluida) {
 		super("Drenagem de Efeitos",
 				"Absorve todos os debuffs e converte a duração restante em bônus de dano temporário.",
-				TipoHabilidade.ATIVA, 5, 10, 8, TipoAlvo.SI_MESMO, 0, 0, Collections.emptyList());
+				TipoHabilidade.ATIVA, evoluida ? 2 : 5, 10, 8, TipoAlvo.SI_MESMO, 0, 0, Collections.emptyList());
 	}
 
 	@Override
@@ -19,6 +23,7 @@ public class DrenagemDeEfeitos extends Habilidade {
 
 		for (Map.Entry<String, Efeito> entry : conjurador.getEfeitosAtivos().entrySet()) {
 			Efeito efeito = entry.getValue();
+			if (!efeito.isRemovivelAutomaticamente()) continue;
 			if (efeito.getTipo() == TipoEfeito.DEBUFF || efeito.getTipo() == TipoEfeito.DOT) {
 				duracaoTotalAbsorvida += efeito.getDuracaoTURestante();
 				debuffsParaRemover.add(entry.getKey());

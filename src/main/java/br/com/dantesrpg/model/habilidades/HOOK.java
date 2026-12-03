@@ -7,7 +7,7 @@ import java.util.*;
 public class HOOK extends Habilidade {
 
 	public HOOK() {
-		super("HOOK", "Dá Uma bela Lapada seca", TipoHabilidade.ATIVA, 0, 80, 1, TipoAlvo.LINHA, 2, 5, 1,
+		super("HOOK", "Causa 500% de dano em uma linha de largura 2 e alcance 3.", TipoHabilidade.ATIVA, 0, 80, 1, TipoAlvo.LINHA, 2, 5, 1,
 				Collections.emptyList());
 	}
 

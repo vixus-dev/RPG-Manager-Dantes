@@ -7,7 +7,7 @@ import java.util.*;
 public class Bombardeio extends Habilidade {
 
 	public Bombardeio() {
-		super("Bombardeio", "KABUUMMMMMM!!!!!!", TipoHabilidade.ATIVA, 3, // Custo de Mana
+		super("Bombardeio", "Causa 100% de dano aos inimigos em uma área circular de tamanho 5, com alcance 5.", TipoHabilidade.ATIVA, 3, // Custo de Mana
 				200, // Custo de TU
 				1, // Nível Necessário
 				TipoAlvo.AREA_CIRCULAR, // Define o formato visual

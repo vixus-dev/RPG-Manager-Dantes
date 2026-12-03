@@ -6,8 +6,8 @@ import java.util.*;
 
 public class Purificar extends Habilidade {
 	public Purificar() {
-		super("Purificar", "Remove todos os efeitos negativos do alvo.", TipoHabilidade.ATIVA, 0, 80, 3,
-				TipoAlvo.INDIVIDUAL, 0, 0, Collections.emptyList());
+		super("Purificar", "Remove os efeitos negativos e maldições de toda a equipe, incluindo o Paladino.",
+				TipoHabilidade.ATIVA, 0, 80, 10, TipoAlvo.EQUIPE, 0, 0, Collections.emptyList());
 	}
 
 	@Override
@@ -37,22 +37,20 @@ public class Purificar extends Habilidade {
 
 	@Override
 	public void executar(Personagem c, List<Personagem> alvos, EstadoCombate estado, CombatManager manager) {
-		Personagem alvo = alvos.get(0);
-		List<String> debuffs = new ArrayList<>();
-
-		for (Efeito e : alvo.getEfeitosAtivos().values()) {
-			if (e.getTipo() == TipoEfeito.DEBUFF || e.getTipo() == TipoEfeito.DOT) {
-				debuffs.add(e.getNome());
+		if (c == null) return;
+		List<Personagem> equipe = estado == null ? List.of(c) : estado.getCombatentes().stream()
+				.filter(p -> p != null && p.isAtivoNoCombate()
+						&& java.util.Objects.equals(p.getFaccao(), c.getFaccao()))
+				.toList();
+		for (Personagem alvo : equipe) {
+			List<String> debuffs = new ArrayList<>();
+			for (Efeito e : alvo.getEfeitosAtivos().values()) {
+				if (e.getTipo() == TipoEfeito.DEBUFF || e.getTipo() == TipoEfeito.DOT) debuffs.add(e.getNome());
 			}
+			for (String nome : debuffs) alvo.removerEfeito(nome);
+			br.com.dantesrpg.model.util.MaldicaoUtils.purificarMaldicoes(alvo);
+			alvo.recalcularAtributosEstatisticas();
+			System.out.println(">>> " + alvo.getNome() + " foi purificado.");
 		}
-		for (String nome : debuffs) {
-			alvo.removerEfeito(nome);
-			System.out.println(">>> Purificado: " + nome + " removido de " + alvo.getNome());
-		}
-		
-		// Purifica todas as maldições ativas
-		br.com.dantesrpg.model.util.MaldicaoUtils.purificarMaldicoes(alvo);
-		
-		alvo.recalcularAtributosEstatisticas();
 	}
 }

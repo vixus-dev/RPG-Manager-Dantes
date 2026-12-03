@@ -11,8 +11,8 @@ import java.util.List;
 
 public class Terremoto extends Habilidade {
 	public Terremoto() {
-		super("Terremoto", "Abala o chão ao redor. Dano: 1.5x + 50TU nos inimigos. AOE 4, sem fogo amigo.",
-				TipoHabilidade.ATIVA, 3, 125, 1, TipoAlvo.AREA, 4, 1.5, 1, Collections.emptyList());
+		super("Terremoto", "Abala o chão ao redor. Dano: 2.25x + 50TU nos inimigos. AOE 4, sem fogo amigo.",
+				TipoHabilidade.ATIVA, 3, 125, 1, TipoAlvo.AREA, 4, 2.25, 1, Collections.emptyList());
 	}
 
 	@Override

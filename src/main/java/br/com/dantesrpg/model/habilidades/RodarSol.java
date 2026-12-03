@@ -8,7 +8,7 @@ import java.util.*;
 public class RodarSol extends Habilidade {
 
 	public RodarSol() {
-		super("Rodar Sol", "Bate com as duas mãos no chão", TipoHabilidade.ATIVA, 2, 80, 1, TipoAlvo.AREA, 7, 2, 1,
+		super("Rodar Sol", "Causa 200% de dano em uma área de tamanho 7, com alcance 8.", TipoHabilidade.ATIVA, 2, 80, 1, TipoAlvo.AREA, 7, 2, 1,
 				Collections.emptyList());
 	}
 

@@ -12,13 +12,17 @@ import java.util.Collections;
 import java.util.List;
 
 public class Combo extends Habilidade {
+	public Combo(boolean permanente) {
+		super("Combo!", permanente
+				? "Cada golpe original é seguido por uma cópia que causa 30% de dano, permanentemente."
+				: "Durante 300 TU, todos os ataques e habilidades causam um tick extra de dano.",
+				permanente ? TipoHabilidade.PASSIVA : TipoHabilidade.ATIVA,
+				permanente ? 0 : 2, permanente ? 0 : 80, permanente ? 10 : 1,
+				TipoAlvo.SI_MESMO, 0, 0, Collections.emptyList());
+	}
 
 	public Combo() {
-		super("Combo!", "Durante 300 TU, todos os ataques e habilidades causam um tick extra de dano.", TipoHabilidade.ATIVA, 2, // Custo de Mana
-				80, // Custo de TU
-				1, // Nível Necessário
-				TipoAlvo.SI_MESMO, 0, // Nenhum dano direto
-				0, Collections.emptyList());
+		this(false);
 	}
 
 	@Override

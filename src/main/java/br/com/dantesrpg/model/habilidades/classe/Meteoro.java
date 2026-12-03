@@ -12,12 +12,12 @@ import java.util.List;
 public class Meteoro extends Habilidade {
 	public Meteoro() {
 		super("Meteoro", "Invoca um meteoro que devasta uma área 3x3. Dano: 2.25x, Alcance: 5.",
-				TipoHabilidade.ATIVA, 2, 150, 1, TipoAlvo.AREA_QUADRADA, 3, 2.25, 1, Collections.emptyList());
+				TipoHabilidade.ATIVA, 2, 150, 1, TipoAlvo.AREA_QUADRADA, 3, 2.75, 1, Collections.emptyList());
 	}
 
 	@Override
 	public int getAlcanceMaximo() {
-		return 5;
+		return 6;
 	}
 
 	@Override

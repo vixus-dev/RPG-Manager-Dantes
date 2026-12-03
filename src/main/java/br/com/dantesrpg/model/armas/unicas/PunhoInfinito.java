@@ -10,7 +10,7 @@ import br.com.dantesrpg.model.enums.Raridade;
 public class PunhoInfinito extends ArmaMelee {
 
 	public PunhoInfinito() {
-		super("Punho Infinito", "Manoplas", "manoplas espectrais que cobrem os punhos de Alexei", Raridade.UNICO, 0, 28,
+		super("Punho Infinito", "Manoplas", "manoplas espectrais que cobrem os punhos de Alexei", Raridade.UNICO, 0, 35,
 				1, Atributo.FORCA, 85, 1);
 				this.setWielding(2); 
 	}
@@ -21,7 +21,7 @@ public class PunhoInfinito extends ArmaMelee {
 		return estado.isPersonagemNoDominio(ator, "ringue_alexei");
 	}
 
-	// Passiva 1: Ignorar Defesa — 5% base, +5% dentro do Ringue
+	// Passiva 1: Ignorar Defesa — 6% base, +6% dentro do Ringue
 	@Override
 	public double getIgnorarDefesaPercentual(Personagem ator, Personagem alvo, EstadoCombate estado) {
 		double ignoreBase = ator.getAtributosFinais().getOrDefault(Atributo.FORCA, 0) * 0.06;
@@ -43,13 +43,13 @@ public class PunhoInfinito extends ArmaMelee {
 				System.out.println(
 						">>> Punho Infinito: +" + String.format("%.1f", porcentagemVidaPerdida * 100)
 								+ "% Dano (por HP perdido).");
-				return 1.0 + (porcentagemVidaPerdida * 2);
+				return 1.0 + (porcentagemVidaPerdida * 3);
 			}
 		}
 		return 1.0;
 	}
 
-	// Passiva 3: Aumentar TU do Alvo (só dentro do Ringue, abaixo de 75% HP)
+	// Passiva 3: Aumentar TU do Alvo (só dentro do Ringue, abaixo de 90% HP)
 	@Override
 	public void onAttackHit(Personagem ator, Personagem alvo, double danoCausado, EstadoCombate estado) {
 		if (isRingueAtivoEDentro(ator, estado)) {

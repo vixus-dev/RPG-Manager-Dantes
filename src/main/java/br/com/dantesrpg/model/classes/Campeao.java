@@ -53,9 +53,18 @@ public class Campeao extends Classe {
 		int nivelAtual = personagem.getNivel();
 		for (Habilidade hab : this.habilidadesDaClasse) {
 			if (nivelAtual >= hab.getNivelNecessario()) {
-				habilidadesDesbloqueadas.add(hab);
+				habilidadesDesbloqueadas.add(adaptarHabilidade(hab, nivelAtual));
 			}
 		}
 		return habilidadesDesbloqueadas;
+	}
+
+	public static Habilidade adaptarHabilidade(Habilidade habilidade, int nivel) {
+		boolean evoluida = nivel >= 10;
+		if (habilidade instanceof BashStrike) return new BashStrike(evoluida);
+		if (habilidade instanceof AutoGuarda) return new AutoGuarda(evoluida);
+		if (habilidade instanceof ImpactoVingativo) return new ImpactoVingativo(evoluida);
+		if (habilidade instanceof DrenagemDeEfeitos) return new DrenagemDeEfeitos(evoluida);
+		return habilidade;
 	}
 }

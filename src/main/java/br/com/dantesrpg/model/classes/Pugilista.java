@@ -1,4 +1,5 @@
 package br.com.dantesrpg.model.classes;
+import br.com.dantesrpg.model.habilidades.classe.Overpunch;
 
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
@@ -55,9 +56,22 @@ public class Pugilista extends Classe {
 		int nivelAtual = personagem.getNivel();
 		for (Habilidade hab : this.habilidadesDaClasse) {
 			if (nivelAtual >= hab.getNivelNecessario()) {
-				habilidadesDesbloqueadas.add(hab);
+				if (hab instanceof Combo && nivelAtual >= 10) {
+					habilidadesDesbloqueadas.add(new Combo(true));
+					habilidadesDesbloqueadas.add(new Overpunch());
+				} else {
+					habilidadesDesbloqueadas.add(adaptarHabilidade(hab, nivelAtual));
+				}
 			}
 		}
 		return habilidadesDesbloqueadas;
+	}
+
+	public static Habilidade adaptarHabilidade(Habilidade habilidade, int nivel) {
+		boolean evoluida = nivel >= 10;
+		if (habilidade instanceof SequenciaDeSocos) return new SequenciaDeSocos(evoluida);
+		if (habilidade instanceof QuebraOssos) return new QuebraOssos(evoluida);
+		if (habilidade instanceof SocoSerio) return new SocoSerio(evoluida);
+		return habilidade;
 	}
 }

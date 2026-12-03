@@ -10,17 +10,28 @@ import java.util.Collections;
 import java.util.List;
 
 public class SequenciaDeSocos extends Habilidade {
+	private final boolean evoluida;
 
 	public SequenciaDeSocos() {
+		this(false);
+	}
+
+	public SequenciaDeSocos(boolean evoluida) {
 		super("Sequência de Socos", // Nome
-				"Ataca 8 vezes, cada golpe causa 50% de dano.", // Descrição
+				evoluida ? "Ataca 8 vezes em cone de 90° com alcance 2; cada golpe causa 50% de dano."
+						: "Ataca 8 vezes, cada golpe causa 50% de dano.",
 				TipoHabilidade.ATIVA, 2, // Custo de Mana
 				100, // Custo de TU
 				3, // Nível Necessário
-				TipoAlvo.INDIVIDUAL, 0.50, // Multiplicador de Dano (50%)
+				evoluida ? TipoAlvo.CONE : TipoAlvo.INDIVIDUAL, 0.50,
 				8, // Ticks de Dano (8 acertos)
 				Collections.emptyList());
+		this.evoluida = evoluida;
 	}
+
+	@Override public int getAlcanceMaximo() { return evoluida ? 2 : -1; }
+	@Override public int getAnguloCone() { return evoluida ? 90 : super.getAnguloCone(); }
+	@Override public boolean afetaAliados() { return !evoluida; }
 
 	@Override
 	public void executar(Personagem c, List<Personagem> a, EstadoCombate estado, CombatManager manager) {

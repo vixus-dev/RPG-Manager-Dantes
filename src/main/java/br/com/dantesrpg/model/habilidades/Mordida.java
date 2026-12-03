@@ -13,7 +13,7 @@ import java.util.List;
 
 public class Mordida extends Habilidade {
 	public Mordida() {
-		super("Mordida", "Vo te moide", TipoHabilidade.ATIVA, 1, // Custo de Mana 3
+		super("Mordida", "Causa 115% de dano e aplica Veneno por 455 TU, causando 3 de dano a cada 65 TU.", TipoHabilidade.ATIVA, 1, // Custo de Mana 3
 				90, // Custo de TU 150
 				1, // Nível 5
 				TipoAlvo.INDIVIDUAL, 1.15, // 115% de dano

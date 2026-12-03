@@ -55,9 +55,18 @@ public class Barbaro extends Classe {
 		int nivelAtual = personagem.getNivel();
 		for (Habilidade hab : this.habilidadesDaClasse) {
 			if (nivelAtual >= hab.getNivelNecessario()) {
-				habilidadesDesbloqueadas.add(hab);
+				habilidadesDesbloqueadas.add(adaptarHabilidade(hab, nivelAtual));
 			}
 		}
 		return habilidadesDesbloqueadas;
+	}
+
+	public static Habilidade adaptarHabilidade(Habilidade habilidade, int nivel) {
+		boolean evoluida = nivel >= 10;
+		if (habilidade instanceof RaivaImparavel) return new RaivaImparavel(evoluida);
+		if (habilidade instanceof BalancoTemerario) return new BalancoTemerario(evoluida);
+		if (habilidade instanceof GritoDeGuerra) return new GritoDeGuerra(evoluida);
+		if (habilidade instanceof GolpeDevastador) return new GolpeDevastador(evoluida);
+		return habilidade;
 	}
 }

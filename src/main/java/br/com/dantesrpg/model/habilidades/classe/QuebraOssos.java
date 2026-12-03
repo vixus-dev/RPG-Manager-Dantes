@@ -14,17 +14,36 @@ import java.util.List;
 import java.util.Map; // Import necessário
 
 public class QuebraOssos extends Habilidade {
+	private final boolean evoluida;
+	private String modo = "Individual";
 
 	public QuebraOssos() {
+		this(false);
+	}
+
+	public QuebraOssos(boolean evoluida) {
 		super("Quebra Ossos", // Nome
-				"Causa 225% de dano e reduz a armadura do alvo por 250 TU.", // Descrição
+				evoluida ? "Individual: 225% de dano. Área circular de raio 2: 157,5% de dano. Reduz a defesa dos alvos por 250 TU."
+						: "Causa 225% de dano e reduz a armadura do alvo por 250 TU.",
 				TipoHabilidade.ATIVA, 3, // Custo de Mana
 				125, // Custo de TU
 				5, // Nível Necessário
 				TipoAlvo.INDIVIDUAL, 2.25, // Multiplicador de Dano (225%)
 				1, // Ticks de Dano
 				Collections.emptyList());
+		this.evoluida = evoluida;
 	}
+
+	public void setOpcaoSelecionada(String opcao) {
+		if (evoluida && ("Área".equals(opcao) || "Individual".equals(opcao))) modo = opcao;
+	}
+	public boolean isArea() { return evoluida && "Área".equals(modo); }
+	@Override public List<String> getOpcoesSelection() { return evoluida ? List.of("Individual", "Área") : null; }
+	@Override public TipoAlvo getTipoAlvo() { return isArea() ? TipoAlvo.AREA_CIRCULAR : TipoAlvo.INDIVIDUAL; }
+	@Override public TipoAlvo getTipoAlvoEfetivo() { return getTipoAlvo(); }
+	@Override public int getTamanhoArea() { return isArea() ? 5 : 0; }
+	@Override public double getMultiplicadorDeDano() { return isArea() ? 2.25 * 0.70 : 2.25; }
+	@Override public boolean afetaAliados() { return !isArea(); }
 
 	@Override
 	public int getAlcanceMaximo() {
@@ -33,29 +52,15 @@ public class QuebraOssos extends Habilidade {
 
 	@Override
 	public void executar(Personagem conjurador, List<Personagem> alvos, EstadoCombate estado, CombatManager manager) {
-		System.out.println(conjurador.getNome() + " usa " + getNome() + "!");
-
-		if (alvos == null || alvos.isEmpty())
-			return;
-		Personagem alvo = alvos.get(0); // Pega o primeiro alvo
-
-		// Cria o mapa de modificadores
-		Map<String, Double> modificadores = new HashMap<>();
-		modificadores.put("REDUCAO_DANO_MODIFICADOR", -0.30);
-
-		// Cria o Efeito (DEBUFF)
-		Efeito debuffArmadura = new Efeito("Armadura Quebrada", // Nome do Efeito
-				TipoEfeito.DEBUFF, // Tipo (para o ícone vermelho)
-				250, // Duração 
-				modificadores, // O mapa com o -0.30
-				0, 0 // (Não é DoT)
-		);
-
-		// Aplica no alvo
-		alvo.adicionarEfeito(debuffArmadura);
-		System.out.println(">>> " + alvo.getNome() + " está com [Osso Quebrado] (-30% Redução de Dano).");
-
-		// Recalcula os stats do alvo
-		alvo.recalcularAtributosEstatisticas();
+		if (alvos == null || alvos.isEmpty()) return;
+		List<Personagem> atingidos = isArea() ? alvos : alvos.subList(0, 1);
+		for (Personagem alvo : atingidos) {
+			if (alvo == null || !alvo.isVivo()) continue;
+			Map<String, Double> modificadores = new HashMap<>();
+			modificadores.put("REDUCAO_DANO_MODIFICADOR", -0.30);
+			Efeito debuff = new Efeito("Armadura Quebrada", TipoEfeito.DEBUFF, 250, modificadores, 0, 0);
+			manager.getEffectProcessor().aplicarEfeito(alvo, debuff);
+			alvo.recalcularAtributosEstatisticas();
+		}
 	}
 }

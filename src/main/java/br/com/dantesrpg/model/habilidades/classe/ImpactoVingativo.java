@@ -5,10 +5,19 @@ import br.com.dantesrpg.model.enums.*;
 import java.util.*;
 
 public class ImpactoVingativo extends Habilidade {
+	private final boolean evoluida;
+
 	public ImpactoVingativo() {
+		this(false);
+	}
+
+	public ImpactoVingativo(boolean evoluida) {
 		super("Impacto Vingativo",
-				"Causa dano equivalente a 5x os pontos de vida perdidos.", TipoHabilidade.ATIVA, 3, 125, 5,
+				evoluida ? "Causa dano equivalente a 5x os pontos de vida perdidos e cura 10% da vida máxima após o impacto."
+						: "Causa dano equivalente a 5x os pontos de vida perdidos.",
+				TipoHabilidade.ATIVA, evoluida ? 1 : 3, evoluida ? 100 : 125, 5,
 				TipoAlvo.INDIVIDUAL, 0, 1, Collections.emptyList());
+		this.evoluida = evoluida;
 	}
 
 	@Override
@@ -23,7 +32,8 @@ public class ImpactoVingativo extends Habilidade {
 
 	@Override
 	public void executar(Personagem conjurador, List<Personagem> alvos, EstadoCombate estado, CombatManager manager) {
-		if (alvos == null || alvos.isEmpty()) return;
+		if (conjurador == null || !conjurador.isAtivoNoCombate() || manager == null
+				|| alvos == null || alvos.isEmpty() || alvos.get(0) == null || !alvos.get(0).isAtivoNoCombate()) return;
 
 		double vidaPerdida = conjurador.getVidaMaxima() - conjurador.getVidaAtual();
 		double dano = vidaPerdida * 5.0;
@@ -50,5 +60,9 @@ public class ImpactoVingativo extends Habilidade {
 				+ String.format("%.0f", vidaPerdida) + " HP → causa " + String.format("%.0f", dano) + " de dano!");
 
 		manager.aplicarDanoAoAlvo(conjurador, alvo, dano, false, TipoAcao.HABILIDADE, estado);
+		if (evoluida && conjurador.isAtivoNoCombate()) {
+			conjurador.setVidaAtual(conjurador.getVidaAtual() + conjurador.getVidaMaxima() * 0.10,
+					estado, manager.getMainController());
+		}
 	}
 }

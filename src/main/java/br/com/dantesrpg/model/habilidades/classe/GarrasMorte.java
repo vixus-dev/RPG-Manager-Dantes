@@ -16,7 +16,7 @@ import br.com.dantesrpg.model.util.EffectFactory;
 public class GarrasMorte extends Habilidade {
 
 	public GarrasMorte() {
-		super("Garras da Morte", "Um ataque rápido e mortal que causa dano massivo baseado", TipoHabilidade.ATIVA, 1, // Custo
+		super("Garras da Morte", "Causa 100% de dano em um cone de 90° com alcance 3 e tem 50% de chance de aplicar Sangramento por 200 TU.", TipoHabilidade.ATIVA, 1, // Custo
 																														// de
 																														// Mana
 				100, // Custo de TU

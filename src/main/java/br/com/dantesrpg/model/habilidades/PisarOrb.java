@@ -8,7 +8,7 @@ import java.util.*;
 public class PisarOrb extends Habilidade {
 
 	public PisarOrb() {
-		super("Pisotear", "Pisoteia o chão", TipoHabilidade.ATIVA, 5, 125, 1, TipoAlvo.AREA, 7, 1, 1,
+		super("Pisotear", "Causa 100% de dano em uma área de tamanho 7, com alcance 4.", TipoHabilidade.ATIVA, 5, 125, 1, TipoAlvo.AREA, 7, 1, 1,
 				Collections.emptyList());
 	}
 

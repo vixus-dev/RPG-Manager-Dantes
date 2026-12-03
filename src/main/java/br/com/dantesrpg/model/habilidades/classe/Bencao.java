@@ -6,8 +6,8 @@ import java.util.*;
 
 public class Bencao extends Habilidade {
 	public Bencao() {
-		super("Bênção", "Escolha um buff para um aliado.", TipoHabilidade.ATIVA, 2, 120, 5, TipoAlvo.INDIVIDUAL, 0, 0,
-				Collections.emptyList());
+		super("Bênção", "Abençoa aliados em uma área 5x5 e reduz em 1 o Pecado de cada alvo. Escolha Poder (+30% de dano), Rapidez (+3 de movimento e -25 TU), Vida (escudo de 25% da vida máxima) ou Fé (+25 de armadura). Os efeitos duram 250 TU.",
+				TipoHabilidade.ATIVA, 2, 120, 10, TipoAlvo.AREA_QUADRADA, 5, 0, Collections.emptyList());
 	}
 
 	@Override
@@ -16,14 +16,32 @@ public class Bencao extends Habilidade {
 	}
 
 	@Override
+	public boolean afetaInimigos() { return false; }
+
+	@Override
+	public boolean afetaAliados() { return true; }
+
+	@Override
+	public boolean afetaSiMesmo() { return true; }
+
+	@Override
 	public List<String> getOpcoesSelection() {
 		return Arrays.asList("Poder", "Rapidez", "Vida", "Fé");
 	}
 
-	public void executarComEscolha(Personagem alvo, String escolha) {
-		if (alvo == null)
-			return;
+	public void executarComEscolha(List<Personagem> alvos, String escolha) {
+		if (alvos == null || alvos.isEmpty()) return;
+		for (Personagem alvo : alvos) aplicarBuff(alvo, escolha);
+	}
 
+	public void executarComEscolha(Personagem alvo, String escolha) {
+		if (alvo != null) aplicarBuff(alvo, escolha);
+	}
+
+	private void aplicarBuff(Personagem alvo, String escolha) {
+		if (alvo == null || escolha == null || !getOpcoesSelection().contains(escolha)) return;
+
+		alvo.setPecado(alvo.getPecado() - 1);
 		Map<String, Double> mods = new HashMap<>();
 		String nomeBuff = "Bênção Maior: " + escolha;
 

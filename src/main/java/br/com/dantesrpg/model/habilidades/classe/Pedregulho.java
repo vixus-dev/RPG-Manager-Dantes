@@ -12,7 +12,7 @@ import java.util.List;
 public class Pedregulho extends Habilidade {
 	public Pedregulho() {
 		super("Pedregulho", "Arremessa um pedregulho em um inimigo. Dano: 1.5x, Alcance: 5.", TipoHabilidade.ATIVA,
-				2, 110, 1, TipoAlvo.INDIVIDUAL, 0, 1.5, 1, Collections.emptyList());
+				1, 110, 1, TipoAlvo.INDIVIDUAL, 0, 2.0, 1, Collections.emptyList());
 	}
 
 	@Override

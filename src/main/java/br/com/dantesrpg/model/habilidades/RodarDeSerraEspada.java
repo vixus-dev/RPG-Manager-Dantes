@@ -9,7 +9,7 @@ import java.util.*;
 public class RodarDeSerraEspada extends Habilidade {
 
 	public RodarDeSerraEspada() {
-		super("Rodar Serra-Espada", "Roda roda jequiti", TipoHabilidade.ATIVA, 5, 160, 1, TipoAlvo.AREA, 4, 1.5, 1,
+		super("Rodar Serra-Espada", "Causa 150% de dano em uma área de tamanho 4, com alcance 5, e tem 50% de chance de aplicar Sangramento por 200 TU.", TipoHabilidade.ATIVA, 5, 160, 1, TipoAlvo.AREA, 4, 1.5, 1,
 				Collections.emptyList());
 	}
 

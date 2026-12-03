@@ -16,7 +16,7 @@ import br.com.dantesrpg.model.util.EffectFactory;
 public class MordidaBestial extends Habilidade {
 
 	public MordidaBestial() {
-		super("Mordida Bestial", "Um ataque rápido e mortal que causa dano massivo baseado", TipoHabilidade.ATIVA, 2, // Custo
+		super("Mordida Bestial", "Causa 175% de dano em um alvo a até 3 casas e aplica Sangramento por 200 TU.", TipoHabilidade.ATIVA, 2, // Custo
 																														// de
 																														// Mana
 				100, // Custo de TU

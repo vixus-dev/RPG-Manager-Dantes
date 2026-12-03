@@ -7,7 +7,7 @@ import java.util.*;
 public class InvestidaDeSerraEspada extends Habilidade {
 
 	public InvestidaDeSerraEspada() {
-		super("Investida Serra-Espada", "Dá Uma bela Lapada seca", TipoHabilidade.ATIVA, -1, 110, 1, TipoAlvo.CONE, 2,
+		super("Investida Serra-Espada", "Causa 100% de dano em um cone de 150° com alcance 2.", TipoHabilidade.ATIVA, -1, 110, 1, TipoAlvo.CONE, 2,
 				1, 1, Collections.emptyList());
 	}
 

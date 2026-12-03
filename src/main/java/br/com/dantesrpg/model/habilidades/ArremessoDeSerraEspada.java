@@ -7,7 +7,7 @@ import java.util.*;
 public class ArremessoDeSerraEspada extends Habilidade {
 
 	public ArremessoDeSerraEspada() {
-		super("Arremesso Serra-Espada", "Eu te pego pela cabeça e te jooj", TipoHabilidade.ATIVA, 2, 80, 1,
+		super("Arremesso Serra-Espada", "Causa 80% de dano em uma linha com alcance 5.", TipoHabilidade.ATIVA, 2, 80, 1,
 				TipoAlvo.LINHA, 1, 0.8, 1, Collections.emptyList());
 	}
 

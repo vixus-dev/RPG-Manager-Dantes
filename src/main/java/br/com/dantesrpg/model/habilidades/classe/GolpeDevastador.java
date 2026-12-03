@@ -14,8 +14,12 @@ import java.util.List;
 public class GolpeDevastador extends Habilidade {
 
 	public GolpeDevastador() {
-		super("Golpe Devastador", "Desfere 250% de dano e abre uma Hemorragia (5 ticks de 2% HP max, -30% cura por 1000 TU).", TipoHabilidade.ATIVA, 4,
-				200, 8, TipoAlvo.INDIVIDUAL, 2.5, 1, Collections.emptyList());
+		this(false);
+	}
+
+	public GolpeDevastador(boolean evoluida) {
+		super("Golpe Devastador", "Desfere 250% de dano e abre uma Hemorragia (5 ticks de 2% HP max, -30% cura por 1000 TU).", TipoHabilidade.ATIVA, evoluida ? 3 : 4,
+				evoluida ? 120 : 200, 8, TipoAlvo.INDIVIDUAL, 2.5, 1, Collections.emptyList());
 	}
 
 	@Override

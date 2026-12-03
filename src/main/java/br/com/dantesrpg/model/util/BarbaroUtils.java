@@ -1,12 +1,17 @@
 package br.com.dantesrpg.model.util;
 
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.CombatManager;
+import br.com.dantesrpg.model.EstadoCombate;
+import br.com.dantesrpg.model.enums.TipoAcao;
+import br.com.dantesrpg.model.map.EstadoMapa;
+import java.util.List;
+import java.util.Objects;
 
 /**
- * Fachada para o Contrato Bárbaro (Raiva Imparável).
- * A partir da unificação de contratos, toda a mecânica vive em
- * {@link ContratoDeVidaUtils}; este arquivo mantém os nomes antigos
- * para compatibilidade com código existente.
+ * Regras específicas do Bárbaro: acúmulos de Raiva e impactos do Balanço Temerário.
+ * A dívida e o bônus proporcional de Raiva são gerenciados por
+ * {@link ContratoDeVidaUtils}, preservando os IDs antigos dos contratos.
  */
 public final class BarbaroUtils {
 
@@ -26,7 +31,7 @@ public final class BarbaroUtils {
 
 		ContratoDeVida existente = ContratoDeVidaUtils.getContratoBarbaro(personagem);
 		int stacksAtuais = (existente != null) ? existente.getStacksBarbaroIniciais() : 0;
-		int novosStacks = Math.min(MAX_STACKS, stacksAtuais + STACKS_POR_USO);
+		int novosStacks = Math.min(MAX_STACKS, stacksAtuais + (personagem.getNivel() >= 10 ? 8 : STACKS_POR_USO));
 		if (novosStacks == stacksAtuais)
 			return;
 
@@ -50,9 +55,8 @@ public final class BarbaroUtils {
 		if (c != null) {
 			personagem.getContratosDeVida().remove(c);
 		}
-		if (personagem.getEfeitosAtivos().containsKey(EFEITO_CONTRATO)) {
-			personagem.removerEfeito(EFEITO_CONTRATO);
-		}
+		personagem.removerEfeito(EFEITO_CONTRATO);
+		personagem.removerEfeito(ContratoDeVidaUtils.EFEITO_BARBARO_EVOLUIDO);
 		personagem.recalcularAtributosEstatisticas();
 	}
 
@@ -70,5 +74,42 @@ public final class BarbaroUtils {
 
 	public static int getBonusDanoPercentual(Personagem personagem) {
 		return ContratoDeVidaUtils.getBonusDanoPercentualBarbaro(personagem);
+	}
+
+	/** O sorteio ocorre apenas no acerto confirmado; dano secundário não dispara on-hit. */
+	public static void processarBalancoTemerario(Personagem ator, Personagem alvo, double dano,
+			EstadoCombate estado, CombatManager manager) {
+		processarBalancoTemerario(ator, alvo, dano, estado, manager, Math.random());
+	}
+
+	static void processarBalancoTemerario(Personagem ator, Personagem alvo, double dano,
+			EstadoCombate estado, CombatManager manager, double sorteio) {
+		if (ator == null || alvo == null || manager == null || dano <= 0
+				|| !ator.getEfeitosAtivos().containsKey(EFEITO_BALANCO_TEMERARIO)) return;
+		boolean evoluida = ator.getNivel() >= 10;
+		if (sorteio < (evoluida ? 0.80 : 0.50)) {
+			manager.getEffectProcessor().aplicarEfeito(alvo, EffectFactory.criarEfeito("Choque", 1, 20));
+			return;
+		}
+		if (!evoluida || estado == null || alvo.getPosX() < 0 || alvo.getPosY() < 0) return;
+		EstadoMapa mapa = manager.getMainController() != null ? manager.getMainController().getEstadoMapa() : null;
+		for (Personagem vizinho : List.copyOf(estado.getCombatentes())) {
+			if (vizinho == ator || vizinho == alvo || !vizinho.isAtivoNoCombate()
+					|| Objects.equals(ator.getFaccao(), vizinho.getFaccao())) continue;
+			if (!intersecaImpacto(vizinho, alvo.getPosX(), alvo.getPosY(), mapa)) continue;
+			double danoReduzido = manager.getDamageCalculator().aplicarReducaoArmadura(dano, ator, vizinho, estado);
+			manager.getDamageApplicator().aplicarDanoAoAlvoResolvido(ator, vizinho, danoReduzido, false, TipoAcao.ECO, estado);
+		}
+	}
+
+	private static boolean intersecaImpacto(Personagem personagem, int centroX, int centroY, EstadoMapa mapa) {
+		for (int x = Math.max(centroX - 1, personagem.getPosX());
+				x <= Math.min(centroX + 1, personagem.getPosX() + personagem.getTamanhoX() - 1); x++) {
+			for (int y = Math.max(centroY - 1, personagem.getPosY());
+					y <= Math.min(centroY + 1, personagem.getPosY() + personagem.getTamanhoY() - 1); y++) {
+				if (x >= 0 && y >= 0 && (mapa == null || mapa.getLargura() == 0 || !mapa.isParede(x, y))) return true;
+			}
+		}
+		return false;
 	}
 }

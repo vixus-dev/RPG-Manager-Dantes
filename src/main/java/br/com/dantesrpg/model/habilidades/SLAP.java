@@ -7,7 +7,7 @@ import java.util.*;
 public class SLAP extends Habilidade {
 
 	public SLAP() {
-		super("SLAP", "Dá Uma bela Lapada seca", TipoHabilidade.ATIVA, 0, 110, 1, TipoAlvo.CONE, 2, 1, 1,
+		super("SLAP", "Causa 100% de dano em um cone de 150° com alcance 3.", TipoHabilidade.ATIVA, 0, 110, 1, TipoAlvo.CONE, 2, 1, 1,
 				Collections.emptyList());
 	}
 
