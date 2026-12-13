@@ -23,19 +23,19 @@
   },
   "faccao": "JOGADOR",
   "vidaAtual": 37.0,
-  "contadorTU": 3,
+  "contadorTU": 0,
   "fantasmaNobre": "Fimbulwinter",
   "armaduraEquipada": "Armadura Leviatã",
-  "armaEquipada": "Tridente",
+  "armaEquipada": "Machado Jötunbani",
   "inventario": {
     "PocaoDeManaMédia": 1,
     "Peitoral da Guarda de Marfim": 1,
+    "Tridente": 1,
     "PocaoDeCuraMédia": 1,
     "PocaoForcaPequena": 2,
     "Amuleto de Bronze": 1,
     "Sabre do Kraken": 1,
     "Cajado Eólico da Luxúria": 1,
-    "Machado Jötunbani": 1,
     "Rifle Submersível XM-12": 1
   },
   "xpAtual": 2100,
@@ -45,13 +45,13 @@
     "acumulos": 0
   },
   "armasEquipadas": [
-    "Tridente"
+    "Machado Jötunbani"
   ],
   "nome": "Brunhilda",
   "segmentos": 0,
   "grau": 0,
-  "posX": 4,
-  "posY": 5,
+  "posX": 11,
+  "posY": 8,
   "vidas": 0,
   "amuleto2": "Colar de Tinta Seca",
   "amuleto1": "Medalhão da Promessa",
