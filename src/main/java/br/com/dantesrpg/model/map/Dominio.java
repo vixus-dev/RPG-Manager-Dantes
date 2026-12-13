@@ -1,6 +1,7 @@
 package br.com.dantesrpg.model.map;
 
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.elementos.BarreiraDominio;
 import br.com.dantesrpg.model.enums.TipoDominio;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -15,6 +16,14 @@ import java.util.Set;
  * ({@link TipoDominio#DOMINIO}, {@link TipoDominio#DOMINIO_IRRESTRITO} e {@link TipoDominio#HOUGOU}).
  */
 public class Dominio {
+
+	/** Estados visuais progressivos de dano da barreira externa (sem barra de HP visível). */
+	public enum EstadoRachaduraBarreira {
+		INTACTA,
+		RACHADA,
+		CRITICA,
+		QUEBRADA
+	}
 
 	private final String id; // Ex: "ringue_alexei", "dominio_lyria", "fusao_abc"
 	private final String nomeEfeito; // Nome do Efeito no personagem (ex: "Ringue da Vontade")
@@ -33,6 +42,9 @@ public class Dominio {
 	private int choqueAoCruzarBordaTU;
 	private boolean exigeTesteDestrezaParaSair;
 	private double danoAoFalharSaida;
+	private double barreiraHpMaximo;
+	private double barreiraHpAtual;
+	private transient BarreiraDominio barreiraAlvo;
 
 	// Coordenadas das células do domínio (para checagem rápida O(1))
 	private final Set<Long> coordenadas = new HashSet<>();
@@ -157,6 +169,10 @@ public class Dominio {
 		if (vencedor.getDanoAoCruzarBorda() > 0 || vencedor.getChoqueAoCruzarBordaTU() > 0) {
 			expandido.configurarPenalidadeBorda(vencedor.getDanoAoCruzarBorda(), vencedor.getChoqueAoCruzarBordaTU());
 		}
+		if (vencedor.isGrau1() && vencedor.getBarreiraHpMaximo() > 0.0) {
+			expandido.barreiraHpMaximo = vencedor.getBarreiraHpMaximo();
+			expandido.barreiraHpAtual = vencedor.getBarreiraHpAtual();
+		}
 		return expandido;
 	}
 
@@ -218,6 +234,17 @@ public class Dominio {
 			}
 		}
 		return divisa;
+	}
+
+	/** Verifica se (x, y) pertence ao perímetro interno (borda externa da barreira) do domínio. */
+	public boolean isCelulaPerimetroInterno(int x, int y) {
+		if (!contemCoordenada(x, y)) {
+			return false;
+		}
+		return !contemCoordenada(x + 1, y)
+				|| !contemCoordenada(x - 1, y)
+				|| !contemCoordenada(x, y + 1)
+				|| !contemCoordenada(x, y - 1);
 	}
 
 	/** Retorna todas as coordenadas do interior do domínio unidas com ambos os lados da divisa. */
@@ -452,6 +479,86 @@ public class Dominio {
 
 	public int getChoqueAoCruzarBordaTU() {
 		return choqueAoCruzarBordaTU;
+	}
+
+	// --- Barreira Externa (Invasão de Domínios) ---
+
+	public void inicializarBarreira(double hpMaximo) {
+		this.barreiraHpMaximo = Math.max(0.0, hpMaximo);
+		this.barreiraHpAtual = this.barreiraHpMaximo;
+		if (this.barreiraAlvo != null) {
+			this.barreiraAlvo.sincronizarHpComDominio();
+		}
+	}
+
+	public boolean possuiBarreiraAtiva() {
+		return isGrau1() && barreiraHpMaximo > 0.0 && barreiraHpAtual > 0.0;
+	}
+
+	public double getBarreiraHpMaximo() {
+		return barreiraHpMaximo;
+	}
+
+	public double getBarreiraHpAtual() {
+		return barreiraHpAtual;
+	}
+
+	public void setBarreiraHpAtual(double novoHp) {
+		if (barreiraHpMaximo <= 0.0) {
+			this.barreiraHpAtual = 0.0;
+		} else {
+			this.barreiraHpAtual = Math.max(0.0, Math.min(barreiraHpMaximo, novoHp));
+		}
+		if (this.barreiraAlvo != null) {
+			this.barreiraAlvo.sincronizarHpComDominio();
+		}
+	}
+
+	public double aplicarDanoBarreira(double dano) {
+		if (!possuiBarreiraAtiva() || dano <= 0.0) {
+			return 0.0;
+		}
+		double antes = this.barreiraHpAtual;
+		setBarreiraHpAtual(antes - dano);
+		return antes - this.barreiraHpAtual;
+	}
+
+	/** Fração de dano sofrido pela barreira em [0.0, 1.0]. */
+	public double getPorcentagemDanoBarreira() {
+		if (barreiraHpMaximo <= 0.0) {
+			return 0.0;
+		}
+		return Math.max(0.0, Math.min(1.0, 1.0 - (barreiraHpAtual / barreiraHpMaximo)));
+	}
+
+	/** Estado visual de rachaduras: >=50% RACHADA, >=75% CRITICA, 100% QUEBRADA. */
+	public EstadoRachaduraBarreira getEstadoRachaduraBarreira() {
+		if (!isGrau1() || barreiraHpMaximo <= 0.0) {
+			return EstadoRachaduraBarreira.INTACTA;
+		}
+		if (barreiraHpAtual <= 0.0) {
+			return EstadoRachaduraBarreira.QUEBRADA;
+		}
+		double pctDano = getPorcentagemDanoBarreira();
+		if (pctDano >= 0.75) {
+			return EstadoRachaduraBarreira.CRITICA;
+		}
+		if (pctDano >= 0.50) {
+			return EstadoRachaduraBarreira.RACHADA;
+		}
+		return EstadoRachaduraBarreira.INTACTA;
+	}
+
+	public BarreiraDominio getBarreiraAlvo() {
+		if (!isGrau1()) {
+			return null;
+		}
+		if (barreiraAlvo == null) {
+			barreiraAlvo = new BarreiraDominio(this);
+		} else {
+			barreiraAlvo.sincronizarHpComDominio();
+		}
+		return barreiraAlvo;
 	}
 
 	public List<Dominio> getDominiosOriginais() {

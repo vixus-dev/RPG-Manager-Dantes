@@ -512,7 +512,7 @@ public class DamageCalculator {
 
 	public double aplicarReducaoArmadura(double danoBruto, Personagem ator, Personagem alvo, EstadoCombate estado,
 			Arma arma) {
-		double danoAjustado = aplicarReducaoDanoPreArmadura(danoBruto, ator, alvo, estado);
+		double danoAjustado = aplicarReducaoDanoPreArmadura(danoBruto, ator, alvo, estado, arma);
 		double penetracaoArmadura = 0.0;
 		if (ator != null && arma != null) {
 			penetracaoArmadura = arma.getPenetracaoArmaduraPercentual(ator, alvo, estado);
@@ -524,17 +524,24 @@ public class DamageCalculator {
 		double reducaoTotal = reducaoArmadura + alvo.getReducaoDanoTopor();
 		double minimoReducao = Math.min(0.0, reducaoArmadura);
 		reducaoTotal = Math.max(minimoReducao, Math.min(reducaoTotal, ArmaduraUtils.REDUCAO_MAXIMA));
-		if (alvo.getEfeitosAtivos().containsKey("Ruptura"))
+		boolean protegeDefesa = alvo != null && alvo.getRaca() != null && alvo.getRaca().protegeReducaoDefesa(alvo);
+		if (!protegeDefesa && alvo.getEfeitosAtivos().containsKey("Ruptura"))
 			reducaoTotal = Math.max(minimoReducao, reducaoTotal - 0.25);
 		return Math.max(0, danoAjustado * (1.0 - reducaoTotal));
 	}
 
 	public double aplicarReducaoDanoPreArmadura(double danoBruto, Personagem ator, Personagem alvo,
 			EstadoCombate estado) {
+		Arma arma = ator != null ? ator.getArmaEquipada() : null;
+		return aplicarReducaoDanoPreArmadura(danoBruto, ator, alvo, estado, arma);
+	}
+
+	public double aplicarReducaoDanoPreArmadura(double danoBruto, Personagem ator, Personagem alvo,
+			EstadoCombate estado, Arma arma) {
 		if (danoBruto <= 0 || alvo == null || alvo.getRaca() == null) {
 			return danoBruto;
 		}
-		double multiplicador = alvo.getRaca().getMultiplicadorDanoRecebidoPreArmadura(alvo, ator, estado);
+		double multiplicador = alvo.getRaca().getMultiplicadorDanoRecebidoPreArmadura(alvo, ator, estado, arma);
 		return Math.max(0, danoBruto * Math.max(0.0, multiplicador));
 	}
 
@@ -574,7 +581,8 @@ public class DamageCalculator {
 		danoParaCascata *= getMultiplicadorBonusDanoComArma(ator, arma, alvo, estado, input);
 
 		double reducaoArmadura = alvo.getReducaoDanoArmadura() + alvo.getReducaoDanoTopor();
-		if (alvo.getEfeitosAtivos().containsKey("Ruptura"))
+		boolean protegeDefesa = alvo.getRaca() != null && alvo.getRaca().protegeReducaoDefesa(alvo);
+		if (!protegeDefesa && alvo.getEfeitosAtivos().containsKey("Ruptura"))
 			reducaoArmadura -= 0.25;
 
 		int nivel = 1;
@@ -710,8 +718,11 @@ public class DamageCalculator {
 			return false;
 		if (alvo.isAtivoNoCombate())
 			return true;
-		if (alvo instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
-			return ((br.com.dantesrpg.model.elementos.ObjetoDestrutivel) alvo).isIntacto();
+		if (alvo instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel obj) {
+			return obj.isIntacto();
+		}
+		if (alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio barreira) {
+			return barreira.isIntacta();
 		}
 		return false;
 	}

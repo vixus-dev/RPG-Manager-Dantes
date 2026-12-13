@@ -125,6 +125,25 @@ public class DamageApplicator {
 			return;
 		}
 
+		if (alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio barreira) {
+			br.com.dantesrpg.model.map.Dominio dom = barreira.getDominio();
+			if (dom == null || !dom.possuiBarreiraAtiva()) {
+				return;
+			}
+			double danoReal = dom.aplicarDanoBarreira(dano);
+			barreira.sincronizarHpComDominio();
+			System.out.println(">>> BARREIRA [" + dom.getNomeEfeito() + "] sofreu "
+					+ String.format("%.1f", danoReal) + " de dano. Estado: "
+					+ dom.getEstadoRachaduraBarreira() + ".");
+			if (ator != null) {
+				ator.virarParaCelula(dom.getCentroX(), dom.getCentroY());
+			}
+			if (combatManager.getDomainManager() != null) {
+				combatManager.getDomainManager().aoDanificarBarreira(dom, estado);
+			}
+			return;
+		}
+
 		if ((tipoAcaoDano == TipoAcao.ATAQUE_BASICO || tipoAcaoDano == TipoAcao.HABILIDADE)
 				&& combatManager.tentarAcionarGatilhoVeloz(alvo, ator, estado)) {
 			return;
@@ -289,7 +308,8 @@ public class DamageApplicator {
 				// para obter o valor bruto que o sangue deve absorver.
 				double reducaoArmadura = alvo.getReducaoDanoArmadura() + alvo.getReducaoDanoTopor();
 				reducaoArmadura = Math.min(reducaoArmadura, 0.90);
-				if (alvo.getEfeitosAtivos().containsKey("Ruptura"))
+				boolean protegeDefesa = alvo.getRaca() != null && alvo.getRaca().protegeReducaoDefesa(alvo);
+				if (!protegeDefesa && alvo.getEfeitosAtivos().containsKey("Ruptura"))
 					reducaoArmadura -= 0.25;
 				if (alvo.getArmaduraTotal() < 0)
 					reducaoArmadura = Math.max(alvo.getReducaoDanoArmadura(), reducaoArmadura);

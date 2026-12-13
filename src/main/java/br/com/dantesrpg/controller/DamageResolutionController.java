@@ -88,8 +88,10 @@ public class DamageResolutionController {
 		// Configura o checkbox único (ao lado do botão Confirmar) apenas quando houver 1 alvo.
 		if (cbContraAtaqueUnico != null) {
 			cbContraAtaqueUnico.setSelected(false);
-			cbContraAtaqueUnico.setVisible(!multiAlvo);
-			cbContraAtaqueUnico.setManaged(!multiAlvo);
+						boolean unicoSemContra = mapaDanos.size() == 1
+					&& mapaDanos.keySet().iterator().next() instanceof br.com.dantesrpg.model.elementos.BarreiraDominio;
+			cbContraAtaqueUnico.setVisible(!multiAlvo && !unicoSemContra);
+			cbContraAtaqueUnico.setManaged(!multiAlvo && !(mapaDanos.size() == 1 && mapaDanos.keySet().iterator().next() instanceof br.com.dantesrpg.model.elementos.BarreiraDominio));
 		}
 
 		// --- CABEÇALHO ---
@@ -109,7 +111,9 @@ public class DamageResolutionController {
 			// Multi-alvo: cada linha ganha seu próprio checkbox logo abaixo do nome.
 			// Alvo único: só guardamos a referência do alvo (o checkbox está ao lado do botão).
 			if (multiAlvo) {
-				CheckBox cbContra = new CheckBox("Contra-Ataque");
+								boolean isBarreira = alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio;
+				CheckBox cbContra = isBarreira ? null : new CheckBox("Contra-Ataque");
+				if (!isBarreira) {
 				cbContra.setStyle("-fx-text-fill: #ffcc00; -fx-font-size: 11px;");
 				final Personagem alvoFinal = alvo;
 				cbContra.selectedProperty().addListener((obs, oldV, newV) -> {
@@ -122,7 +126,8 @@ public class DamageResolutionController {
 					}
 					atualizarLabelsFilaContraAtaque();
 				});
-				checkBoxesContraAtaque.put(alvo, cbContra);
+								checkBoxesContraAtaque.put(alvo, cbContra);
+				}
 
 				// A linha compacta abaixo mantém o checkbox junto do nome do alvo.
 				DamageTargetRow linha = new DamageTargetRow(alvo, eventos, cbContra);
@@ -189,7 +194,8 @@ public class DamageResolutionController {
 
 		// Hook: Bash Strike — retorno de dano ao atacante
 		if (habilidade instanceof BashStrike && atacante != null && danoTotalCausado > 0 && mainController != null) {
-			if (atacante.getClasse() instanceof br.com.dantesrpg.model.classes.Campeao && atacante.getNivel() >= 10) {
+			if (atacante.getClasse() instanceof br.com.dantesrpg.model.classes.Campeao campeao
+					&& campeao.isV2Desbloqueada(atacante)) {
 				for (Map.Entry<Personagem, Double> entrada : danosPorAlvo.entrySet()) {
 					BashStrike.aplicarRetornoDeDano(atacante, entrada.getKey(), entrada.getValue(), estado,
 							mainController.getCombatManager());
@@ -259,7 +265,10 @@ public class DamageResolutionController {
 
 			cmbReacao.getItems().addAll("Nada", "Esquiva", "Bloqueio");
 			cmbReacao.setValue("Nada");
-			cmbReacao.setPrefWidth(110);
+						cmbReacao.setPrefWidth(110);
+			if (alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio) {
+				cmbReacao.setDisable(true);
+			}
 
 			txtInputDado.setPromptText("Dado");
 			txtInputDado.setPrefWidth(70);

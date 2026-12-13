@@ -5,6 +5,7 @@ import br.com.dantesrpg.controller.map.dominios.ContextoDominio3D;
 import br.com.dantesrpg.controller.map.dominios.DominioVisualUtil;
 import br.com.dantesrpg.controller.map.dominios.RegistroCenariosDominio3D;
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.elementos.BarreiraDominio;
 import br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
 import br.com.dantesrpg.model.map.*;
 import br.com.dantesrpg.model.util.CharacterImageResolver;
@@ -47,6 +48,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
                 if (motorAnimacoes.temAnimacoes()) {
                     motorAnimacoes.avancar(dtAnim);
                 }
+                avancarAnimacoesQuebra(dtAnim);
                 avancarAnimacoesDominios(dtAnim);
             }
             if (actorLock) {
@@ -62,10 +64,12 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     };
     private final Group mundo = new Group(), terreno = new Group(), terrenoInteriorDominio = new Group(),
             pisosDominios3D = new Group(), pecas = new Group(), preview = new Group(),
-            cenariosDominios3D = new Group(), dominios3D = new Group();
+            cenariosDominios3D = new Group(), dominios3D = new Group(), efeitosQuebraDominio3D = new Group();
     private List<Dominio> dominiosGrau1 = List.of();
     private List<Dominio> dominiosIrrestritos = List.of();
     private final List<CenarioAtivo> cenariosAtivos = new ArrayList<>();
+    private final List<QuebraBarreiraAnim> quebrasAtivas = new ArrayList<>();
+    private final Set<String> barreirasDestacadas = new HashSet<>();
     private final Set<Long> celulasParedesConvertidas = new HashSet<>();
     private final Map<Long, Set<String>> cssDominioOcultoPorCelula = new HashMap<>();
     private Dominio dominioFocoInterior;
@@ -115,10 +119,12 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         this.clique=clique; this.hover=hover; this.jogador=jogador; this.ator=ator;
         raiz.getStyleClass().add("mapa3d-raiz"); raiz.setUserData(this);
         raiz.setMinSize(0,0);
-        mundo.getChildren().addAll(terreno, terrenoInteriorDominio, pisosDominios3D, pecas, preview, cenariosDominios3D, dominios3D);
+        mundo.getChildren().addAll(terreno, terrenoInteriorDominio, pisosDominios3D, pecas, preview,
+                cenariosDominios3D, dominios3D, efeitosQuebraDominio3D);
         terrenoInteriorDominio.setVisible(false);
         pisosDominios3D.setMouseTransparent(true);
         cenariosDominios3D.setMouseTransparent(true);
+        efeitosQuebraDominio3D.setMouseTransparent(true);
         camera.setNearClip(.1); camera.setFarClip(4000); camera.setFieldOfView(40);
         camera.setTranslateZ(-distancia);
         cameraRig.getTransforms().addAll(centro, giro, inclinacao);
@@ -254,6 +260,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         geracao++; cancelarPendentes(); estado=novo;
         blocos.clear(); terreno.getChildren().clear(); terrenoInteriorDominio.getChildren().clear();
         limparCenariosDominioAtivos();
+        limparAnimacoesQuebra();
         sujos.clear(); revisoes.clear(); preview.getChildren().clear();
         for(int x=0;x<estado.getLargura();x+=16) for(int y=0;y<estado.getAltura();y+=16)
             sujos.add(new CoordenadaMapa(x/16,y/16));
@@ -488,7 +495,9 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         for (Dominio d : dominiosGrau1) {
             sb.append("G1:").append(d.getId()).append(':').append(d.getCentroX()).append(',')
                     .append(d.getCentroY()).append(',').append(d.getArea()).append(',')
-                    .append(d.getCssClass()).append(';');
+                    .append(d.getCssClass()).append(',')
+                    .append(d.getEstadoRachaduraBarreira()).append(',')
+                    .append(barreirasDestacadas.contains(d.getId())).append(';');
         }
         for (Dominio d : dominiosIrrestritos) {
             sb.append("G2:").append(d.getId()).append(':').append(d.getCentroX()).append(',')
@@ -555,7 +564,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
                 terreno.setVisible(false);
                 terrenoInteriorDominio.setVisible(true);
                 registrarSupressaoParedesOriginaisDoDominio(dominioFocoInterior);
-                EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcular(dominioFocoInterior);
+                EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcularEnvolvente(dominioFocoInterior);
                 ContextoDominio3D ctx = new ContextoDominio3D(dominioFocoInterior, estado, esfera);
                 Optional<CenarioDominio3D> optCenario = RegistroCenariosDominio3D.criar(ctx);
                 Color corEsfera = optCenario.flatMap(CenarioDominio3D::getCorEsferaInterior).orElse(null);
@@ -584,7 +593,9 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
                 for (Dominio dom : dominiosGrau1) {
                     registrarSupressaoParedesOriginaisDoDominio(dom);
                     EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcular(dom);
-                    dominios3D.getChildren().add(EsferaDominio3D.criarMalhaEsfera(esfera, false));
+                    boolean destacada = barreirasDestacadas.contains(dom.getId());
+                    dominios3D.getChildren().add(EsferaDominio3D.criarMalhaEsfera(
+                            esfera, false, null, 1.0, dom.getEstadoRachaduraBarreira(), destacada));
                 }
                 for (Dominio dom : dominiosIrrestritos) {
                     registrarSupressaoParedesOriginaisDoDominio(dom);
@@ -1004,8 +1015,23 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         SVGPath forma=new SVGPath(); forma.setContent(dados); forma.getStyleClass().add(classe); return forma;
     }
     public void destacar(Collection<Personagem> lista) {
-        alvos.clear(); alvos.addAll(lista);
+        alvos.clear();
+        Set<String> novasBarreiras = new HashSet<>();
+        if (lista != null) {
+            for (Personagem p : lista) {
+                if (p instanceof BarreiraDominio barreira && barreira.getDominio() != null) {
+                    novasBarreiras.add(barreira.getDominio().getId());
+                } else if (p != null) {
+                    alvos.add(p);
+                }
+            }
+        }
         miniaturas.forEach(this::atualizarMaterialMiniatura);
+        if (!novasBarreiras.equals(barreirasDestacadas)) {
+            barreirasDestacadas.clear();
+            barreirasDestacadas.addAll(novasBarreiras);
+            aplicarEstadoDominios(false);
+        }
     }
     public void apresentarPreview(Collection<CoordenadaMapa> coords, String tipo, Collection<CoordenadaMapa> epicentros) {
         apresentarPreview(coords, tipo, List.of(), epicentros);
@@ -1129,9 +1155,194 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         PickResult r=evento.getPickResult(); if(r==null || r.getIntersectedNode()==null)return null;
         Object objeto=r.getIntersectedNode().getUserData();
         if(objeto instanceof Personagem p)return new CoordenadaMapa(p.getPosX(),p.getPosY());
+        if(objeto instanceof String s && s.startsWith("dominio-esfera-exterior:")) {
+            String domId = s.substring("dominio-esfera-exterior:".length());
+            Dominio dom = buscarDominioGrau1PorId(domId);
+            if (dom != null) {
+                return resolverCoordenadaNaEsfera(dom, r);
+            }
+        }
         if(objeto instanceof GeometriaTabuleiro.Dados d && r.getIntersectedFace()>=0
                 && r.getIntersectedFace()<d.coordenadasFaces().size()) return d.coordenadasFaces().get(r.getIntersectedFace());
         return null;
+    }
+
+    private Dominio buscarDominioGrau1PorId(String id) {
+        if (id == null) {
+            return null;
+        }
+        for (Dominio d : dominiosGrau1) {
+            if (d != null && id.equals(d.getId())) {
+                return d;
+            }
+        }
+        return null;
+    }
+
+    private CoordenadaMapa resolverCoordenadaNaEsfera(Dominio dom, PickResult r) {
+        Node node = r.getIntersectedNode();
+        Point3D pt = r.getIntersectedPoint();
+        if (dom == null || dom.getCoordenadas().isEmpty()) {
+            return null;
+        }
+        if (node == null || pt == null) {
+            return new CoordenadaMapa(dom.getCentroX(), dom.getCentroY());
+        }
+        double worldX = node.getTranslateX() + pt.getX();
+        double worldZ = node.getTranslateZ() + pt.getZ();
+
+        CoordenadaMapa melhorPerimetro = null;
+        double menorDistPerimetro = Double.POSITIVE_INFINITY;
+        CoordenadaMapa melhorGeral = null;
+        double menorDistGeral = Double.POSITIVE_INFINITY;
+
+        for (long key : dom.getCoordenadas()) {
+            int cx = (int) (key >> 32);
+            int cy = (int) key;
+            double dist2 = (cx + 0.5 - worldX) * (cx + 0.5 - worldX)
+                    + (cy + 0.5 - worldZ) * (cy + 0.5 - worldZ);
+            if (dist2 < menorDistGeral) {
+                menorDistGeral = dist2;
+                melhorGeral = new CoordenadaMapa(cx, cy);
+            }
+            if (dom.isCelulaPerimetroInterno(cx, cy) && dist2 < menorDistPerimetro) {
+                menorDistPerimetro = dist2;
+                melhorPerimetro = new CoordenadaMapa(cx, cy);
+            }
+        }
+        return melhorPerimetro != null ? melhorPerimetro : melhorGeral;
+    }
+
+    /** Inicia animação 3D de estilhaçamento tipo vidro quando a barreira do domínio é quebrada. */
+    public void animarQuebraBarreira(Dominio dom) {
+        if (dom == null || fechado || !ativo || !animar) {
+            return;
+        }
+        EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcular(dom);
+        Group grupo = new Group();
+        grupo.setMouseTransparent(true);
+
+        PhongMaterial matEscuro = new PhongMaterial(Color.rgb(16, 20, 32));
+        matEscuro.setSpecularColor(Color.rgb(210, 236, 255));
+        matEscuro.setSpecularPower(64.0);
+
+        PhongMaterial matBrilhante = new PhongMaterial(Color.rgb(120, 175, 225));
+        matBrilhante.setSpecularColor(Color.WHITE);
+        matBrilhante.setSpecularPower(72.0);
+
+        PhongMaterial matOnda = new PhongMaterial(Color.rgb(195, 232, 255, 0.55));
+        matOnda.setSpecularColor(Color.WHITE);
+        MeshView onda = EsferaDominio3D.criarAnelOndaVidro3D(esfera.raio(), matOnda);
+        onda.setTranslateX(esfera.centroX());
+        onda.setTranslateY(-0.12);
+        onda.setTranslateZ(esfera.centroZ());
+        grupo.getChildren().add(onda);
+
+        Random rng = new Random(System.nanoTime());
+        int totalEstilhacos = 76;
+        List<Estilhaco3D> estilhacos = new ArrayList<>(totalEstilhacos);
+        double goldenAngle = Math.PI * (3.0 - Math.sqrt(5.0));
+
+        for (int i = 0; i < totalEstilhacos; i++) {
+            double t = (i + 0.5) / totalEstilhacos;
+            double phi = Math.acos(1.0 - t * 0.94);
+            double theta = i * goldenAngle + (rng.nextDouble() - 0.5) * 0.25;
+            double nx = Math.sin(phi) * Math.cos(theta);
+            double ny = -Math.cos(phi);
+            double nz = Math.sin(phi) * Math.sin(theta);
+
+            double escalaBase = Math.max(0.24, esfera.raio() * (0.14 + rng.nextDouble() * 0.14));
+            MeshView mesh = EsferaDominio3D.criarMalhaEstilhacoVidro(
+                    escalaBase, escalaBase * (1.1 + rng.nextDouble() * 0.55),
+                    (i % 4 == 0) ? matBrilhante : matEscuro);
+
+            double px = esfera.centroX() + nx * esfera.raio();
+            double py = ny * esfera.raio();
+            double pz = esfera.centroZ() + nz * esfera.raio();
+            mesh.setTranslateX(px);
+            mesh.setTranslateY(py);
+            mesh.setTranslateZ(pz);
+
+            Rotate rx = new Rotate(rng.nextDouble() * 360.0, Rotate.X_AXIS);
+            Rotate ry = new Rotate(rng.nextDouble() * 360.0, Rotate.Y_AXIS);
+            Rotate rz = new Rotate(rng.nextDouble() * 360.0, Rotate.Z_AXIS);
+            mesh.getTransforms().addAll(rx, ry, rz);
+            grupo.getChildren().add(mesh);
+
+            double vel = 2.6 + rng.nextDouble() * 4.4;
+            estilhacos.add(new Estilhaco3D(
+                    mesh, rx, ry, rz,
+                    px, py, pz,
+                    nx * vel + (rng.nextDouble() - 0.5) * 1.1,
+                    ny * vel - (0.9 + rng.nextDouble() * 1.5),
+                    nz * vel + (rng.nextDouble() - 0.5) * 1.1,
+                    (rng.nextDouble() - 0.5) * 540.0,
+                    (rng.nextDouble() - 0.5) * 540.0,
+                    (rng.nextDouble() - 0.5) * 540.0
+            ));
+        }
+
+        efeitosQuebraDominio3D.getChildren().add(grupo);
+        quebrasAtivas.add(new QuebraBarreiraAnim(grupo, onda, estilhacos, 0.95));
+    }
+
+    private void avancarAnimacoesQuebra(double dt) {
+        if (quebrasAtivas.isEmpty()) {
+            return;
+        }
+        Iterator<QuebraBarreiraAnim> it = quebrasAtivas.iterator();
+        while (it.hasNext()) {
+            QuebraBarreiraAnim anim = it.next();
+            anim.decorrido += dt;
+            double progresso = Math.min(1.0, anim.decorrido / anim.duracao);
+
+            if (anim.onda != null) {
+                if (progresso < 0.28) {
+                    double pOnda = progresso / 0.28;
+                    double s = 1.0 + pOnda * 0.45;
+                    anim.onda.setScaleX(s);
+                    anim.onda.setScaleZ(s);
+                    anim.onda.setScaleY(Math.max(0.05, 1.0 - pOnda));
+                } else {
+                    anim.onda.setVisible(false);
+                }
+            }
+
+            double escala = progresso < 0.55 ? 1.0 : Math.max(0.0, 1.0 - (progresso - 0.55) / 0.45);
+            for (Estilhaco3D e : anim.estilhacos) {
+                e.vy += 11.5 * dt;
+                e.x += e.vx * dt;
+                e.y += e.vy * dt;
+                e.z += e.vz * dt;
+                if (e.y > -0.04) {
+                    e.y = -0.04;
+                    if (e.vy > 0) {
+                        e.vy = -e.vy * 0.25;
+                        e.vx *= 0.72;
+                        e.vz *= 0.72;
+                    }
+                }
+                e.mesh.setTranslateX(e.x);
+                e.mesh.setTranslateY(e.y);
+                e.mesh.setTranslateZ(e.z);
+                e.rx.setAngle(e.rx.getAngle() + e.vrx * dt);
+                e.ry.setAngle(e.ry.getAngle() + e.vry * dt);
+                e.rz.setAngle(e.rz.getAngle() + e.vrz * dt);
+                e.mesh.setScaleX(escala);
+                e.mesh.setScaleY(escala);
+                e.mesh.setScaleZ(escala);
+            }
+
+            if (anim.decorrido >= anim.duracao) {
+                efeitosQuebraDominio3D.getChildren().remove(anim.grupo);
+                it.remove();
+            }
+        }
+    }
+
+    private void limparAnimacoesQuebra() {
+        quebrasAtivas.clear();
+        efeitosQuebraDominio3D.getChildren().clear();
     }
     public void girar(double horizontal,double vertical) {
         giro.setAngle(giro.getAngle()+horizontal);
@@ -1148,7 +1359,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     public void restaurar() {
         if (modoLivre != null) modoLivre.setSelected(true);
         if (dominioFocoInterior != null) {
-            EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcular(dominioFocoInterior);
+            EsferaDominio3D.Esfera esfera = EsferaDominio3D.calcularEnvolvente(dominioFocoInterior);
             centro.setX(esfera.centroX());
             centro.setZ(esfera.centroZ());
             distancia = Math.max(10.0, esfera.raio() * 3.45);
@@ -1189,6 +1400,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     private void finalizarMovimentos() {
         legendasAnimadas.stop();
         motorAnimacoes.resetar();
+        limparAnimacoesQuebra();
         miniaturas.forEach((p,m)->{if(m.movimento!=null)m.movimento.stop();
             if(m.animacaoRotacao!=null)m.animacaoRotacao.stop();
             m.rotacaoDirecao.setAngle(p.getDirecaoMapa());
@@ -1197,8 +1409,32 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     private void cancelarPendentes() { pendentes.values().forEach(f->f.cancel(true));pendentes.clear(); }
     public void close() { movimentoCamera.stop(); teclas.clear(); fechado=true;geracao++;finalizarMovimentos();motorAnimacoes.limpar();cancelarPendentes();executor.shutdownNow();
         limparCenariosDominioAtivos();
-        miniaturas.clear();materiais.clear();fabricaMiniaturas.limpar();blocos.clear();sujos.clear();terrenoInteriorDominio.getChildren().clear();dominios3D.getChildren().clear();legendas.getChildren().clear();pecas.getChildren().clear();raiz.getChildren().clear(); }
+        limparAnimacoesQuebra();
+        miniaturas.clear();materiais.clear();fabricaMiniaturas.limpar();blocos.clear();sujos.clear();terrenoInteriorDominio.getChildren().clear();dominios3D.getChildren().clear();efeitosQuebraDominio3D.getChildren().clear();legendas.getChildren().clear();pecas.getChildren().clear();raiz.getChildren().clear(); }
     private record CenarioAtivo(Dominio dominio, ContextoDominio3D contexto, CenarioDominio3D cenario) { }
+    private static final class Estilhaco3D {
+        final MeshView mesh;
+        final Rotate rx, ry, rz;
+        double x, y, z, vx, vy, vz;
+        final double vrx, vry, vrz;
+        Estilhaco3D(MeshView mesh, Rotate rx, Rotate ry, Rotate rz,
+                double x, double y, double z, double vx, double vy, double vz,
+                double vrx, double vry, double vrz) {
+            this.mesh = mesh; this.rx = rx; this.ry = ry; this.rz = rz;
+            this.x = x; this.y = y; this.z = z; this.vx = vx; this.vy = vy; this.vz = vz;
+            this.vrx = vrx; this.vry = vry; this.vrz = vrz;
+        }
+    }
+    private static final class QuebraBarreiraAnim {
+        final Group grupo;
+        final Node onda;
+        final List<Estilhaco3D> estilhacos;
+        final double duracao;
+        double decorrido;
+        QuebraBarreiraAnim(Group grupo, Node onda, List<Estilhaco3D> estilhacos, double duracao) {
+            this.grupo = grupo; this.onda = onda; this.estilhacos = estilhacos; this.duracao = duracao;
+        }
+    }
     private static final class Miniatura {
         final Group raiz,corpo; final Node figura; final Rotate rotacaoDirecao; final Scale escalaAltura; final Shape3D base,aroRadiante; final boolean modeloPadrao; final Label nome; final VBox token; final Pane retrato,arte; final String modeloChave;
         Timeline movimento, animacaoRotacao; boolean inicializada; String assinaturaRetrato;

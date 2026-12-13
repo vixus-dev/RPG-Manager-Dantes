@@ -1519,7 +1519,9 @@ if (excedente > 0) {
 				Personagem clone = ataque.getKey();
 				Personagem alvo = ataque.getValue();
 
-				if (!tuInicialPorClone.containsKey(clone) || alvo == null || !alvo.isAtivoNoCombate())
+				if (!tuInicialPorClone.containsKey(clone) || alvo == null
+						|| (!alvo.isAtivoNoCombate()
+								&& !(alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio b && b.isIntacta())))
 					continue;
 
 				alvosAgrupados.computeIfAbsent(alvo, key -> new ArrayList<>()).add(clone);

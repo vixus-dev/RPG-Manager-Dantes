@@ -99,7 +99,7 @@ public class SquadModeHandler {
 
 		if (isMirar) {
 			if (celulasAlcanceMovimento.contains(new CoordenadaMapa(x, y))) {
-				Personagem alvo = mapController.getPersonagemNaCelula(x, y);
+				Personagem alvo = mapController.getAlvoDeAtaqueNaCelula(x, y, atorAtual);
 				if (alvo != null && (!alvo.equals(atorAtual) || (mapController.getHabilidadeAtual() != null && mapController.getHabilidadeAtual().afetaSiMesmo()))) {
 					if (alvo.isClone() && alvo.getCriador() == atorAtual.getCriador()) {
 						System.out.println("SQUAD: Fogo amigo bloqueado.");

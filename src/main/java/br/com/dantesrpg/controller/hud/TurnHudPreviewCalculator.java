@@ -138,7 +138,8 @@ public final class TurnHudPreviewCalculator {
 
 		double danoDot = calcularDanoDoTNoIntervalo(ator, estado, 100);
 		double vidaAposCura = Math.min(ator.getVidaMaxima(), ator.getVidaAtual() + curaLiquida);
-		boolean dotLetal = !ator.isProtagonista() && danoDot > 0.0 && danoDot >= vidaAposCura;
+		boolean impedeMorte = ator.getRaca() != null && ator.getRaca().impedeMorte(ator);
+		boolean dotLetal = !ator.isProtagonista() && !impedeMorte && danoDot > 0.0 && danoDot >= vidaAposCura;
 
 		String observacao = "";
 		if (isMarionette) {
@@ -184,7 +185,10 @@ public final class TurnHudPreviewCalculator {
 			int danoHP = (int) Math.round(sim.danoEmHP);
 			int danoEscudo = (int) Math.round(sim.danoEmEscudo);
 			int danoTotal = danoHP + danoEscudo;
-			boolean letal = !alvo.isProtagonista() && sim.danoEmHP > 0 && sim.danoEmHP >= alvo.getVidaAtual();
+			boolean impedeMorte = alvo.getRaca() != null && alvo.getRaca().impedeMorte(alvo);
+			boolean letal = !(alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio)
+					&& !alvo.isProtagonista() && !impedeMorte
+					&& sim.danoEmHP > 0 && sim.danoEmHP >= alvo.getVidaAtual();
 			String resumo = montarResumoMitigacao(alvo, armaPrincipal, sim.quebraEscudo, letal);
 
 			previews.add(new TargetDamagePreview(alvo, impactos, danoTotal, danoEscudo, danoHP,
@@ -201,7 +205,7 @@ public final class TurnHudPreviewCalculator {
 		}
 		double preArmadura = danoBruto;
 		if (alvo.getRaca() != null) {
-			preArmadura *= Math.max(0.0, alvo.getRaca().getMultiplicadorDanoRecebidoPreArmadura(alvo, ator, estado));
+			preArmadura *= Math.max(0.0, alvo.getRaca().getMultiplicadorDanoRecebidoPreArmadura(alvo, ator, estado, arma));
 		}
 		double penetracao = (ator != null && arma != null)
 				? arma.getPenetracaoArmaduraPercentual(ator, alvo, estado) : 0.0;
@@ -210,7 +214,8 @@ public final class TurnHudPreviewCalculator {
 		double redTotal = redArmadura + alvo.getReducaoDanoTopor();
 		double minRed = Math.min(0.0, redArmadura);
 		redTotal = Math.max(minRed, Math.min(redTotal, ArmaduraUtils.REDUCAO_MAXIMA));
-		if (alvo.getEfeitosAtivos().containsKey("Ruptura")) {
+		boolean protegeDefesa = alvo.getRaca() != null && alvo.getRaca().protegeReducaoDefesa(alvo);
+		if (!protegeDefesa && alvo.getEfeitosAtivos().containsKey("Ruptura")) {
 			redTotal = Math.max(minRed, redTotal - 0.25);
 		}
 		return Math.max(0.0, preArmadura * (1.0 - redTotal));
@@ -223,7 +228,8 @@ public final class TurnHudPreviewCalculator {
 		double armaduraEfetiva = ArmaduraUtils.calcularPontosAposPenetracao(alvo.getArmaduraTotal(), penetracao);
 		double redArmadura = ArmaduraUtils.calcularReducaoPorPontos(armaduraEfetiva) + alvo.getReducaoDanoTopor();
 		redArmadura = Math.min(redArmadura, ArmaduraUtils.REDUCAO_MAXIMA);
-		if (alvo.getEfeitosAtivos().containsKey("Ruptura")) {
+		boolean protegeDefesa = alvo.getRaca() != null && alvo.getRaca().protegeReducaoDefesa(alvo);
+		if (!protegeDefesa && alvo.getEfeitosAtivos().containsKey("Ruptura")) {
 			redArmadura -= 0.25;
 		}
 		if (alvo.getArmaduraTotal() < 0) {
@@ -289,6 +295,15 @@ public final class TurnHudPreviewCalculator {
 	}
 
 	private static String montarResumoMitigacao(Personagem alvo, Arma arma, boolean quebraEscudo, boolean letal) {
+		if (alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio barreira
+				&& barreira.getDominio() != null) {
+			return switch (barreira.getDominio().getEstadoRachaduraBarreira()) {
+				case RACHADA -> "Barreira: Rachada";
+				case CRITICA -> "Barreira: Crítica";
+				case QUEBRADA -> "Barreira: Quebrada";
+				default -> "Barreira: Intacta";
+			};
+		}
 		List<String> partes = new ArrayList<>();
 		if (alvo.getArmaduraTotal() != 0) {
 			int pct = (int) Math.round(ArmaduraUtils.calcularReducaoPorPontos(alvo.getArmaduraTotal()) * 100);

@@ -42,7 +42,8 @@ public class EffectProcessor {
 	// ========== APLICAÇÃO DE EFEITO ==========
 
 	public void aplicarEfeito(Personagem alvo, Efeito efeito) {
-		if (alvo == null || efeito == null)
+		if (alvo == null || efeito == null
+				|| alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio)
 			return;
 
 		String nomeEf = efeito.getNome().toLowerCase();
@@ -76,7 +77,8 @@ public class EffectProcessor {
 
 	/** Aplica efeitos ambientais sem bloquear o dano pela proteção de protagonista. */
 	public void aplicarEfeitoAmbiental(Personagem alvo, Efeito efeito) {
-		if (alvo == null || efeito == null) {
+		if (alvo == null || efeito == null
+				|| alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio) {
 			return;
 		}
 		if ((alvo.getValorPropriedade("IMUNIDADE_DOT") > 0 || alvo.getValorPropriedade("MALDITO") > 0)
@@ -93,7 +95,7 @@ public class EffectProcessor {
 
 	public void processarEfeitosOnHit(Personagem ator, Personagem alvo, Arma arma, double danoCausado,
 			EstadoCombate estado, boolean isTiroEspecial) {
-		if (danoCausado <= 0)
+		if (danoCausado <= 0 || alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio)
 			return;
 
 		String nomeEfeito = arma != null ? arma.getNomeEfeitoOnHit() : null;

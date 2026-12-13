@@ -2,6 +2,8 @@ package br.com.dantesrpg.controller.map;
 
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.combat.DomainManager;
+import br.com.dantesrpg.model.elementos.BarreiraDominio;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.map.Dominio;
 import br.com.dantesrpg.model.map.CoordenadaMapa;
@@ -128,8 +130,13 @@ public class AoEShapeCalculator {
 				int dist = Math.max(Math.abs(x - startX), Math.abs(y - startY));
 				if (dist > maxDist) continue;
 
-				if (br.com.dantesrpg.model.combat.DomainManager.bloqueiaInteracaoEntreCoordenadas(
-						startX, startY, x, y, dominiosAtivos != null ? dominiosAtivos.values() : List.of())) {
+				Collection<Dominio> listaDominios = dominiosAtivos != null ? dominiosAtivos.values() : List.of();
+				if (DomainManager.bloqueiaInteracaoEntreCoordenadas(startX, startY, x, y, listaDominios)) {
+					Dominio domBarreira = encontrarDominioBarreiraAtacavel(startX, startY, x, y, listaDominios);
+					if (domBarreira != null
+							&& (ignorarParedes || temLinhaDeVisaoAteBarreira(startX, startY, x, y, domBarreira))) {
+						resultado.add(new CoordenadaMapa(x, y));
+					}
 					continue;
 				}
 
@@ -150,7 +157,9 @@ public class AoEShapeCalculator {
 	public List<Personagem> encontrarAlvosNaForma(int centroX, int centroY, Habilidade habilidade, Personagem ator,
 			Map<String, Dominio> dominiosAtivos) {
 		List<Personagem> alvosEncontrados = new ArrayList<>();
-		Set<CoordenadaMapa> celulasDaForma = calcularForma(centroX, centroY, habilidade, ator, dominiosAtivos);
+		Set<Dominio> barreirasAtingidas = new LinkedHashSet<>();
+		Set<CoordenadaMapa> celulasDaForma = calcularFormaInterno(
+				centroX, centroY, habilidade, ator, dominiosAtivos, barreirasAtingidas);
 		Collection<Dominio> listaDominios = (dominiosAtivos != null) ? dominiosAtivos.values() : List.of();
 
 		for (Personagem p : combatentesSupplier.get()) {
@@ -173,6 +182,17 @@ public class AoEShapeCalculator {
 				alvosEncontrados.add(p);
 			}
 		}
+
+		if (habilidade != null && habilidade.afetaInimigos()) {
+			for (Dominio domBarreira : barreirasAtingidas) {
+				if (domBarreira != null && domBarreira.possuiBarreiraAtiva()) {
+					BarreiraDominio barreiraAlvo = domBarreira.getBarreiraAlvo();
+					if (barreiraAlvo != null && DomainManager.podemInteragir(ator, barreiraAlvo, listaDominios)) {
+						alvosEncontrados.add(barreiraAlvo);
+					}
+				}
+			}
+		}
 		return alvosEncontrados;
 	}
 
@@ -182,6 +202,11 @@ public class AoEShapeCalculator {
 
 	public Set<CoordenadaMapa> calcularForma(int centroX, int centroY, Habilidade habilidade, Personagem ator,
 			Map<String, Dominio> dominiosAtivos) {
+		return calcularFormaInterno(centroX, centroY, habilidade, ator, dominiosAtivos, null);
+	}
+
+	private Set<CoordenadaMapa> calcularFormaInterno(int centroX, int centroY, Habilidade habilidade, Personagem ator,
+			Map<String, Dominio> dominiosAtivos, Set<Dominio> barreirasAtingidas) {
 		if (habilidade == null || ator == null) return Set.of();
 		boolean atravessaParedes = habilidade.ignoraParedes();
 		TipoAlvo tipo = habilidade.getTipoAlvoEfetivo();
@@ -198,7 +223,7 @@ public class AoEShapeCalculator {
 			for (int y = pyInt - raio; y <= pyInt + raio; y++) {
 				for (int x = pxInt - raio; x <= pxInt + raio; x++) {
 					if (Math.abs(x - pxInt) + Math.abs(y - pyInt) <= raio) {
-						coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos);
+						coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos, barreirasAtingidas);
 					}
 				}
 			}
@@ -207,7 +232,7 @@ public class AoEShapeCalculator {
 			for (int y = centroY - raio; y <= centroY + raio; y++) {
 				for (int x = centroX - raio; x <= centroX + raio; x++) {
 					if (Math.abs(x - centroX) + Math.abs(y - centroY) <= raio) {
-						coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos);
+						coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos, barreirasAtingidas);
 					}
 				}
 			}
@@ -216,7 +241,7 @@ public class AoEShapeCalculator {
 			int raio = (tamanho - 1) / 2;
 			for (int y = centroY - raio; y <= centroY + raio; y++) {
 				for (int x = centroX - raio; x <= centroX + raio; x++) {
-					coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos);
+					coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos, barreirasAtingidas);
 				}
 			}
 		} else if (tipo == TipoAlvo.LINHA) {
@@ -259,12 +284,23 @@ public class AoEShapeCalculator {
 						currentY = baseY;
 					}
 					boolean bloqueadoPorDominio = (ator != null
-							&& br.com.dantesrpg.model.combat.DomainManager.bloqueiaInteracaoEntreAtorECoordenada(
+							&& DomainManager.bloqueiaInteracaoEntreAtorECoordenada(
 									ator, currentX, currentY,
 									dominiosAtivos != null ? dominiosAtivos.values() : List.of()));
-					if (bloqueadoPorDominio
-							|| (!coletarCelula(currentX, currentY, atravessaParedes, celulasDaForma, ator, dominiosAtivos)
-									&& !atravessaParedes)) {
+					if (bloqueadoPorDominio) {
+						Dominio domBarreira = encontrarDominioBarreiraAtacavel(
+								ator, currentX, currentY, dominiosAtivos != null ? dominiosAtivos.values() : List.of());
+						if (domBarreira != null) {
+							celulasDaForma.add(new CoordenadaMapa(currentX, currentY));
+							if (barreirasAtingidas != null) {
+								barreirasAtingidas.add(domBarreira);
+							}
+						}
+						bloqueado = true;
+						break;
+					}
+					if (!coletarCelula(currentX, currentY, atravessaParedes, celulasDaForma, ator, dominiosAtivos, barreirasAtingidas)
+							&& !atravessaParedes) {
 						bloqueado = true;
 						break;
 					}
@@ -307,8 +343,14 @@ public class AoEShapeCalculator {
 						}
 					}
 					if (acertou) {
-						if (atravessaParedes || temLinhaDeVisao(pxInt, pyInt, x, y)) {
-							coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos);
+						Dominio domBarreira = encontrarDominioBarreiraAtacavel(
+								ator, x, y, dominiosAtivos != null ? dominiosAtivos.values() : List.of());
+						if (domBarreira != null) {
+							if (atravessaParedes || temLinhaDeVisaoAteBarreira(pxInt, pyInt, x, y, domBarreira)) {
+								coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos, barreirasAtingidas);
+							}
+						} else if (atravessaParedes || temLinhaDeVisao(pxInt, pyInt, x, y)) {
+							coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos, barreirasAtingidas);
 						}
 					}
 				}
@@ -391,10 +433,17 @@ public class AoEShapeCalculator {
 	// ========== PRIVADOS ==========
 
 	private boolean coletarCelula(int x, int y, boolean atravessaParedes, Set<CoordenadaMapa> celulasColetadas,
-			Personagem ator, Map<String, Dominio> dominiosAtivos) {
+			Personagem ator, Map<String, Dominio> dominiosAtivos, Set<Dominio> barreirasAtingidas) {
 		if (x >= 0 && x < largura && y >= 0 && y < altura) {
-			if (ator != null && br.com.dantesrpg.model.combat.DomainManager.bloqueiaInteracaoEntreAtorECoordenada(
-					ator, x, y, dominiosAtivos != null ? dominiosAtivos.values() : List.of())) {
+			Collection<Dominio> listaDominios = dominiosAtivos != null ? dominiosAtivos.values() : List.of();
+			if (ator != null && DomainManager.bloqueiaInteracaoEntreAtorECoordenada(ator, x, y, listaDominios)) {
+				Dominio domBarreira = encontrarDominioBarreiraAtacavel(ator, x, y, listaDominios);
+				if (domBarreira != null) {
+					celulasColetadas.add(new CoordenadaMapa(x, y));
+					if (barreirasAtingidas != null) {
+						barreirasAtingidas.add(domBarreira);
+					}
+				}
 				return false;
 			}
 			CoordenadaMapa cell = new CoordenadaMapa(x, y);
@@ -409,6 +458,92 @@ public class AoEShapeCalculator {
 			}
 		}
 		return false;
+	}
+
+	private Dominio encontrarDominioBarreiraAtacavel(int startX, int startY, int x, int y,
+			Collection<Dominio> dominios) {
+		if (dominios == null || dominios.isEmpty()) {
+			return null;
+		}
+		Dominio encontrado = null;
+		for (Dominio dom : dominios) {
+			if (dom == null || !dom.isGrau1() || !dom.possuiBarreiraAtiva()) {
+				continue;
+			}
+			if (!dom.contemCoordenada(startX, startY) && dom.contemCoordenada(x, y)
+					&& dom.isCelulaPerimetroInterno(x, y)) {
+				encontrado = dom;
+				break;
+			}
+		}
+		if (encontrado == null) {
+			return null;
+		}
+		for (Dominio outro : dominios) {
+			if (outro == null || outro == encontrado || !outro.isGrau1()) {
+				continue;
+			}
+			if (outro.contemCoordenada(startX, startY) != outro.contemCoordenada(x, y)) {
+				return null;
+			}
+		}
+		return encontrado;
+	}
+
+	private Dominio encontrarDominioBarreiraAtacavel(Personagem ator, int x, int y, Collection<Dominio> dominios) {
+		if (ator == null || dominios == null || dominios.isEmpty()) {
+			return null;
+		}
+		for (Dominio dom : dominios) {
+			if (dom == null || !dom.isGrau1() || !dom.possuiBarreiraAtiva()) {
+				continue;
+			}
+			if (dom.contemCoordenada(x, y) && dom.isCelulaPerimetroInterno(x, y)
+					&& !DomainManager.bloqueiaInteracaoParaBarreira(ator, x, y, dom, dominios)) {
+				return dom;
+			}
+		}
+		return null;
+	}
+
+	private boolean temLinhaDeVisaoAteBarreira(int x0, int y0, int x1, int y1, Dominio barreiraDom) {
+		if (!dentroDoGrid(x0, y0) || !dentroDoGrid(x1, y1)) {
+			return false;
+		}
+		int dx = Math.abs(x1 - x0);
+		int dy = -Math.abs(y1 - y0);
+		int sx = (x0 < x1) ? 1 : -1;
+		int sy = (y0 < y1) ? 1 : -1;
+		int err = dx + dy;
+		int currentX = x0;
+		int currentY = y0;
+
+		while (true) {
+			if ((currentX != x0 || currentY != y0) && (currentX != x1 || currentY != y1)) {
+				if (paredesGrid[currentX][currentY]) {
+					return false;
+				}
+				if (barreiraDom != null && barreiraDom.contemCoordenada(currentX, currentY)
+						&& !barreiraDom.isCelulaPerimetroInterno(currentX, currentY)) {
+					return false;
+				}
+			}
+			if (currentX == x1 && currentY == y1) {
+				break;
+			}
+			int e2 = 2 * err;
+			if (e2 >= dy) {
+				if (currentX == x1) break;
+				err += dy;
+				currentX += sx;
+			}
+			if (e2 <= dx) {
+				if (currentY == y1) break;
+				err += dx;
+				currentY += sy;
+			}
+		}
+		return true;
 	}
 
 	private boolean personagemIntersecaForma(Personagem personagem, Set<CoordenadaMapa> celulasDaForma) {

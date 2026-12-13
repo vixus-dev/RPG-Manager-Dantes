@@ -189,6 +189,9 @@ public class MapController {
 	private final Map<CoordenadaMapa, Boolean> paredesOriginaisSuspensasPorDominio = new HashMap<>();
 	private final Pane dominio2DOverlay = new Pane();
 	private final javafx.scene.shape.Rectangle dominio2DOverlayClip = new javafx.scene.shape.Rectangle();
+	private final Pane efeitosQuebra2DOverlay = new Pane();
+	private final javafx.scene.shape.Rectangle efeitosQuebra2DOverlayClip = new javafx.scene.shape.Rectangle();
+	private final Set<String> barreirasDestacadas = new HashSet<>();
 	private String assinaturaDominios2D = "";
 	private Personagem atorTurnoAtual;
 
@@ -238,6 +241,12 @@ public class MapController {
 			dominio2DOverlay.setClip(dominio2DOverlayClip);
 			dominio2DOverlay.getStyleClass().add("dominio-2d-overlay");
 			mapContent.getChildren().add(dominio2DOverlay);
+		}
+		if (mapContent != null && !mapContent.getChildren().contains(efeitosQuebra2DOverlay)) {
+			efeitosQuebra2DOverlay.setMouseTransparent(true);
+			efeitosQuebra2DOverlay.setPickOnBounds(false);
+			efeitosQuebra2DOverlay.setClip(efeitosQuebra2DOverlayClip);
+			mapContent.getChildren().add(efeitosQuebra2DOverlay);
 		}
         inicializarRenderizadores();
         estadoMapa.observar(ouvinteMapa);
@@ -547,22 +556,8 @@ public class MapController {
 		}
 
 		boolean celularDiretamenteNoAlcance = celulasAlcanceMovimento.contains(new CoordenadaMapa(x, y));
-		Personagem hoverTarget = getPersonagemNaCelula(x, y);
-		boolean alvoNoAlcance = celularDiretamenteNoAlcance;
-
-		if (!celularDiretamenteNoAlcance && hoverTarget != null) {
-			for (int alvoX = hoverTarget.getPosX(); alvoX < hoverTarget.getPosX() + hoverTarget.getTamanhoX(); alvoX++) {
-				for (int alvoY = hoverTarget.getPosY(); alvoY < hoverTarget.getPosY() + hoverTarget.getTamanhoY(); alvoY++) {
-					if (alvoX >= 0 && alvoX < gridLargura && alvoY >= 0 && alvoY < gridAltura) {
-						if (celulasAlcanceMovimento.contains(new CoordenadaMapa(alvoX, alvoY))) {
-							alvoNoAlcance = true;
-							break;
-						}
-					}
-				}
-				if (alvoNoAlcance) break;
-			}
-		}
+		Personagem hoverTarget = getAlvoDeAtaqueNaCelula(x, y, atorAtual);
+		boolean alvoNoAlcance = alvoNoAlcanceDoAtaque(hoverTarget, x, y, celularDiretamenteNoAlcance);
 
 		if (!alvoNoAlcance) {
 			if (modoSelecaoMultiAoE && !areasSelecionadasMultiAoE.isEmpty()) {
@@ -936,24 +931,10 @@ public class MapController {
 				}
 			}
 
-			// Verifica Single Target (Peão ou Objeto)
-			Personagem alvo = getPersonagemNaCelula(x, y);
-			boolean alvoNoAlcance = celulasAlcanceMovimento.contains(new CoordenadaMapa(x, y));
-
-			if (!alvoNoAlcance && alvo != null) {
-				for (int alvoX = alvo.getPosX(); alvoX < alvo.getPosX() + alvo.getTamanhoX(); alvoX++) {
-					for (int alvoY = alvo.getPosY(); alvoY < alvo.getPosY() + alvo.getTamanhoY(); alvoY++) {
-						if (dentroDoGrid(alvoX, alvoY)) {
-							Pane alvoCell = obterCelula(alvoX,alvoY);
-							if (celulasAlcanceMovimento.contains(new CoordenadaMapa(alvoX, alvoY))) {
-								alvoNoAlcance = true;
-								break;
-							}
-						}
-					}
-					if (alvoNoAlcance) break;
-				}
-			}
+			// Verifica Single Target (Peão, Objeto ou Barreira de Domínio)
+			Personagem alvo = getAlvoDeAtaqueNaCelula(x, y, atorAtual);
+			boolean celularNoAlcance = celulasAlcanceMovimento.contains(new CoordenadaMapa(x, y));
+			boolean alvoNoAlcance = alvoNoAlcanceDoAtaque(alvo, x, y, celularNoAlcance);
 
 			if (alvoNoAlcance) {
 				if (alvo != null
@@ -1227,6 +1208,12 @@ public class MapController {
         dominio2DOverlay.setMaxSize(larguraPx, alturaPx);
         dominio2DOverlayClip.setWidth(larguraPx);
         dominio2DOverlayClip.setHeight(alturaPx);
+        efeitosQuebra2DOverlay.setMinSize(larguraPx, alturaPx);
+        efeitosQuebra2DOverlay.setPrefSize(larguraPx, alturaPx);
+        efeitosQuebra2DOverlay.setMaxSize(larguraPx, alturaPx);
+        efeitosQuebra2DOverlayClip.setWidth(larguraPx);
+        efeitosQuebra2DOverlayClip.setHeight(alturaPx);
+        efeitosQuebra2DOverlay.getChildren().clear();
         assinaturaDominios2D = "";
         limparCanvas();
         inicializarHelpers();
@@ -1440,6 +1427,9 @@ public class MapController {
         if(c==null || !dentroDoGrid(c.x(),c.y())) {
             limparCanvas();
             exibirAreaAoRedorDoAtor();
+            if (modoSelecaoAlvo && !isMoverMode()) {
+                limparDestaquesPeoes();
+            }
             return;
         }
         onGridCellMouseEntered(obterCelula(c.x(),c.y()),c.x(),c.y());
@@ -1877,7 +1867,65 @@ public class MapController {
 		return null;
 	}
 
+	/** Retorna o alvo atacável na célula (incluindo barreiras externas de domínios Grau 1 quando atacadas de fora). */
+	public Personagem getAlvoDeAtaqueNaCelula(int x, int y, Personagem ator) {
+		if (ator != null && !dominiosAtivos.isEmpty()) {
+			for (Dominio dom : dominiosAtivos.values()) {
+				if (dom != null && dom.isGrau1() && dom.possuiBarreiraAtiva() && dom.contemCoordenada(x, y)) {
+					br.com.dantesrpg.model.elementos.BarreiraDominio barreira = dom.getBarreiraAlvo();
+					if (barreira != null && br.com.dantesrpg.model.combat.DomainManager.podemInteragir(
+							ator, barreira, dominiosAtivos.values())) {
+						return barreira;
+					}
+				}
+			}
+		}
+		return getPersonagemNaCelula(x, y);
+	}
+
+	private boolean alvoNoAlcanceDoAtaque(Personagem alvo, int x, int y, boolean celularDiretamenteNoAlcance) {
+		if (celularDiretamenteNoAlcance) {
+			return true;
+		}
+		if (alvo == null) {
+			return false;
+		}
+		if (alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio barreira && barreira.getDominio() != null) {
+			for (long key : barreira.getDominio().getCoordenadas()) {
+				int cx = (int) (key >> 32);
+				int cy = (int) key;
+				if (celulasAlcanceMovimento.contains(new CoordenadaMapa(cx, cy))) {
+					return true;
+				}
+			}
+			return false;
+		}
+		for (int alvoX = alvo.getPosX(); alvoX < alvo.getPosX() + alvo.getTamanhoX(); alvoX++) {
+			for (int alvoY = alvo.getPosY(); alvoY < alvo.getPosY() + alvo.getTamanhoY(); alvoY++) {
+				if (dentroDoGrid(alvoX, alvoY)
+						&& celulasAlcanceMovimento.contains(new CoordenadaMapa(alvoX, alvoY))) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	private void destacarPeoesAlvo(List<Personagem> alvos) {
+		Set<String> novasBarreiras = new HashSet<>();
+		if (alvos != null) {
+			for (Personagem alvo : alvos) {
+				if (alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio barreira
+						&& barreira.getDominio() != null) {
+					novasBarreiras.add(barreira.getDominio().getId());
+				}
+			}
+		}
+		if (!novasBarreiras.equals(barreirasDestacadas)) {
+			barreirasDestacadas.clear();
+			barreirasDestacadas.addAll(novasBarreiras);
+			atualizarOverlayDominios2D(getDominiosGrau1Ativos(), getDominioGrau1PerspectivaAtual());
+		}
 		if(renderizador2D!=null)renderizador2D.destacar(alvos);
         if(renderizador3D!=null)renderizador3D.destacar(alvos);
 	}
@@ -2505,6 +2553,10 @@ public class MapController {
 			return;
 		}
 		removerDominio(dominio.getId()); // Limpa qualquer domínio antigo com mesmo ID
+		if (dominio.isGrau1() && dominio.getBarreiraHpMaximo() <= 0.0) {
+			dominio.inicializarBarreira(
+					br.com.dantesrpg.model.combat.DomainManager.calcularHpBarreiraDominio(dominio.getDono()));
+		}
 
 		dominiosAtivos.put(dominio.getId(), dominio);
 		if (dominio.isHougou() == isVisualizandoHougou()) {
@@ -2767,7 +2819,9 @@ public class MapController {
 				.append(focoInterior != null ? focoInterior.getId() : "EXT").append('#');
 		for (Dominio dom : dominiosGrau1) {
 			sb.append(dom.getId()).append(':').append(dom.getCentroX()).append(',')
-					.append(dom.getCentroY()).append(',').append(dom.getArea()).append(';');
+					.append(dom.getCentroY()).append(',').append(dom.getArea()).append(',')
+					.append(dom.getEstadoRachaduraBarreira()).append(',')
+					.append(barreirasDestacadas.contains(dom.getId())).append(';');
 		}
 		String novaAssinatura = sb.toString();
 		if (novaAssinatura.equals(assinaturaDominios2D)) {
@@ -2782,7 +2836,7 @@ public class MapController {
 
 		if (focoInterior != null) {
 			br.com.dantesrpg.controller.map.EsferaDominio3D.Esfera esfera =
-					br.com.dantesrpg.controller.map.EsferaDominio3D.calcular(focoInterior);
+					br.com.dantesrpg.controller.map.EsferaDominio3D.calcularEnvolvente(focoInterior);
 			double cx = esfera.centroX() * CELL_SIZE;
 			double cy = esfera.centroZ() * CELL_SIZE;
 			double raioPx = esfera.raio() * CELL_SIZE;
@@ -2821,23 +2875,185 @@ public class MapController {
 				double cy = esfera.centroZ() * CELL_SIZE;
 				double raioPx = esfera.raio() * CELL_SIZE;
 
+				boolean destacada = barreirasDestacadas.contains(dom.getId());
 				javafx.scene.shape.Circle esferaPreta = new javafx.scene.shape.Circle(cx, cy, raioPx);
 				esferaPreta.setFill(new javafx.scene.paint.RadialGradient(
 						0, 0, 0.36, 0.34, 0.72, true, javafx.scene.paint.CycleMethod.NO_CYCLE,
-						new javafx.scene.paint.Stop(0.0, Color.rgb(22, 22, 30, 1.0)),
-						new javafx.scene.paint.Stop(0.45, Color.rgb(6, 6, 10, 1.0)),
+						new javafx.scene.paint.Stop(0.0, destacada ? Color.rgb(46, 16, 24, 1.0) : Color.rgb(22, 22, 30, 1.0)),
+						new javafx.scene.paint.Stop(0.45, destacada ? Color.rgb(22, 8, 12, 1.0) : Color.rgb(6, 6, 10, 1.0)),
 						new javafx.scene.paint.Stop(1.0, Color.rgb(0, 0, 0, 1.0))));
-				esferaPreta.setStroke(Color.rgb(42, 42, 56, 0.92));
-				esferaPreta.setStrokeWidth(2.5);
+				esferaPreta.setStroke(destacada ? Color.rgb(255, 88, 88, 0.98) : Color.rgb(42, 42, 56, 0.92));
+				esferaPreta.setStrokeWidth(destacada ? 4.0 : 2.5);
 				esferaPreta.setEffect(new javafx.scene.effect.DropShadow(
-						javafx.scene.effect.BlurType.GAUSSIAN, Color.rgb(0, 0, 0, 0.92), 18.0, 0.45, 0, 0));
+						javafx.scene.effect.BlurType.GAUSSIAN,
+						destacada ? Color.rgb(255, 65, 65, 0.75) : Color.rgb(0, 0, 0, 0.92), 18.0, 0.45, 0, 0));
 				esferaPreta.setMouseTransparent(true);
 				esferaPreta.getStyleClass().add("dominio-grau1-2d-esfera-opaca");
 				esferaPreta.setUserData(dom);
 
 				dominio2DOverlay.getChildren().add(esferaPreta);
+
+				Dominio.EstadoRachaduraBarreira estadoRachadura = dom.getEstadoRachaduraBarreira();
+				if (estadoRachadura == Dominio.EstadoRachaduraBarreira.RACHADA
+						|| estadoRachadura == Dominio.EstadoRachaduraBarreira.CRITICA) {
+					javafx.scene.Group grupoRachaduras = construirRachaduras2D(cx, cy, raioPx, estadoRachadura);
+					dominio2DOverlay.getChildren().add(grupoRachaduras);
+				}
 			}
 		}
+	}
+
+	/** Dispara animação visual de quebra da barreira (como vidro) na vista ativa (3D e/ou 2D). */
+	public void animarQuebraBarreira(Dominio dom) {
+		if (dom == null) {
+			return;
+		}
+		if (renderizador3D != null && visualizacao3D) {
+			renderizador3D.animarQuebraBarreira(dom);
+		}
+		if (!visualizacao3D && gridLargura > 0 && gridAltura > 0) {
+			animarQuebraBarreira2D(dom);
+		}
+	}
+
+	private javafx.scene.Group construirRachaduras2D(double cx, double cy, double raioPx,
+			Dominio.EstadoRachaduraBarreira estado) {
+		javafx.scene.Group grupo = new javafx.scene.Group();
+		grupo.setMouseTransparent(true);
+		grupo.setClip(new javafx.scene.shape.Circle(cx, cy, raioPx));
+
+		java.util.Random rng = new java.util.Random(0x5A17E4B1L);
+		int finas = (estado == Dominio.EstadoRachaduraBarreira.CRITICA) ? 14 : 7;
+		for (int i = 0; i < finas; i++) {
+			double ang = (Math.PI * 2.0 * i) / finas + (rng.nextDouble() - 0.5) * 0.4;
+			double distIni = raioPx * (0.12 + rng.nextDouble() * 0.45);
+			double comp = raioPx * (0.35 + rng.nextDouble() * 0.45);
+			javafx.scene.shape.Path path = criarCaminhoRachadura2D(
+					cx + Math.cos(ang) * distIni, cy + Math.sin(ang) * distIni, ang, comp, rng, true);
+			path.setStroke(Color.rgb(205, 232, 255, 0.85));
+			path.setStrokeWidth(1.4);
+			path.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+			path.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
+			path.setFill(Color.TRANSPARENT);
+			grupo.getChildren().add(path);
+		}
+
+		if (estado == Dominio.EstadoRachaduraBarreira.CRITICA) {
+			for (int i = 0; i < 6; i++) {
+				double ang = (Math.PI * 2.0 * i) / 6.0 + rng.nextDouble() * 0.35;
+				double distIni = raioPx * (0.04 + rng.nextDouble() * 0.18);
+				double comp = raioPx * (0.72 + rng.nextDouble() * 0.30);
+				javafx.scene.shape.Path grossa = criarCaminhoRachadura2D(
+						cx + Math.cos(ang) * distIni, cy + Math.sin(ang) * distIni, ang, comp, rng, true);
+				grossa.setStroke(Color.rgb(238, 248, 255, 0.96));
+				grossa.setStrokeWidth(3.6);
+				grossa.setStrokeLineCap(javafx.scene.shape.StrokeLineCap.ROUND);
+				grossa.setStrokeLineJoin(javafx.scene.shape.StrokeLineJoin.ROUND);
+				grossa.setFill(Color.TRANSPARENT);
+				grossa.setEffect(new javafx.scene.effect.DropShadow(
+						javafx.scene.effect.BlurType.GAUSSIAN, Color.rgb(120, 195, 255, 0.85), 6.0, 0.4, 0, 0));
+				grupo.getChildren().add(grossa);
+			}
+		}
+		return grupo;
+	}
+
+	private javafx.scene.shape.Path criarCaminhoRachadura2D(double x0, double y0, double anguloInicial,
+			double comprimento, java.util.Random rng, boolean ramificar) {
+		javafx.scene.shape.Path path = new javafx.scene.shape.Path();
+		path.getElements().add(new javafx.scene.shape.MoveTo(x0, y0));
+		double x = x0;
+		double y = y0;
+		double ang = anguloInicial;
+		int segs = 6;
+		double passo = comprimento / segs;
+		for (int s = 0; s < segs; s++) {
+			ang += (rng.nextDouble() - 0.5) * 0.95;
+			x += Math.cos(ang) * passo;
+			y += Math.sin(ang) * passo;
+			path.getElements().add(new javafx.scene.shape.LineTo(x, y));
+			if (ramificar && rng.nextDouble() < 0.45) {
+				double rAng = ang + (rng.nextBoolean() ? 1 : -1) * (0.5 + rng.nextDouble() * 0.6);
+				double rx = x + Math.cos(rAng) * (passo * 1.4);
+				double ry = y + Math.sin(rAng) * (passo * 1.4);
+				path.getElements().add(new javafx.scene.shape.LineTo(rx, ry));
+				path.getElements().add(new javafx.scene.shape.MoveTo(x, y));
+			}
+		}
+		return path;
+	}
+
+	private void animarQuebraBarreira2D(Dominio dom) {
+		br.com.dantesrpg.controller.map.EsferaDominio3D.Esfera esfera =
+				br.com.dantesrpg.controller.map.EsferaDominio3D.calcular(dom);
+		double cx = esfera.centroX() * CELL_SIZE;
+		double cy = esfera.centroZ() * CELL_SIZE;
+		double raioPx = esfera.raio() * CELL_SIZE;
+
+		javafx.scene.Group grupo = new javafx.scene.Group();
+		grupo.setMouseTransparent(true);
+
+		javafx.scene.shape.Circle onda = new javafx.scene.shape.Circle(cx, cy, raioPx);
+		onda.setFill(Color.TRANSPARENT);
+		onda.setStroke(Color.rgb(215, 240, 255, 0.95));
+		onda.setStrokeWidth(4.0);
+		grupo.getChildren().add(onda);
+
+		java.util.Random rng = new java.util.Random(System.nanoTime());
+		javafx.animation.ParallelTransition paralelo = new javafx.animation.ParallelTransition();
+
+		javafx.animation.ScaleTransition scaleOnda = new javafx.animation.ScaleTransition(
+				javafx.util.Duration.millis(260), onda);
+		scaleOnda.setToX(1.38);
+		scaleOnda.setToY(1.38);
+		javafx.animation.FadeTransition fadeOnda = new javafx.animation.FadeTransition(
+				javafx.util.Duration.millis(260), onda);
+		fadeOnda.setToValue(0.0);
+		paralelo.getChildren().addAll(scaleOnda, fadeOnda);
+
+		int total = 32;
+		for (int i = 0; i < total; i++) {
+			double ang = (Math.PI * 2.0 * i) / total + (rng.nextDouble() - 0.5) * 0.18;
+			double rOrigem = raioPx * (0.25 + rng.nextDouble() * 0.72);
+			double sx = cx + Math.cos(ang) * rOrigem;
+			double sy = cy + Math.sin(ang) * rOrigem;
+			double tam = Math.max(8.0, raioPx * (0.12 + rng.nextDouble() * 0.14));
+
+			javafx.scene.shape.Polygon estilhaco = new javafx.scene.shape.Polygon(
+					0.0, -tam * 0.65,
+					-tam * 0.55, tam * 0.45,
+					tam * 0.50, tam * 0.30
+			);
+			estilhaco.setLayoutX(sx);
+			estilhaco.setLayoutY(sy);
+			estilhaco.setRotate(rng.nextDouble() * 360.0);
+			estilhaco.setFill((i % 3 == 0) ? Color.rgb(34, 44, 62, 0.92) : Color.rgb(10, 12, 18, 0.95));
+			estilhaco.setStroke(Color.rgb(210, 238, 255, 0.90));
+			estilhaco.setStrokeWidth(1.2);
+			grupo.getChildren().add(estilhaco);
+
+			double desloc = raioPx * (0.65 + rng.nextDouble() * 0.85);
+			javafx.animation.TranslateTransition trans = new javafx.animation.TranslateTransition(
+					javafx.util.Duration.millis(750), estilhaco);
+			trans.setByX(Math.cos(ang) * desloc);
+			trans.setByY(Math.sin(ang) * desloc);
+			javafx.animation.RotateTransition rot = new javafx.animation.RotateTransition(
+					javafx.util.Duration.millis(750), estilhaco);
+			rot.setByAngle((rng.nextBoolean() ? 1 : -1) * (120.0 + rng.nextDouble() * 240.0));
+			javafx.animation.FadeTransition fade = new javafx.animation.FadeTransition(
+					javafx.util.Duration.millis(750), estilhaco);
+			fade.setFromValue(1.0);
+			fade.setToValue(0.0);
+			javafx.animation.ScaleTransition scale = new javafx.animation.ScaleTransition(
+					javafx.util.Duration.millis(750), estilhaco);
+			scale.setToX(0.15);
+			scale.setToY(0.15);
+			paralelo.getChildren().addAll(trans, rot, fade, scale);
+		}
+
+		efeitosQuebra2DOverlay.getChildren().add(grupo);
+		paralelo.setOnFinished(e -> efeitosQuebra2DOverlay.getChildren().remove(grupo));
+		paralelo.play();
 	}
 
 	/** Remove todos os domínios ativos do mapa. */

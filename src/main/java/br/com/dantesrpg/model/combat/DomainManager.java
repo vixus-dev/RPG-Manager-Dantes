@@ -6,6 +6,7 @@ import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.elementos.BarreiraDominio;
 import br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.TipoAcao;
@@ -53,6 +54,8 @@ public class DomainManager {
 		void ativarTabuleiroHougou(Dominio hougou, EstadoMapa mapaHougou);
 		void desativarTabuleiroHougou();
 		void redesenharPeoes(List<Personagem> combatentes);
+		default void animarQuebraBarreira(Dominio dominio) {}
+		default void atualizarVisualDominios() {}
 	}
 
 	/** Resolvedor de rolagem em disputas de domínio. */
@@ -144,6 +147,16 @@ public class DomainManager {
 			@Override
 			public void redesenharPeoes(List<Personagem> combatentes) {
 				controller.forEachMap(m -> m.desenharPeoes(combatentes));
+			}
+
+			@Override
+			public void animarQuebraBarreira(Dominio dominio) {
+				controller.forEachMap(m -> m.animarQuebraBarreira(dominio));
+			}
+
+			@Override
+			public void atualizarVisualDominios() {
+				controller.forEachMap(br.com.dantesrpg.controller.MapController::atualizarVisualDominiosGrau1);
 			}
 		};
 	}
@@ -256,12 +269,64 @@ public class DomainManager {
 	}
 
 	/**
+	 * Verifica se algum outro domínio (Grau 1 diferente de {@code barreiraDom} ou Hougou)
+	 * impede que {@code ator} atinja a borda externa {@code (x, y)} da barreira de {@code barreiraDom}.
+	 */
+	public static boolean bloqueiaInteracaoParaBarreira(Personagem ator, int x, int y,
+			Dominio barreiraDom, Collection<Dominio> dominios) {
+		if (ator == null || barreiraDom == null || !barreiraDom.isGrau1() || !barreiraDom.possuiBarreiraAtiva()) {
+			return true;
+		}
+		if (barreiraDom.contemPersonagem(ator)) {
+			return true;
+		}
+		if (dominios == null || dominios.isEmpty()) {
+			return false;
+		}
+		for (Dominio dom : dominios) {
+			if (dom == null || dom == barreiraDom) {
+				continue;
+			}
+			if (dom.isHougou() && dom.contemParticipanteHougou(ator)) {
+				return true;
+			}
+			if (dom.isGrau1() && dom.contemPersonagem(ator) != dom.contemCoordenada(x, y)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Verifica se ator e alvo podem interagir (atacar, mirar ou afetar por AoE/buff global),
 	 * respeitando o isolamento de Hougou (Grau 3) e Domínio (Grau 1).
 	 */
 	public static boolean podemInteragir(Personagem ator, Personagem alvo, Collection<Dominio> dominios) {
 		if (ator == null || alvo == null) {
 			return false;
+		}
+		if (ator instanceof BarreiraDominio) {
+			return false;
+		}
+		if (alvo instanceof BarreiraDominio barreira) {
+			Dominio alvoDom = barreira.getDominio();
+			if (alvoDom == null || !alvoDom.possuiBarreiraAtiva()) {
+				return false;
+			}
+			if (dominios != null) {
+				for (Dominio dom : dominios) {
+					if (dom == null) {
+						continue;
+					}
+					if (dom.isHougou() && dom.contemParticipanteHougou(ator)) {
+						return false;
+					}
+					if (dom.isGrau1() && dom.contemPersonagem(ator)) {
+						return false;
+					}
+				}
+			}
+			return true;
 		}
 		if (ator == alvo) {
 			return true;
@@ -357,6 +422,7 @@ public class DomainManager {
 
 		// 3. Domínio (Grau 1) / Domínio Irrestrito (Grau 2)
 		if (!novoDominio.isDisputavel()) {
+			inicializarBarreiraSeNecessario(novoDominio, donoNovo);
 			port.registrarDominio(novoDominio);
 			aplicarEfeitosTerrenoDominio(novoDominio, estado, port);
 			return;
@@ -365,6 +431,10 @@ public class DomainManager {
 		Dominio dominioEmCurso = novoDominio;
 		Personagem donoEmCurso = donoNovo;
 		List<Dominio> snapshotExistentes = new ArrayList<>(port.getDominiosAtivos().values());
+		if (dominioEmCurso.isIrrestrito()) {
+			// Quando um Irrestrito entra, resolve primeiro colisões com outros Irrestritos antes de quebrar Graus 1.
+			snapshotExistentes.sort((a, b) -> Boolean.compare(a != null && a.isGrau1(), b != null && b.isGrau1()));
+		}
 
 		for (Dominio existente : snapshotExistentes) {
 			if (existente == null || !port.getDominiosAtivos().containsKey(existente.getId())) {
@@ -380,26 +450,22 @@ public class DomainManager {
 				continue;
 			}
 
+			// Domínio (Grau 1) aberto APÓS um Domínio Irrestrito (Grau 2) coexiste normalmente sem colidir com o Irrestrito.
+			if (dominioEmCurso.isGrau1() && existente.isIrrestrito()) {
+				continue;
+			}
+
 			System.out.println(">>> COLISÃO DE DOMÍNIOS! [" + dominioEmCurso.getId()
 					+ " (" + dominioEmCurso.getTipo() + ", área=" + dominioEmCurso.getArea() + ")] vs ["
 					+ existente.getId() + " (" + existente.getTipo() + ", área=" + existente.getArea() + ")]");
 
-			// Domínio vs Irrestrito (simétrico)
-			if (dominioEmCurso.isGrau1() != existente.isGrau1()) {
-				Dominio domGrau1 = dominioEmCurso.isGrau1() ? dominioEmCurso : existente;
-				Dominio domIrrestrito = dominioEmCurso.isGrau1() ? existente : dominioEmCurso;
-
-				if (domGrau1.getArea() <= domIrrestrito.getArea()) {
-					System.out.println(">>> Irrestrito prevalece sem dados (área Domínio "
-							+ domGrau1.getArea() + " <= área Irrestrito " + domIrrestrito.getArea() + ").");
-					if (dominioEmCurso.isGrau1()) {
-						quebrarDominioSemRegistro(dominioEmCurso, donoEmCurso, estado);
-						return;
-					} else {
-						encerrarDominioInterno(existente, estado, true);
-						continue;
-					}
-				}
+			// Irrestrito (Grau 2) aberto quando já existem Domínios (Grau 1): aplica a regra existente de área/disputa.
+			if (dominioEmCurso.isIrrestrito() && existente.isGrau1()
+					&& existente.getArea() <= dominioEmCurso.getArea()) {
+				System.out.println(">>> Irrestrito prevalece sem dados (área Domínio "
+						+ existente.getArea() + " <= área Irrestrito " + dominioEmCurso.getArea() + ").");
+				encerrarDominioInterno(existente, estado, true);
+				continue;
 			}
 
 			Personagem donoExistente = resolverDonoParaDisputa(existente);
@@ -426,6 +492,7 @@ public class DomainManager {
 				System.out.println(">>> " + donoExistente.getNome() + " VENCEU a disputa! Domínio expandido!");
 				port.removerDominio(existente.getId());
 				Dominio expandido = Dominio.criarExpandido(existente, dominioEmCurso);
+				inicializarBarreiraSeNecessario(expandido, donoExistente);
 				port.registrarDominio(expandido);
 				aplicarEfeitosTerrenoDominio(expandido, estado, port);
 				quebrarDominioSemRegistro(dominioEmCurso, donoEmCurso, estado);
@@ -436,6 +503,7 @@ public class DomainManager {
 				String fusaoId = "fusao_" + dominioEmCurso.getId() + "_" + existente.getId();
 				Dominio fusao = Dominio.criarFusao(dominioEmCurso, existente, fusaoId,
 						"Fusão: " + dominioEmCurso.getNomeEfeito() + " + " + existente.getNomeEfeito());
+				inicializarBarreiraSeNecessario(fusao, resolverDonoParaDisputa(fusao));
 				port.registrarDominio(fusao);
 				aplicarEfeitosTerrenoDominio(fusao, estado, port);
 				ajustarMediaDuracaoFusao(donoEmCurso, dominioEmCurso, donoExistente, existente);
@@ -443,6 +511,7 @@ public class DomainManager {
 			}
 		}
 
+		inicializarBarreiraSeNecessario(dominioEmCurso, donoEmCurso);
 		port.registrarDominio(dominioEmCurso);
 		aplicarEfeitosTerrenoDominio(dominioEmCurso, estado, port);
 	}
@@ -1230,6 +1299,53 @@ public class DomainManager {
 			System.out.println(">>> Removendo domínio fundido [" + fusaoId + "] (componente expirou/quebrou).");
 			port.removerDominio(fusaoId);
 		}
+	}
+
+	/** Processa dano sofrido pela barreira externa, atualizando rachaduras ou quebrando o domínio em 0 HP. */
+	public void aoDanificarBarreira(Dominio dom, EstadoCombate estado) {
+		if (dom == null || !dom.isGrau1()) {
+			return;
+		}
+		DomainMapPort port = getMapPort();
+		if (dom.getBarreiraHpAtual() <= 0.0) {
+			System.out.println(">>> INVASÃO DE DOMÍNIO: Barreira de [" + dom.getNomeEfeito()
+					+ "] foi QUEBRADA (0 HP)! O domínio se encerra.");
+			if (port != null) {
+				port.animarQuebraBarreira(dom);
+			}
+			encerrarDominioInterno(dom, estado, true, true);
+		} else if (port != null) {
+			port.atualizarVisualDominios();
+			if (estado != null) {
+				port.redesenharPeoes(estado.getCombatentes());
+			}
+		}
+	}
+
+	/** Inicializa o HP da barreira de um domínio Grau 1 caso ainda não possua HP configurado. */
+	public void inicializarBarreiraSeNecessario(Dominio dom, Personagem donoFallback) {
+		if (dom == null || !dom.isGrau1() || dom.getBarreiraHpMaximo() > 0.0) {
+			return;
+		}
+		Personagem dono = (donoFallback != null) ? donoFallback : resolverDonoParaDisputa(dom);
+		dom.inicializarBarreira(calcularHpBarreiraDominio(dono));
+	}
+
+	/** Retorna o valor do atributo prioritário do personagem (mesmo atributo usado nas disputas de domínio). */
+	public static int getValorAtributoPrioritario(Personagem p) {
+		if (p == null) {
+			return 2;
+		}
+		Arma arma = p.getArmaEquipada();
+		Atributo atrib = (arma != null && arma.getAtributoMultiplicador() != null)
+				? arma.getAtributoMultiplicador()
+				: Atributo.FORCA;
+		return Math.max(1, p.getAtributosFinais().getOrDefault(atrib, 2));
+	}
+
+	/** Calcula o HP máximo da barreira de domínio: atributo prioritário * 250. */
+	public static double calcularHpBarreiraDominio(Personagem dono) {
+		return getValorAtributoPrioritario(dono) * 250.0;
 	}
 
 	// ========== HELPERS DE DISPUTA ==========
