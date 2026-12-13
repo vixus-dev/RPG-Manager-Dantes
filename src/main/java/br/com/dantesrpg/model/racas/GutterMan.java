@@ -4,6 +4,8 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
+import br.com.dantesrpg.controller.CombatController;
+import br.com.dantesrpg.model.Arma;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
@@ -14,7 +16,7 @@ import br.com.dantesrpg.model.enums.TipoEfeito;
 /** Comportamento exclusivo do construto GutterMan. */
 public class GutterMan extends Raça {
 
-	private static final String EFEITO_SHIELD = "Shield";
+	protected static final String EFEITO_SHIELD = "Shield";
 	private static final String EFEITO_COOLDOWN_RESTOCK = "CD:shield Restock";
 	private static final int DURACAO_INFINITA = 99_999;
 
@@ -25,7 +27,7 @@ public class GutterMan extends Raça {
 
 	@Override
 	public String getDescricaoPassiva() {
-		return "Construto protegido por um escudo que reduz 99% do dano recebido até ser quebrado.";
+		return "Construto protegido por um escudo que reduz 99% do dano recebido (atravessado por penetração de armadura e DoTs), protege contra reduções de defesa e impede morte enquanto ativo.";
 	}
 
 	@Override
@@ -38,21 +40,56 @@ public class GutterMan extends Raça {
 		aplicarShield(personagem);
 	}
 
+	public boolean temShieldAtivo(Personagem personagem) {
+		return personagem != null && personagem.getEfeitosAtivos().containsKey(EFEITO_SHIELD);
+	}
+
+	@Override
+	public boolean protegeReducaoDefesa(Personagem personagem) {
+		return temShieldAtivo(personagem);
+	}
+
+	@Override
+	public boolean impedeMorte(Personagem personagem) {
+		return temShieldAtivo(personagem);
+	}
+
+	@Override
+	public double ajustarNovaVidaAposDano(Personagem personagem, double vidaAntiga, double novaVida,
+			EstadoCombate estado, CombatController controller) {
+		if (personagem != null && vidaAntiga > 0 && novaVida < 1.0 && impedeMorte(personagem)) {
+			System.out.println(">>> GUTTERMAN SHIELD: impediu golpe letal (" + personagem.getNome() + " mantido em 1 HP).");
+			return Math.min(vidaAntiga, 1.0);
+		}
+		return novaVida;
+	}
+
 	@Override
 	public double getMultiplicadorDanoRecebidoPreArmadura(Personagem personagem, Personagem atacante,
 			EstadoCombate estado) {
-		return personagem != null && personagem.getEfeitosAtivos().containsKey(EFEITO_SHIELD) ? 0.01 : 1.0;
+		return getMultiplicadorDanoRecebidoPreArmadura(personagem, atacante, estado,
+				atacante != null ? atacante.getArmaEquipada() : null);
+	}
+
+	@Override
+	public double getMultiplicadorDanoRecebidoPreArmadura(Personagem personagem, Personagem atacante,
+			EstadoCombate estado, Arma arma) {
+		if (!temShieldAtivo(personagem)) {
+			return 1.0;
+		}
+		double penetracao = 0.0;
+		Arma armaEfetiva = arma != null ? arma : (atacante != null ? atacante.getArmaEquipada() : null);
+		if (atacante != null && armaEfetiva != null) {
+			penetracao = armaEfetiva.getPenetracaoArmaduraPercentual(atacante, personagem, estado);
+		}
+		double penetracaoClamped = Math.max(0.0, Math.min(penetracao, 1.0));
+		double reducaoEfetiva = 0.99 * (1.0 - penetracaoClamped);
+		return Math.max(0.0, 1.0 - reducaoEfetiva);
 	}
 
 	@Override
 	public void onEffectUpdate(Personagem personagem, Efeito efeito, boolean isAplicado) {
 		if (personagem == null || efeito == null) {
-			return;
-		}
-
-		if (isAplicado && efeitoQuebraDefesa(efeito) && personagem.getEfeitosAtivos().containsKey(EFEITO_SHIELD)) {
-			System.out.println(">>> GUTTERMAN: defesa quebrada; Shield removido.");
-			personagem.removerEfeito(EFEITO_SHIELD);
 			return;
 		}
 
@@ -66,26 +103,17 @@ public class GutterMan extends Raça {
 
 	@Override
 	public void onCriticalHitTaken(Personagem personagem, Personagem atacante, EstadoCombate estado) {
-		if (personagem != null && personagem.getEfeitosAtivos().containsKey(EFEITO_SHIELD)) {
+		if (temShieldAtivo(personagem)) {
 			System.out.println(">>> GUTTERMAN: golpe crítico detectado; Shield removido.");
 			personagem.removerEfeito(EFEITO_SHIELD);
 		}
 	}
 
 	private void aplicarShield(Personagem personagem) {
-		if (personagem == null || personagem.getEfeitosAtivos().containsKey(EFEITO_SHIELD)) {
+		if (personagem == null || temShieldAtivo(personagem)) {
 			return;
 		}
 		personagem.adicionarEfeito(new Efeito(EFEITO_SHIELD, TipoEfeito.BUFF, DURACAO_INFINITA,
 				Map.of(), 0, 0));
-	}
-
-	private boolean efeitoQuebraDefesa(Efeito efeito) {
-		if (efeito.getModificadores() == null) {
-			return false;
-		}
-		Double reducaoDano = efeito.getModificadores().get("REDUCAO_DANO_MODIFICADOR");
-		Double armadura = efeito.getModificadores().get("ARMADURA_TOTAL");
-		return (reducaoDano != null && reducaoDano < 0) || (armadura != null && armadura < 0);
 	}
 }

@@ -139,6 +139,24 @@ public abstract class Raça {
 		return 1.0;
 	}
 
+	public double getMultiplicadorDanoRecebidoPreArmadura(Personagem personagem, Personagem atacante,
+			EstadoCombate estado, Arma arma) {
+		return getMultiplicadorDanoRecebidoPreArmadura(personagem, atacante, estado);
+	}
+
+	public boolean protegeReducaoDefesa(Personagem personagem) {
+		return false;
+	}
+
+	public boolean impedeMorte(Personagem personagem) {
+		return false;
+	}
+
+	public double ajustarNovaVidaAposDano(Personagem personagem, double vidaAntiga, double novaVida,
+			EstadoCombate estado, CombatController controller) {
+		return novaVida;
+	}
+
 	public int getCustoTUExtra(Personagem personagem, Habilidade habilidade, TipoAcao tipoAcaoAtual) {
 		return 0;
 	}

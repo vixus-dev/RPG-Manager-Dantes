@@ -53,6 +53,9 @@ public class PersonagemHealth {
 		}
 
 		// Queda de vida (dano ou efeito direto)
+		if (personagem.getRaca() != null) {
+			novaVida = personagem.getRaca().ajustarNovaVidaAposDano(personagem, vidaAntiga, novaVida, estado, controller);
+		}
 		boolean racaLidouComMudanca = false;
 		if (personagem.getRaca() != null) {
 			racaLidouComMudanca = personagem.getRaca().onHpChangeAttempt(personagem, vidaAntiga, novaVida, estado, controller);
