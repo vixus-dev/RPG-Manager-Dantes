@@ -14,8 +14,11 @@ import javafx.scene.shape.Box;
 import javafx.scene.shape.Cylinder;
 import javafx.scene.shape.Shape3D;
 import javafx.scene.shape.Sphere;
+import javafx.scene.transform.Affine;
+import javafx.scene.transform.NonInvertibleTransformException;
 import javafx.scene.transform.Rotate;
 import javafx.scene.transform.Scale;
+import javafx.scene.transform.Transform;
 
 import br.com.dantesrpg.controller.editor.ModelosEquipamento3D;
 import java.text.Normalizer;
@@ -96,7 +99,7 @@ public final class FabricaMiniatura3D {
         }
         Group raiz = new Group();
         ContextoConstrucao contexto = new ContextoConstrucao();
-        montarArmasEmOffsets(raiz, personagem, contexto, 0.30, -0.60, -0.08, -0.30, -0.60, -0.08, 45.0);
+        montarArmasEmOffsets(raiz, personagem, contexto, 0.30, -0.60, -0.08, -0.30, -0.60, -0.08);
         if (isEmAscensao(personagem)) {
             recolorirFormasBrilhantesArmasMontadas(contexto);
         }
@@ -131,7 +134,7 @@ public final class FabricaMiniatura3D {
             return;
         }
         ContextoConstrucao contexto = new ContextoConstrucao();
-        montarArmasEmOffsets(figuraGenerica, personagem, contexto, 0.24, -0.56, -0.06, -0.24, -0.56, -0.06, 45.0);
+        montarArmasEmOffsets(figuraGenerica, personagem, contexto, 0.24, -0.56, -0.06, -0.24, -0.56, -0.06);
         if (isEmAscensao(personagem)) {
             recolorirFormasBrilhantesArmasMontadas(contexto);
         }
@@ -322,60 +325,24 @@ public final class FabricaMiniatura3D {
     }
 
     private void montarArmasEquipadas(Group figura, Personagem personagem, ContextoConstrucao contexto) {
-        List<Arma> armas = coletarArmasEquipadas(personagem);
-        if (armas.isEmpty()) {
-            return;
-        }
         HandMount maoDir = resolverAlvoMao(figura, contexto, true);
         HandMount maoEsq = resolverAlvoMao(figura, contexto, false);
-
-        if (armas.size() == 1) {
-            Arma unica = armas.getFirst();
-            Node armaNode = ModelosEquipamento3D.arma(unica);
-            if (!isArmaVisivel(armaNode)) {
-                return;
-            }
-            Set<Shape3D> brilhantes = coletarFormasBrilhantesDaArma(armaNode);
-            List<MotorAnimacao3D.Canal> canais = extrairCanais(armaNode);
-            ParMetadesArmas par = tentarSepararMetadesSimetricas(unica, armaNode);
-            if (par != null) {
-                montarNoSocket(par.direita(), unica, maoDir, "arma", true, brilhantes, figura, contexto);
-                montarNoSocket(par.esquerda(), unica, maoEsq, "arma_esq", true, brilhantes, figura, contexto);
-                for (Group extra : par.decorativosCentrais()) {
-                    figura.getChildren().add(extra);
-                }
-            } else {
-                montarNoSocket(armaNode, unica, maoDir, "arma", false, brilhantes, figura, contexto);
-            }
-            contexto.canaisExtras.addAll(canais);
-            return;
-        }
-
-        Arma primaria = armas.get(0);
-        Node noPrimaria = ModelosEquipamento3D.arma(primaria);
-        if (isArmaVisivel(noPrimaria)) {
-            Set<Shape3D> brilhantes = coletarFormasBrilhantesDaArma(noPrimaria);
-            contexto.canaisExtras.addAll(extrairCanais(noPrimaria));
-            montarNoSocket(noPrimaria, primaria, maoDir, "arma", false, brilhantes, figura, contexto);
-        }
-
-        Arma secundaria = armas.get(1);
-        Node noSecundaria = ModelosEquipamento3D.arma(secundaria);
-        if (isArmaVisivel(noSecundaria)) {
-            Set<Shape3D> brilhantes = coletarFormasBrilhantesDaArma(noSecundaria);
-            contexto.canaisExtras.addAll(extrairCanais(noSecundaria));
-            montarNoSocket(noSecundaria, secundaria, maoEsq, "arma_esq", false, brilhantes, figura, contexto);
-        }
+        montarListaArmas(figura, personagem, maoDir, maoEsq, contexto);
     }
 
     private void montarArmasEmOffsets(Group raiz, Personagem personagem, ContextoConstrucao contexto,
-            double dirX, double dirY, double dirZ, double esqX, double esqY, double esqZ, double rotacaoX) {
+            double dirX, double dirY, double dirZ, double esqX, double esqY, double esqZ) {
+        HandMount maoDir = new HandMount(raiz, dirX, dirY, dirZ);
+        HandMount maoEsq = new HandMount(raiz, esqX, esqY, esqZ);
+        montarListaArmas(raiz, personagem, maoDir, maoEsq, contexto);
+    }
+
+    private void montarListaArmas(Group figuraRaiz, Personagem personagem, HandMount maoDir, HandMount maoEsq,
+            ContextoConstrucao contexto) {
         List<Arma> armas = coletarArmasEquipadas(personagem);
         if (armas.isEmpty()) {
             return;
         }
-        HandMount maoDir = new HandMount(raiz, dirX, dirY, dirZ, rotacaoX);
-        HandMount maoEsq = new HandMount(raiz, esqX, esqY, esqZ, rotacaoX);
 
         if (armas.size() == 1) {
             Arma unica = armas.getFirst();
@@ -387,13 +354,15 @@ public final class FabricaMiniatura3D {
             List<MotorAnimacao3D.Canal> canais = extrairCanais(armaNode);
             ParMetadesArmas par = tentarSepararMetadesSimetricas(unica, armaNode);
             if (par != null) {
-                montarNoSocket(par.direita(), unica, maoDir, "arma", true, brilhantes, raiz, contexto);
-                montarNoSocket(par.esquerda(), unica, maoEsq, "arma_esq", true, brilhantes, raiz, contexto);
+                montarNoSocket(par.direita(), unica, maoDir, "arma", true, true, brilhantes, figuraRaiz, contexto);
+                montarNoSocket(par.esquerda(), unica, maoEsq, "arma_esq", true, false, brilhantes, figuraRaiz, contexto);
                 for (Group extra : par.decorativosCentrais()) {
-                    raiz.getChildren().add(extra);
+                    figuraRaiz.getChildren().add(extra);
                 }
             } else {
-                montarNoSocket(armaNode, unica, maoDir, "arma", false, brilhantes, raiz, contexto);
+                boolean usarMaoEsquerda = EmpunhaduraArma3D.deveMontarNaMaoEsquerda(unica, armaNode);
+                HandMount destino = usarMaoEsquerda ? maoEsq : maoDir;
+                montarNoSocket(armaNode, unica, destino, "arma", false, !usarMaoEsquerda, brilhantes, figuraRaiz, contexto);
             }
             contexto.canaisExtras.addAll(canais);
             return;
@@ -404,7 +373,7 @@ public final class FabricaMiniatura3D {
         if (isArmaVisivel(noPrimaria)) {
             Set<Shape3D> brilhantes = coletarFormasBrilhantesDaArma(noPrimaria);
             contexto.canaisExtras.addAll(extrairCanais(noPrimaria));
-            montarNoSocket(noPrimaria, primaria, maoDir, "arma", false, brilhantes, raiz, contexto);
+            montarNoSocket(noPrimaria, primaria, maoDir, "arma", false, true, brilhantes, figuraRaiz, contexto);
         }
 
         Arma secundaria = armas.get(1);
@@ -412,29 +381,25 @@ public final class FabricaMiniatura3D {
         if (isArmaVisivel(noSecundaria)) {
             Set<Shape3D> brilhantes = coletarFormasBrilhantesDaArma(noSecundaria);
             contexto.canaisExtras.addAll(extrairCanais(noSecundaria));
-            montarNoSocket(noSecundaria, secundaria, maoEsq, "arma_esq", false, brilhantes, raiz, contexto);
+            montarNoSocket(noSecundaria, secundaria, maoEsq, "arma_esq", false, false, brilhantes, figuraRaiz, contexto);
         }
     }
 
     private void montarNoSocket(Node armaNode, Arma arma, HandMount alvo, String tagPrincipal, boolean dualSplit,
-            Set<Shape3D> brilhantesDaArma, Group figuraRaiz, ContextoConstrucao contexto) {
+            boolean maoDireita, Set<Shape3D> brilhantesDaArma, Group figuraRaiz, ContextoConstrucao contexto) {
         Group alinhado = new Group(armaNode);
-        orientarParaVerticalNegY(alinhado, armaNode, arma);
-
         Group montagem = new Group(alinhado);
-        Bounds boundsOrientados = alinhado.getBoundsInParent();
-        if (boundsOrientados == null || boundsOrientados.isEmpty()) {
+        EmpunhaduraArma3D.ConfiguracaoMontagem config = EmpunhaduraArma3D.prepararMontagem(
+                arma, alinhado, montagem, armaNode, dualSplit, maoDireita);
+        if (config == null) {
             return;
         }
 
-        double gripY = boundsOrientados.getMaxY();
-        double[] gripXZ = calcularCentroGripXZ(alinhado, montagem, boundsOrientados, arma);
-        alinhado.setTranslateX(-gripXZ[0]);
-        alinhado.setTranslateY(-gripY);
-        alinhado.setTranslateZ(-gripXZ[1]);
+        alinhado.setTranslateX(-config.gripX());
+        alinhado.setTranslateY(-config.gripY());
+        alinhado.setTranslateZ(-config.gripZ());
 
-        double escala = calcularEscalaNormalizada(arma, boundsOrientados, dualSplit);
-        montagem.getTransforms().add(new Scale(escala, escala, escala, 0.0, 0.0, 0.0));
+        montagem.getTransforms().add(new Scale(config.escala(), config.escala(), config.escala(), 0.0, 0.0, 0.0));
 
         Group suporteSocket = new Group(montagem);
         if (Math.abs(alvo.x()) > 1e-5 || Math.abs(alvo.y()) > 1e-5 || Math.abs(alvo.z()) > 1e-5) {
@@ -442,8 +407,19 @@ public final class FabricaMiniatura3D {
             suporteSocket.setTranslateY(alvo.y());
             suporteSocket.setTranslateZ(alvo.z());
         }
-        if (Math.abs(alvo.rotacaoX()) > 1e-4) {
-            suporteSocket.getTransforms().add(new Rotate(alvo.rotacaoX(), Rotate.X_AXIS));
+
+        Transform compensacaoSocket = calcularInversoRotacaoAcumulada(alvo.pai(), figuraRaiz);
+        if (compensacaoSocket != null) {
+            suporteSocket.getTransforms().add(compensacaoSocket);
+        }
+        if (Math.abs(config.poseRotacaoY()) > 1e-4) {
+            suporteSocket.getTransforms().add(new Rotate(config.poseRotacaoY(), Rotate.Y_AXIS));
+        }
+        if (Math.abs(config.poseRotacaoX()) > 1e-4) {
+            suporteSocket.getTransforms().add(new Rotate(config.poseRotacaoX(), Rotate.X_AXIS));
+        }
+        if (Math.abs(config.poseRotacaoZ()) > 1e-4) {
+            suporteSocket.getTransforms().add(new Rotate(config.poseRotacaoZ(), Rotate.Z_AXIS));
         }
 
         alvo.pai().getChildren().add(suporteSocket);
@@ -466,6 +442,38 @@ public final class FabricaMiniatura3D {
         }
         if (registrarLaminaFoice && contexto.obterNos("lamina_foice").isEmpty() && !formasArma.isEmpty()) {
             contexto.registrarTagManual("lamina_foice", formasArma.getLast());
+        }
+    }
+
+    private static Transform calcularInversoRotacaoAcumulada(Group alvoPai, Group figuraRaiz) {
+        if (alvoPai == null || figuraRaiz == null || alvoPai == figuraRaiz) {
+            return null;
+        }
+        Transform acumulado = null;
+        Node atual = alvoPai;
+        while (atual != null && atual != figuraRaiz) {
+            Transform localToParent = atual.getLocalToParentTransform();
+            if (localToParent != null && !localToParent.isIdentity()) {
+                acumulado = (acumulado == null)
+                        ? localToParent
+                        : localToParent.createConcatenation(acumulado);
+            }
+            atual = atual.getParent();
+        }
+        if (acumulado == null) {
+            return null;
+        }
+        Affine linear = new Affine(
+                acumulado.getMxx(), acumulado.getMxy(), acumulado.getMxz(), 0.0,
+                acumulado.getMyx(), acumulado.getMyy(), acumulado.getMyz(), 0.0,
+                acumulado.getMzx(), acumulado.getMzy(), acumulado.getMzz(), 0.0);
+        if (linear.isIdentity()) {
+            return null;
+        }
+        try {
+            return linear.createInverse();
+        } catch (NonInvertibleTransformException e) {
+            return null;
         }
     }
 
@@ -493,7 +501,7 @@ public final class FabricaMiniatura3D {
         String tagMao = direita ? "mao_dir" : "mao_esq";
         List<Node> maos = contexto.obterNos(tagMao);
         if (!maos.isEmpty() && maos.getFirst() instanceof Group grupoMao) {
-            return new HandMount(grupoMao, 0.0, 0.0, 0.0, 0.0);
+            return new HandMount(grupoMao, 0.0, 0.0, 0.0);
         }
         String tagBraco = direita ? "braco_dir" : "braco_esq";
         List<Node> bracos = contexto.obterNos(tagBraco);
@@ -502,9 +510,9 @@ public final class FabricaMiniatura3D {
             double hx = b.isEmpty() ? 0.0 : (b.getMinX() + b.getMaxX()) / 2.0;
             double hy = b.isEmpty() ? 0.25 : b.getMaxY() - 0.03;
             double hz = b.isEmpty() ? -0.05 : b.getMinZ() + 0.04;
-            return new HandMount(grupoBraco, hx, hy, hz, 50.0);
+            return new HandMount(grupoBraco, hx, hy, hz);
         }
-        return new HandMount(figura, direita ? 0.26 : -0.26, -0.52, -0.10, 45.0);
+        return new HandMount(figura, direita ? 0.26 : -0.26, -0.52, -0.10);
     }
 
     private static boolean isArmaVisivel(Node armaNode) {
@@ -521,117 +529,6 @@ public final class FabricaMiniatura3D {
             return false;
         }
         return Math.max(bounds.getWidth(), Math.max(bounds.getHeight(), bounds.getDepth())) >= 1e-4;
-    }
-
-    private static void orientarParaVerticalNegY(Group alinhado, Node armaNode, Arma arma) {
-        Bounds b = armaNode.getBoundsInParent();
-        if (b == null || b.isEmpty()) {
-            return;
-        }
-        double w = b.getWidth();
-        double h = b.getHeight();
-        double d = b.getDepth();
-        if (!isArmaFogoOuBesta(arma)) {
-            return;
-        }
-        if (w > h * 1.15 && w >= d * 1.15) {
-            // Armas horizontais ao longo de +X (ex: pistolas, rifles, bestas) giram -90° em Z para alinhar o cano a -Y.
-            alinhado.getTransforms().addAll(
-                    new Rotate(-90.0, Rotate.Y_AXIS),
-                    new Rotate(-90.0, Rotate.Z_AXIS));
-        } else if (d > w * 1.15 && d > h * 1.15) {
-            // Armas horizontais com cano ao longo de -Z (ex: Terrore) giram -90° em X para alinhar o cano a -Y.
-            alinhado.getTransforms().add(new Rotate(-90.0, Rotate.X_AXIS));
-        }
-    }
-
-    private static double[] calcularCentroGripXZ(Group alinhado, Group referencia, Bounds boundsOrientados, Arma arma) {
-        String cat = normalizarTexto(arma == null ? "" : arma.getCategoria());
-        if (cat.contains("arco")) {
-            return new double[] {
-                    (boundsOrientados.getMinX() + boundsOrientados.getMaxX()) / 2.0,
-                    (boundsOrientados.getMinZ() + boundsOrientados.getMaxZ()) / 2.0
-            };
-        }
-        double limiteSuperiorGripY = boundsOrientados.getMaxY() - Math.max(0.05, boundsOrientados.getHeight() * 0.25);
-        List<Shape3D> formas = new ArrayList<>();
-        coletarFormas(alinhado, formas);
-        double minX = Double.POSITIVE_INFINITY, maxX = Double.NEGATIVE_INFINITY;
-        double minZ = Double.POSITIVE_INFINITY, maxZ = Double.NEGATIVE_INFINITY;
-        boolean encontrou = false;
-        for (Shape3D forma : formas) {
-            Bounds sb = boundsRelativoA(forma, referencia);
-            if (sb != null && !sb.isEmpty() && sb.getMaxY() >= limiteSuperiorGripY) {
-                minX = Math.min(minX, sb.getMinX());
-                maxX = Math.max(maxX, sb.getMaxX());
-                minZ = Math.min(minZ, sb.getMinZ());
-                maxZ = Math.max(maxZ, sb.getMaxZ());
-                encontrou = true;
-            }
-        }
-        if (encontrou && Double.isFinite(minX) && Double.isFinite(maxX)) {
-            return new double[] { (minX + maxX) / 2.0, (minZ + maxZ) / 2.0 };
-        }
-        return new double[] {
-                (boundsOrientados.getMinX() + boundsOrientados.getMaxX()) / 2.0,
-                (boundsOrientados.getMinZ() + boundsOrientados.getMaxZ()) / 2.0
-        };
-    }
-
-    private static Bounds boundsRelativoA(Node descendente, Parent ancestral) {
-        Bounds b = descendente.getBoundsInLocal();
-        Node atual = descendente;
-        while (atual != null && atual != ancestral) {
-            b = atual.localToParent(b);
-            atual = atual.getParent();
-        }
-        return b;
-    }
-
-    private static double calcularEscalaNormalizada(Arma arma, Bounds boundsOrientados, boolean dualSplit) {
-        double comprimentoAtual = Math.max(0.05, boundsOrientados.getHeight());
-        double alvo = calcularComprimentoAlvoArma(arma, dualSplit);
-        double escala = alvo / comprimentoAtual;
-        if (boundsOrientados.getWidth() > 0.05 && boundsOrientados.getWidth() * escala > 0.95) {
-            escala = Math.min(escala, 0.95 / boundsOrientados.getWidth());
-        }
-        if (boundsOrientados.getDepth() > 0.05 && boundsOrientados.getDepth() * escala > 0.85) {
-            escala = Math.min(escala, 0.85 / boundsOrientados.getDepth());
-        }
-        return Math.max(0.22, Math.min(1.45, escala));
-    }
-
-    private static double calcularComprimentoAlvoArma(Arma arma, boolean dualSplit) {
-        if (arma == null) {
-            return 0.62;
-        }
-        String texto = normalizarTexto(arma.getCategoria() + " " + arma.getNome());
-        if (contemAlgum(texto, "manopla", "punho", "garra", "atadura", "adaga", "estilete", "faca",
-                "pistola", "revolver")) {
-            return 0.38;
-        }
-        if (dualSplit) {
-            return 0.56;
-        }
-        if (arma instanceof br.com.dantesrpg.model.Grimorio || contemAlgum(texto, "grimorio", "livro", "orbe", "catalisador")) {
-            return 0.42;
-        }
-        if (arma.isDuasMaos() || contemAlgum(texto, "foice", "lanca", "arpao", "tridente", "cajado", "bastao",
-                "alabarda", "espada longa", "espada pesada", "montante", "rifle", "fuzil", "espingarda",
-                "metralhadora", "canhao", "bazooka", "lancador", "precisao")) {
-            return 0.84;
-        }
-        return 0.62;
-    }
-
-    private static boolean isArmaFogoOuBesta(Arma arma) {
-        if (arma == null) {
-            return false;
-        }
-        String texto = normalizarTexto(arma.getCategoria() + " " + arma.getNome());
-        return contemAlgum(texto, "pistola", "revolver", "rifle", "fuzil", "espingarda",
-                "metralhadora", "canhao", "bazooka", "lancador", "besta", "arma de fogo",
-                "precisao", "mosquete", "carabina", "submetralhadora", "shotgun", "sniper");
     }
 
     private static boolean isPalidaVigilia(Arma arma) {
@@ -775,16 +672,7 @@ public final class FabricaMiniatura3D {
                 .trim();
     }
 
-    private static boolean contemAlgum(String texto, String... trechos) {
-        for (String trecho : trechos) {
-            if (texto.contains(trecho)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private record HandMount(Group pai, double x, double y, double z, double rotacaoX) {
+    private record HandMount(Group pai, double x, double y, double z) {
     }
 
     private record ParMetadesArmas(Group direita, Group esquerda, List<Group> decorativosCentrais) {
