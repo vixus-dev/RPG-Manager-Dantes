@@ -521,7 +521,7 @@ public class EditorJogadorController {
         Classe classe = jogadorSelecionado.getClasse();
         Raça raca = jogadorSelecionado.getRaca();
         if (btnInfoClasse != null) {
-            btnInfoClasse.setText(classe != null ? classe.getNome() : "Sem classe");
+            btnInfoClasse.setText(classe != null ? classe.getNomeExibicao(jogadorSelecionado) : "Sem classe");
             btnInfoClasse.setDisable(classe == null);
         }
         if (btnInfoRaca != null) {
@@ -751,7 +751,7 @@ public class EditorJogadorController {
             modificadores,
             obterModificador(classe == null ? null : classe.getModificadoresDeAtributo(), atributo),
             "attribute-modifier-class",
-            "Classe: " + (classe == null ? "Sem classe" : classe.getNome())
+            "Classe: " + (classe == null ? "Sem classe" : classe.getNomeExibicao(jogadorSelecionado))
         );
 
         adicionarModificadoresRaciais(modificadores, atributo);
@@ -1722,7 +1722,7 @@ public class EditorJogadorController {
 
         if (lblSkillWelcomeResumo != null && jogadorSelecionado != null) {
             String classeNome = jogadorSelecionado.getClasse() != null
-                ? jogadorSelecionado.getClasse().getNome()
+                ? jogadorSelecionado.getClasse().getNomeExibicao(jogadorSelecionado)
                 : "Sem classe";
             lblSkillWelcomeResumo.setText(
                 classeNome + " Nv. " + jogadorSelecionado.getNivel()

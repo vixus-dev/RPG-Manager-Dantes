@@ -24,6 +24,16 @@ public final class BarbaroUtils {
 	private BarbaroUtils() {
 	}
 
+	private static boolean isBarbaroV2(Personagem personagem) {
+		if (personagem == null) {
+			return false;
+		}
+		if (personagem.getClasse() != null) {
+			return personagem.isClasseV2();
+		}
+		return personagem.getNivel() >= br.com.dantesrpg.model.Classe.NIVEL_DESBLOQUEIO_V2;
+	}
+
 	/** Acumula stacks no contrato Bárbaro, respeitando o limite de 16 (80% HP). */
 	public static void acumularContrato(Personagem personagem) {
 		if (personagem == null)
@@ -31,7 +41,7 @@ public final class BarbaroUtils {
 
 		ContratoDeVida existente = ContratoDeVidaUtils.getContratoBarbaro(personagem);
 		int stacksAtuais = (existente != null) ? existente.getStacksBarbaroIniciais() : 0;
-		int novosStacks = Math.min(MAX_STACKS, stacksAtuais + (personagem.getNivel() >= 10 ? 8 : STACKS_POR_USO));
+		int novosStacks = Math.min(MAX_STACKS, stacksAtuais + (isBarbaroV2(personagem) ? 8 : STACKS_POR_USO));
 		if (novosStacks == stacksAtuais)
 			return;
 
@@ -86,7 +96,7 @@ public final class BarbaroUtils {
 			EstadoCombate estado, CombatManager manager, double sorteio) {
 		if (ator == null || alvo == null || manager == null || dano <= 0
 				|| !ator.getEfeitosAtivos().containsKey(EFEITO_BALANCO_TEMERARIO)) return;
-		boolean evoluida = ator.getNivel() >= 10;
+		boolean evoluida = isBarbaroV2(ator);
 		if (sorteio < (evoluida ? 0.80 : 0.50)) {
 			manager.getEffectProcessor().aplicarEfeito(alvo, EffectFactory.criarEfeito("Choque", 1, 20));
 			return;

@@ -21,8 +21,8 @@ public class GritoDeGuerra extends Habilidade {
 	}
 
 	public GritoDeGuerra(boolean evoluida) {
-		super("Grito de Guerra", evoluida ? "Por 300 TU, fortalece a equipe inteira com 30% de redução de dano e +20% de dano."
-				: "Fortalece a equipe inteira, reduzindo o dano sofrido em 20% por 220 TU.",
+		super("Grito de Guerra", evoluida ? "Por 300 TU, fortalece a equipe inteira com +30% da armadura atual de cada aliado e +20% de dano."
+				: "Fortalece a equipe inteira, aumentando em 20% a armadura atual de cada aliado por 220 TU.",
 				TipoHabilidade.ATIVA, 3, 100, 5, TipoAlvo.EQUIPE, 99, 0, 0, Collections.emptyList());
 	}
 
@@ -45,17 +45,25 @@ public class GritoDeGuerra extends Habilidade {
 	public void executar(Personagem conjurador, List<Personagem> alvos, EstadoCombate estado, CombatManager manager) {
 		if (alvos == null) return;
 		boolean evoluida = conjurador.getNivel() >= 10;
-		Map<String, Double> mods = new HashMap<>();
-		mods.put("REDUCAO_DANO_MODIFICADOR", evoluida ? 0.30 : 0.20);
-		if (evoluida) mods.put("DANO_BONUS_PERCENTUAL", 0.20);
+		double percentualArmadura = evoluida ? 0.30 : 0.20;
 
 		for (Personagem alvo : alvos) {
 			if (alvo == null || !alvo.isAtivoNoCombate()
 					|| !java.util.Objects.equals(conjurador.getFaccao(), alvo.getFaccao())) continue;
 			Efeito existente = alvo.getEfeitosAtivos().get(getNome());
+			// A armadura é um valor fixo calculado sobre a armadura atual do alvo, sem contar este mesmo buff.
+			int armaduraDoBuffAnterior = 0;
+			if (existente != null && existente.getModificadores() != null) {
+				armaduraDoBuffAnterior = existente.getModificadores().getOrDefault("ARMADURA_TOTAL", 0.0).intValue();
+			}
+			int armaduraBase = Math.max(0, alvo.getArmaduraTotal() - armaduraDoBuffAnterior);
+			Map<String, Double> mods = new HashMap<>();
+			mods.put("ARMADURA_TOTAL", (double) Math.round(armaduraBase * percentualArmadura));
+			if (evoluida) mods.put("DANO_BONUS_PERCENTUAL", 0.20);
 			if (existente != null && existente.getModificadores() != null) {
 				// A reaplicação atualiza a potência sem somar o mesmo bônus novamente.
-				mods.forEach((chave, valor) -> existente.getModificadores().merge(chave, valor, Math::max));
+				existente.getModificadores().clear();
+				existente.getModificadores().putAll(mods);
 			}
 			Efeito buff = new Efeito(getNome(), TipoEfeito.BUFF, evoluida ? 300 : 220, new HashMap<>(mods), 0, 0);
 			manager.getEffectProcessor().aplicarEfeito(alvo, buff);

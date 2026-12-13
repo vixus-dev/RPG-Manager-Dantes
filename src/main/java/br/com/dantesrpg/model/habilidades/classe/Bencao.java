@@ -5,9 +5,24 @@ import br.com.dantesrpg.model.enums.*;
 import java.util.*;
 
 public class Bencao extends Habilidade {
+	private final boolean evoluida;
+
 	public Bencao() {
-		super("Bênção", "Abençoa aliados em uma área 5x5 e reduz em 1 o Pecado de cada alvo. Escolha Poder (+30% de dano), Rapidez (+3 de movimento e -25 TU), Vida (escudo de 25% da vida máxima) ou Fé (+25 de armadura). Os efeitos duram 250 TU.",
-				TipoHabilidade.ATIVA, 2, 120, 10, TipoAlvo.AREA_QUADRADA, 5, 0, Collections.emptyList());
+		this(false);
+	}
+
+	public Bencao(boolean evoluida) {
+		super("Bênção", evoluida
+				? "Abençoa aliados em uma área 5x5 e reduz em 1 o Pecado de cada alvo. Escolha Poder (+30% de dano), Rapidez (+3 de movimento e -25 TU), Vida (escudo de 25% da vida máxima) ou Fé (+25 de armadura). Os efeitos duram 250 TU."
+				: "Escolha um buff para um aliado.",
+				TipoHabilidade.ATIVA, 2, 120, 5,
+				evoluida ? TipoAlvo.AREA_QUADRADA : TipoAlvo.INDIVIDUAL, evoluida ? 5 : 0, 0.0, 0,
+				Collections.emptyList());
+		this.evoluida = evoluida;
+	}
+
+	public boolean isEvoluida() {
+		return evoluida;
 	}
 
 	@Override
@@ -31,7 +46,8 @@ public class Bencao extends Habilidade {
 
 	public void executarComEscolha(List<Personagem> alvos, String escolha) {
 		if (alvos == null || alvos.isEmpty()) return;
-		for (Personagem alvo : alvos) aplicarBuff(alvo, escolha);
+		List<Personagem> atingidos = evoluida ? alvos : alvos.subList(0, 1);
+		for (Personagem alvo : atingidos) aplicarBuff(alvo, escolha);
 	}
 
 	public void executarComEscolha(Personagem alvo, String escolha) {
@@ -41,7 +57,9 @@ public class Bencao extends Habilidade {
 	private void aplicarBuff(Personagem alvo, String escolha) {
 		if (alvo == null || escolha == null || !getOpcoesSelection().contains(escolha)) return;
 
-		alvo.setPecado(alvo.getPecado() - 1);
+		if (evoluida) {
+			alvo.setPecado(alvo.getPecado() - 1);
+		}
 		Map<String, Double> mods = new HashMap<>();
 		String nomeBuff = "Bênção Maior: " + escolha;
 

@@ -38,7 +38,8 @@ public class BashStrike extends Habilidade {
 	public static void aplicarRetornoDeDano(Personagem ator, Personagem alvo, double danoCausado,
 			EstadoCombate estado, CombatManager manager) {
 		if (ator == null || !ator.isAtivoNoCombate() || estado == null || manager == null || danoCausado <= 0) return;
-		boolean evoluida = ator.getClasse() instanceof br.com.dantesrpg.model.classes.Campeao && ator.getNivel() >= 10;
+		boolean evoluida = ator.getClasse() instanceof br.com.dantesrpg.model.classes.Campeao campeao
+				&& campeao.isV2Desbloqueada(ator);
 		double danoRetorno = danoCausado * (evoluida ? 0.10 : 0.075);
 		if (danoRetorno >= 1.0) {
 			System.out.println(">>> Bash Strike: " + ator.getNome() + " sofre " + String.format("%.0f", danoRetorno)

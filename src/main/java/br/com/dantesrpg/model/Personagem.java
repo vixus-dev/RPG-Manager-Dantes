@@ -1,7 +1,4 @@
 package br.com.dantesrpg.model;
-import br.com.dantesrpg.model.util.ComboUtils;
-import br.com.dantesrpg.model.habilidades.classe.Overpunch;
-import br.com.dantesrpg.model.habilidades.classe.Combo;
 
 import br.com.dantesrpg.model.classes.Alquimista;
 import br.com.dantesrpg.model.classes.Feiticeiro;
@@ -458,11 +455,16 @@ public class Personagem {
 		}
 
 		// Poção de Resistencia: aumenta a armadura em IS% do valor atual
+		boolean protegeDefesa = protegeReducaoDefesa();
 		if (this.efeitosAtivos != null) {
 			double bonusArmaduraPercentualEfeito = 0.0;
 			for (Efeito e : this.efeitosAtivos.values()) {
 				if (e.getModificadores() != null && e.getModificadores().containsKey("BONUS_ARMADURA_PERCENTUAL")) {
-					bonusArmaduraPercentualEfeito += e.getModificadores().get("BONUS_ARMADURA_PERCENTUAL");
+					double bonusPct = e.getModificadores().get("BONUS_ARMADURA_PERCENTUAL");
+					if (protegeDefesa && bonusPct < 0) {
+						continue;
+					}
+					bonusArmaduraPercentualEfeito += bonusPct;
 				}
 			}
 			if (bonusArmaduraPercentualEfeito != 0.0) {
@@ -489,9 +491,10 @@ public class Personagem {
 		this.vidaAtual = Math.min(this.vidaAtual, this.vidaMaxima);
 		this.manaMaxima = Math.max(0.0, this.manaMaxima);
 		this.manaAtual = Math.max(0.0, Math.min(this.manaAtual, this.manaMaxima));
-		this.armaduraTotal = Math.max(0, this.armaduraTotal)
-				- br.com.dantesrpg.model.util.CorrupcaoUtils.getReducaoArmadura(
+		int reducaoCorrupcao = protegeReducaoDefesa() ? 0
+				: br.com.dantesrpg.model.util.CorrupcaoUtils.getReducaoArmadura(
 						br.com.dantesrpg.model.util.CorrupcaoUtils.getAcumulos(this));
+		this.armaduraTotal = Math.max(0, this.armaduraTotal) - reducaoCorrupcao;
 
 		this.reducaoDanoArmadura = ArmaduraUtils.calcularReducaoPorPontos(this.armaduraTotal);
 
@@ -509,10 +512,15 @@ public class Personagem {
 		}
 	}
 
+	private boolean protegeReducaoDefesa() {
+		return this.raca != null && this.raca.protegeReducaoDefesa(this);
+	}
+
 	private void aplicarModificadoresStatus(Map<String, Double> mods) {
 		if (mods == null)
 			return;
 
+		boolean protegeDefesa = protegeReducaoDefesa();
 		for (Map.Entry<String, Double> entry : mods.entrySet()) {
 			String chave = entry.getKey().toUpperCase();
 			double valor = entry.getValue();
@@ -537,10 +545,14 @@ public class Personagem {
 				this.movimento += (int) valor;
 				break;
 			case "REDUCAO_DANO_MODIFICADOR":
-				this.reducaoDanoTopor += valor;
+				if (!protegeDefesa || valor >= 0) {
+					this.reducaoDanoTopor += valor;
+				}
 				break;
 			case "ARMADURA_TOTAL":
-				this.armaduraTotal += (int) valor;
+				if (!protegeDefesa || valor >= 0) {
+					this.armaduraTotal += (int) valor;
+				}
 				break;
 			case "RESISTENCIA_DOT":
 				this.reducaoDoTTopor += valor;
@@ -645,6 +657,7 @@ public class Personagem {
 	}
 
 	private void subirDeNivel() {
+		int nivelAnterior = this.nivel;
 		this.xpAtual -= getXpParaProximoNivel();
 		this.nivel++;
 		this.pontosParaDistribuir += 2;
@@ -652,8 +665,32 @@ public class Personagem {
 		this.vidaAtual = this.vidaMaxima;
 		this.manaAtual = this.manaMaxima;
 
+		sincronizarHabilidadesDeClasse();
 		System.out.println(">>> LEVEL UP! " + this.nome + " alcançou o nível " + this.nivel + "! (+2 Pontos)");
+		if (classe != null && nivelAnterior < classe.getNivelDesbloqueioV2() && classe.isV2Desbloqueada(this)) {
+			System.out.println(">>> CLASSE V2 DESBLOQUEADA: " + classe.getNomeV2() + "!");
+		}
 		recalcularAtributosEstatisticas();
+	}
+
+	private void sincronizarHabilidadesDeClasse() {
+		if (classe == null || habilidadesDeClasse == null) {
+			return;
+		}
+		List<Habilidade> desbloqueadas = classe.getHabilidades(this);
+		if (desbloqueadas == null) {
+			return;
+		}
+		for (Habilidade candidata : desbloqueadas) {
+			if (candidata == null) {
+				continue;
+			}
+			boolean jaPossui = habilidadesDeClasse.stream().anyMatch(
+					existente -> existente != null && existente.getClass().equals(candidata.getClass()));
+			if (!jaPossui) {
+				habilidadesDeClasse.add(candidata);
+			}
+		}
 	}
 
 	public boolean aumentarAtributoBase(Atributo atr) {
@@ -669,27 +706,17 @@ public class Personagem {
 
 	// ========== HABILIDADES ==========
 
+	public boolean isClasseV2() {
+		return classe != null && classe.isV2Desbloqueada(this);
+	}
+
 	public List<Habilidade> getHabilidadesDeClasse() {
 		List<Habilidade> combinadas = new ArrayList<>();
 		if (habilidadesDeClasse != null) {
-			for (Habilidade habilidade : habilidadesDeClasse) {
-				if (habilidade instanceof Overpunch) continue;
-				if (habilidade instanceof Combo
-						&& ComboUtils.isPermanente(this)) {
-					combinadas.add(new Combo(true));
-					combinadas.add(new Overpunch());
-				} else if (habilidade instanceof Combo) {
-					combinadas.add(new Combo());
-				} else {
-					if (classe instanceof br.com.dantesrpg.model.classes.Barbaro) {
-						combinadas.add(br.com.dantesrpg.model.classes.Barbaro.adaptarHabilidade(habilidade, nivel));
-					} else if (classe instanceof br.com.dantesrpg.model.classes.Campeao) {
-						combinadas.add(br.com.dantesrpg.model.classes.Campeao.adaptarHabilidade(habilidade, nivel));
-					} else {
-						combinadas.add(classe instanceof br.com.dantesrpg.model.classes.Pugilista
-								? br.com.dantesrpg.model.classes.Pugilista.adaptarHabilidade(habilidade, nivel) : habilidade);
-					}
-				}
+			if (classe != null) {
+				combinadas.addAll(classe.resolverHabilidades(this, habilidadesDeClasse));
+			} else {
+				combinadas.addAll(habilidadesDeClasse);
 			}
 		}
 		if (habilidadesExtras != null)
@@ -1366,6 +1393,7 @@ public class Personagem {
 
 	public void setNivel(int nivel) {
 		this.nivel = nivel;
+		sincronizarHabilidadesDeClasse();
 	}
 
 	public void setExperiencia(int experiencia) {

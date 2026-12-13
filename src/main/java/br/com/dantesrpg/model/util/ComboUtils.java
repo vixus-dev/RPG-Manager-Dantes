@@ -12,7 +12,7 @@ public final class ComboUtils {
 	private ComboUtils() { }
 
 	public static boolean isPermanente(Personagem ator) {
-		return ator != null && ator.getClasse() instanceof Pugilista && ator.getNivel() >= 10;
+		return ator != null && ator.getClasse() instanceof Pugilista pugilista && pugilista.isV2Desbloqueada(ator);
 	}
 
 	public static List<DamageEvent> prepararEventos(Personagem ator, List<DamageEvent> eventos) {

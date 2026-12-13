@@ -5,9 +5,23 @@ import br.com.dantesrpg.model.enums.*;
 import java.util.*;
 
 public class Purificar extends Habilidade {
+	private final boolean evoluida;
+
 	public Purificar() {
-		super("Purificar", "Remove os efeitos negativos e maldições de toda a equipe, incluindo o Paladino.",
-				TipoHabilidade.ATIVA, 0, 80, 10, TipoAlvo.EQUIPE, 0, 0, Collections.emptyList());
+		this(false);
+	}
+
+	public Purificar(boolean evoluida) {
+		super("Purificar", evoluida
+				? "Remove os efeitos negativos e maldições de toda a equipe, incluindo o Paladino."
+				: "Remove todos os efeitos negativos e maldições do alvo.",
+				TipoHabilidade.ATIVA, 0, 80, 3,
+				evoluida ? TipoAlvo.EQUIPE : TipoAlvo.INDIVIDUAL, 0, 0, Collections.emptyList());
+		this.evoluida = evoluida;
+	}
+
+	public boolean isEvoluida() {
+		return evoluida;
 	}
 
 	@Override
@@ -38,11 +52,17 @@ public class Purificar extends Habilidade {
 	@Override
 	public void executar(Personagem c, List<Personagem> alvos, EstadoCombate estado, CombatManager manager) {
 		if (c == null) return;
-		List<Personagem> equipe = estado == null ? List.of(c) : estado.getCombatentes().stream()
-				.filter(p -> p != null && p.isAtivoNoCombate()
-						&& java.util.Objects.equals(p.getFaccao(), c.getFaccao()))
-				.toList();
-		for (Personagem alvo : equipe) {
+		List<Personagem> alvosParaPurificar;
+		if (!evoluida) {
+			if (alvos == null || alvos.isEmpty() || alvos.get(0) == null) return;
+			alvosParaPurificar = List.of(alvos.get(0));
+		} else {
+			alvosParaPurificar = estado == null ? List.of(c) : estado.getCombatentes().stream()
+					.filter(p -> p != null && p.isAtivoNoCombate()
+							&& java.util.Objects.equals(p.getFaccao(), c.getFaccao()))
+					.toList();
+		}
+		for (Personagem alvo : alvosParaPurificar) {
 			List<String> debuffs = new ArrayList<>();
 			for (Efeito e : alvo.getEfeitosAtivos().values()) {
 				if (e.getTipo() == TipoEfeito.DEBUFF || e.getTipo() == TipoEfeito.DOT) debuffs.add(e.getNome());

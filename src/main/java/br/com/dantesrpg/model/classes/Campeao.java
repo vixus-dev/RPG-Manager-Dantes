@@ -43,6 +43,19 @@ public class Campeao extends Classe {
 	}
 
 	@Override
+	public String getNomeV2() {
+		return "Campeão V2";
+	}
+
+	@Override
+	public String getDescricaoV2() {
+		return "Bash Strike (200% dano, retorno de 10% atribuído ao alvo); "
+				+ "Auto-Guarda (Guardião II: +50 armadura, +15% crítico, +20% dano); "
+				+ "Impacto Vingativo (1 MP, 100 TU, cura 10% HP máx); "
+				+ "Drenagem de Efeitos (2 MP).";
+	}
+
+	@Override
 	public Map<Atributo, Integer> getModificadoresDeAtributo() {
 		return this.modificadores;
 	}
@@ -50,7 +63,7 @@ public class Campeao extends Classe {
 	@Override
 	public List<Habilidade> getHabilidades(Personagem personagem) {
 		List<Habilidade> habilidadesDesbloqueadas = new ArrayList<>();
-		int nivelAtual = personagem.getNivel();
+		int nivelAtual = personagem != null ? personagem.getNivel() : 1;
 		for (Habilidade hab : this.habilidadesDaClasse) {
 			if (nivelAtual >= hab.getNivelNecessario()) {
 				habilidadesDesbloqueadas.add(adaptarHabilidade(hab, nivelAtual));
@@ -59,8 +72,9 @@ public class Campeao extends Classe {
 		return habilidadesDesbloqueadas;
 	}
 
-	public static Habilidade adaptarHabilidade(Habilidade habilidade, int nivel) {
-		boolean evoluida = nivel >= 10;
+	@Override
+	public Habilidade adaptarHabilidade(Habilidade habilidade, int nivel) {
+		boolean evoluida = nivel >= getNivelDesbloqueioV2();
 		if (habilidade instanceof BashStrike) return new BashStrike(evoluida);
 		if (habilidade instanceof AutoGuarda) return new AutoGuarda(evoluida);
 		if (habilidade instanceof ImpactoVingativo) return new ImpactoVingativo(evoluida);

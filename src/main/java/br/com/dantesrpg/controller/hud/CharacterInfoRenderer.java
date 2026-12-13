@@ -119,10 +119,11 @@ public class CharacterInfoRenderer {
 			raca = (racaV2 && ator.getRaca().getNomeV2() != null)
 					? ator.getRaca().getNomeV2() : ator.getRaca().getNome();
 		}
-		String classe = (ator.getClasse() != null) ? ator.getClasse().getNome() : "N/A";
+		boolean classeV2 = ator.getClasse() != null && ator.getClasse().isV2Desbloqueada(ator);
+		String classe = (ator.getClasse() != null) ? ator.getClasse().getNomeExibicao(ator) : "N/A";
 		labelClasseRaca.setText(raca + " / " + classe);
 		labelClasseRaca.getStyleClass().removeAll("hud-value-tu");
-		if (racaV2) {
+		if (racaV2 || classeV2) {
 			labelClasseRaca.getStyleClass().add("hud-value-tu");
 		}
 

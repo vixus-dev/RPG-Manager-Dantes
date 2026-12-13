@@ -36,6 +36,18 @@ public class Paladino extends Classe {
 	}
 
 	@Override
+	public String getNomeV2() {
+		return "Paladino V2";
+	}
+
+	@Override
+	public String getDescricaoV2() {
+		return "Rezar aplica todas as bênçãos de uma vez por 200 TU e reduz Pecado em 2; "
+				+ "Purificar remove debuffs, DoTs e maldições de toda a equipe; "
+				+ "Bênção abençoa aliados em área 5×5 e reduz Pecado em 1.";
+	}
+
+	@Override
 	public Map<Atributo, Integer> getModificadoresDeAtributo() {
 		return modificadores;
 	}
@@ -43,10 +55,21 @@ public class Paladino extends Classe {
 	@Override
 	public List<Habilidade> getHabilidades(Personagem personagem) {
 		List<Habilidade> desbloqueadas = new ArrayList<>();
+		int nivelAtual = personagem != null ? personagem.getNivel() : 1;
 		for (Habilidade h : habilidadesDaClasse) {
-			if (personagem.getNivel() >= h.getNivelNecessario())
-				desbloqueadas.add(h);
+			if (nivelAtual >= h.getNivelNecessario()) {
+				desbloqueadas.add(adaptarHabilidade(h, nivelAtual));
+			}
 		}
 		return desbloqueadas;
+	}
+
+	@Override
+	public Habilidade adaptarHabilidade(Habilidade habilidade, int nivel) {
+		boolean evoluida = nivel >= getNivelDesbloqueioV2();
+		if (habilidade instanceof Rezar) return new Rezar(evoluida);
+		if (habilidade instanceof Purificar) return new Purificar(evoluida);
+		if (habilidade instanceof Bencao) return new Bencao(evoluida);
+		return habilidade;
 	}
 }

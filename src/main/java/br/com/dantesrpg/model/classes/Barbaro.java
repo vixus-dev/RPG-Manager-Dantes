@@ -45,6 +45,19 @@ public class Barbaro extends Classe {
 	}
 
 	@Override
+	public String getNomeV2() {
+		return "Bárbaro V2";
+	}
+
+	@Override
+	public String getDescricaoV2() {
+		return "Raiva Indescritível (4 MP, 8 acúmulos / 40% contrato, teto 16/80%); "
+				+ "Balanço Temerário (400 TU, 80% Choque / 20% espalha dano em 3×3); "
+				+ "Grito de Guerra (+30% armadura atual e +20% dano por 300 TU); "
+				+ "Golpe Devastador (3 MP, 120 TU).";
+	}
+
+	@Override
 	public Map<Atributo, Integer> getModificadoresDeAtributo() {
 		return this.modificadores;
 	}
@@ -52,7 +65,7 @@ public class Barbaro extends Classe {
 	@Override
 	public List<Habilidade> getHabilidades(Personagem personagem) {
 		List<Habilidade> habilidadesDesbloqueadas = new ArrayList<>();
-		int nivelAtual = personagem.getNivel();
+		int nivelAtual = personagem != null ? personagem.getNivel() : 1;
 		for (Habilidade hab : this.habilidadesDaClasse) {
 			if (nivelAtual >= hab.getNivelNecessario()) {
 				habilidadesDesbloqueadas.add(adaptarHabilidade(hab, nivelAtual));
@@ -61,8 +74,9 @@ public class Barbaro extends Classe {
 		return habilidadesDesbloqueadas;
 	}
 
-	public static Habilidade adaptarHabilidade(Habilidade habilidade, int nivel) {
-		boolean evoluida = nivel >= 10;
+	@Override
+	public Habilidade adaptarHabilidade(Habilidade habilidade, int nivel) {
+		boolean evoluida = nivel >= getNivelDesbloqueioV2();
 		if (habilidade instanceof RaivaImparavel) return new RaivaImparavel(evoluida);
 		if (habilidade instanceof BalancoTemerario) return new BalancoTemerario(evoluida);
 		if (habilidade instanceof GritoDeGuerra) return new GritoDeGuerra(evoluida);

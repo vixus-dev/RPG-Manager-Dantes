@@ -96,7 +96,8 @@ public class FulgorNegro extends Habilidade {
 			int danoFinal = Math.max(0, (int) danoCalculado);
 
 			for (Personagem alvo : alvos) {
-				if (alvo == null || !alvo.isAtivoNoCombate())
+				if (alvo == null || (!alvo.isAtivoNoCombate()
+						&& !(alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio b && b.isIntacta())))
 					continue;
 
 				manager.aplicarDanoAoAlvo(ator, alvo, danoFinal, false,

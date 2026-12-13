@@ -288,8 +288,11 @@ public final class ContratoDeVidaUtils {
 		Map<String, Double> mods = new HashMap<>();
 		mods.put("DANO_BONUS_PERCENTUAL", bonusDano);
 
-		String nomeBuff = p.getNivel() >= 10 ? EFEITO_BARBARO_EVOLUIDO : EFEITO_BARBARO_BUFF;
-		String nomeAntigo = p.getNivel() >= 10 ? EFEITO_BARBARO_BUFF : EFEITO_BARBARO_EVOLUIDO;
+		boolean evoluida = p.getClasse() != null
+				? p.isClasseV2()
+				: p.getNivel() >= br.com.dantesrpg.model.Classe.NIVEL_DESBLOQUEIO_V2;
+		String nomeBuff = evoluida ? EFEITO_BARBARO_EVOLUIDO : EFEITO_BARBARO_BUFF;
+		String nomeAntigo = evoluida ? EFEITO_BARBARO_BUFF : EFEITO_BARBARO_EVOLUIDO;
 		p.removerEfeito(nomeAntigo);
 		Efeito buff = p.getEfeitosAtivos().get(nomeBuff);
 		if (buff == null || buff.getModificadores() == null) {

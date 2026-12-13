@@ -326,6 +326,11 @@ public final class EditorPaineis {
 
     /** Lista todas as técnicas registradas para a classe, ordenadas por nível. */
     public static List<Habilidade> habilidadesDaClasse(Classe classe) {
+        return habilidadesDaClasse(classe, 99);
+    }
+
+    /** Lista as técnicas da classe adaptadas para o nível informado. */
+    public static List<Habilidade> habilidadesDaClasse(Classe classe, int nivel) {
         List<Habilidade> ordenadas = new ArrayList<>();
         if (classe == null) {
             return ordenadas;
@@ -334,7 +339,10 @@ public final class EditorPaineis {
         Personagem modelo = new Personagem("Dummy", null, classe, 99, new HashMap<>(), 100, 10);
         List<Habilidade> todas = classe.getHabilidades(modelo);
         if (todas != null) {
-            todas.stream().filter(Objects::nonNull).forEach(ordenadas::add);
+            todas.stream()
+                .filter(Objects::nonNull)
+                .map(hab -> classe.adaptarHabilidade(hab, nivel))
+                .forEach(ordenadas::add);
         }
         ordenadas.sort(Comparator.comparingInt(Habilidade::getNivelNecessario));
         return ordenadas;

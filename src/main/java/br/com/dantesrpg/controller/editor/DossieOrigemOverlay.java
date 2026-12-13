@@ -116,14 +116,40 @@ public final class DossieOrigemOverlay extends StackPane {
             return;
         }
 
-        List<Habilidade> todas = EditorPaineis.habilidadesDaClasse(classe);
+        List<Habilidade> todas = EditorPaineis.habilidadesDaClasse(classe, personagem.getNivel());
         long desbloqueadas = todas.stream().filter(h -> personagem.getNivel() >= h.getNivelNecessario()).count();
-        titulo.setText(classe.getNome());
-        subtitulo.setText("Nível " + personagem.getNivel() + "  •  " + desbloqueadas + " de " + todas.size()
-            + " habilidades desbloqueadas");
+        boolean v2Ativa = classe.isV2Desbloqueada(personagem);
+        titulo.setText(classe.getNomeExibicao(personagem));
+        String resumoNivel = "Nível " + personagem.getNivel() + "  •  " + desbloqueadas + " de " + todas.size()
+            + " habilidades desbloqueadas";
+        if (classe.possuiV2()) {
+            resumoNivel += "  •  " + (v2Ativa
+                ? "V2 ativa: " + classe.getNomeV2()
+                : "V2 no Nv. " + classe.getNivelDesbloqueioV2() + ": " + classe.getNomeV2());
+        }
+        subtitulo.setText(resumoNivel);
 
         corpo.getChildren().add(TextoRico.criar(classe.getDescricao()));
         corpo.getChildren().add(secao("Modificadores de atributo", criarChipsDeAtributo(classe.getModificadoresDeAtributo(), null)));
+
+        if (classe.possuiV2()) {
+            VBox bloco = new VBox(8);
+            bloco.getStyleClass().addAll("dossie-destaque", v2Ativa ? "dossie-destaque-ativo" : "dossie-destaque-bloqueado");
+            Label estado = new Label(v2Ativa ? "DESBLOQUEADO" : "NV. " + classe.getNivelDesbloqueioV2());
+            estado.getStyleClass().addAll("dossie-tag", v2Ativa ? "dossie-tag-ativo" : "dossie-tag-bloqueio");
+            Label nome = new Label(classe.getNomeV2());
+            nome.getStyleClass().add("dossie-skill-nome");
+            Region espaco = new Region();
+            HBox.setHgrow(espaco, Priority.ALWAYS);
+            HBox topo = new HBox(8, nome, espaco, estado);
+            topo.setAlignment(Pos.CENTER_LEFT);
+            bloco.getChildren().add(topo);
+            String descV2 = classe.getDescricaoV2();
+            bloco.getChildren().add(TextoRico.criar(descV2 != null && !descV2.isBlank()
+                ? descV2
+                : "Evolução automática desbloqueada ao atingir o nível " + classe.getNivelDesbloqueioV2() + "."));
+            corpo.getChildren().add(secao("Classe V2 (Nv. " + classe.getNivelDesbloqueioV2() + ")", bloco));
+        }
 
         VBox lista = new VBox(8);
         if (todas.isEmpty()) {
