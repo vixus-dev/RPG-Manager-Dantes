@@ -2,6 +2,7 @@ package br.com.dantesrpg.model.util;
 
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.enums.TipoEfeito;
+import br.com.dantesrpg.model.racas.Orc;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
@@ -141,6 +142,9 @@ public class EffectFactory {
 
 		// --- EFEITOS ESPECIAIS DE CLASSE ---
 		presets.put("Stealth", (duracao, valor) -> new Efeito("Stealth", TipoEfeito.BUFF, duracao, null, 0, 0));
+		presets.put("Stealth V2", (duracao, valor) -> new Efeito("Stealth V2", TipoEfeito.BUFF, duracao > 0 ? duracao : 9999, null, 0, 0));
+		presets.put("Dor Compartilhada", (duracao, valor) -> new Efeito("Dor Compartilhada", TipoEfeito.BUFF, duracao > 0 ? duracao : 300, null, 0, 0));
+		presets.put("Retaliação", (duracao, valor) -> new Efeito("Retaliação", TipoEfeito.BUFF, duracao > 0 ? duracao : 9999, null, 0, 0));
 		presets.put("Bênção da Vigília",
 				(duracao, valor) -> createMod(duracao, TipoEfeito.BUFF, "ARMADURA_TOTAL", 20.0));
 		presets.put("Tiro Especial",
@@ -152,6 +156,14 @@ public class EffectFactory {
 		presets.put("Guardião", (duracao, valor) -> new Efeito("Guardião", TipoEfeito.BUFF, duracao, null, 0, 0));
 		presets.put("Escudo do Campeão",
 				(duracao, valor) -> createMod(duracao, TipoEfeito.BUFF, "ARMADURA_TOTAL", 20.0));
+		presets.put(Orc.EFEITO_FURIA_DO_ORC, (duracao, valor) -> {
+			Map<String, Double> mods = new HashMap<>();
+			mods.put("DANO_CRITICO", Orc.DANO_CRITICO_POR_STACK);
+			Efeito furia = new Efeito(Orc.EFEITO_FURIA_DO_ORC, TipoEfeito.BUFF,
+					duracao > 0 ? duracao : 99999, mods, 0, 0);
+			furia.setStacks(1);
+			return furia;
+		});
 
 		// =====================================================================
 		// DEBUFFS DE REDUÇÃO DE CURA (via modificador REDUCAO_CURA)
@@ -177,6 +189,14 @@ public class EffectFactory {
 			mods.put("REDUCAO_CURA", 0.40);
 			return new Efeito("Corta Cura+", TipoEfeito.DEBUFF, duracao, mods, 0, 0);
 		});
+		presets.put("Presságio", (duracao, valor) -> {
+			Map<String, Double> mods = new HashMap<>();
+			mods.put("ARMADURA_TOTAL", -5.0);
+			mods.put("REDUCAO_CURA", -0.005);
+			Efeito pressagio = new Efeito("Presságio", TipoEfeito.DEBUFF, duracao > 0 ? duracao : 99999, mods, 0, 0);
+			pressagio.setStacks(1);
+			return pressagio;
+		});
 
 		presets.put("Marca do Deserto",
 				(duracao, valor) -> new Efeito("Marca do Deserto", TipoEfeito.DEBUFF, duracao, null, 0, 0));
@@ -190,11 +210,31 @@ public class EffectFactory {
 			new Efeito("Congelamento", TipoEfeito.DEBUFF, 1000, new HashMap<>(), 0, 0)
 		);
 
+		presets.put("Congelando", (duracao, valor) -> {
+			Map<String, Double> mods = new HashMap<>();
+			mods.put("MOVIMENTO_PERCENTUAL", -0.20);
+			return new Efeito("Congelando", TipoEfeito.DEBUFF, duracao > 0 ? duracao : 1000, mods, 0, 0);
+		});
+
 		presets.put("Congelado", (duracao, valor) -> {
 			Map<String, Double> mods = new HashMap<>();
 			mods.put("BONUS_ARMADURA_PERCENTUAL", -0.30);
 			mods.put("DANO_BONUS_PERCENTUAL", -0.20);
 			return new Efeito("Congelado", TipoEfeito.DEBUFF, 600, mods, 0, 0);
+		});
+
+		presets.put("Bifrost (ativa)", (duracao, valor) ->
+			new Efeito("Bifrost (ativa)", TipoEfeito.BUFF, duracao > 0 ? duracao : 400, new HashMap<>(), 0, 0)
+		);
+
+		presets.put("Ljósstígur", (duracao, valor) -> {
+			Map<String, Double> mods = new HashMap<>();
+			mods.put("BONUS_ARMADURA_PERCENTUAL", -0.05);
+			mods.put("REDUCAO_CURA", 0.05);
+			int danoTick = valor > 0 ? Math.max(1, (int) Math.round(valor * 0.20)) : 0;
+			Efeito ljosstigur = new Efeito("Ljósstígur", TipoEfeito.DOT, duracao > 0 ? duracao : 1000, mods, danoTick, 25);
+			ljosstigur.setStacks(1);
+			return ljosstigur;
 		});
 	}
 

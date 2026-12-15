@@ -4379,32 +4379,6 @@
     ],
     "wielding": 2.0
   },
-  "Machado Jötunbani": {
-    "nome": "Machado Jötunbani",
-    "categoria": "Machado",
-    "descricao": "O poder do gelo nórdico concentrado em um machado histórico",
-    "raridade": "UNICO",
-    "shiny": false,
-    "andar": "5",
-    "valorMoedas": 20.0,
-    "tipoMoeda": "OURO",
-    "danoBase": 30.0,
-    "ticksDeDano": 1.0,
-    "atributoMultiplicador": "FORCA",
-    "modificadoresDeAtributo": {},
-    "custoTU": 90.0,
-    "tipo": "Melee",
-    "alcance": 2.0,
-    "tipoAlvo": "CONE",
-    "tamanhoArea": 135.0,
-    "modificadoresStatus": {},
-    "habilidadesConcedidas": [
-      "Arremesso de Machado"
-    ],
-    "efeitoAoAcertar": "Congelamento",
-    "chanceEfeito": 0.5,
-    "wielding": 2.0
-  },
   "Paz \u0026 Guerra": {
     "nome": "Paz \u0026 Guerra",
     "categoria": "Espada",

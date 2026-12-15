@@ -158,6 +158,10 @@ public class EffectProcessor {
 					aplicarEfeito(alvo, efeito);
 				} else if (nomeEfeito.equalsIgnoreCase("Maldição") || nomeEfeito.equalsIgnoreCase("Maldicao")) {
 					aplicarMaldicaoDaArma(alvo, arma);
+				} else if (nomeEfeito.equalsIgnoreCase("Congelando")) {
+					br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.aplicarCongelando(alvo, combatManager, 1);
+				} else if (nomeEfeito.equalsIgnoreCase("Ljósstígur") || nomeEfeito.equalsIgnoreCase("Ljosstigur")) {
+					aplicarLjosstigurOnHit(ator, alvo, arma, estado);
 				} else {
 					int danoDaSource = Math.max(1, (int) danoCausado);
 					Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito(nomeEfeito, 0, danoDaSource);
@@ -214,8 +218,29 @@ public class EffectProcessor {
 			return;
 		}
 
+		if (nomeEfeito.equalsIgnoreCase("Congelando")) {
+			br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.aplicarCongelando(alvo, combatManager, 1);
+			return;
+		}
+
+		if (nomeEfeito.equalsIgnoreCase("Ljósstígur") || nomeEfeito.equalsIgnoreCase("Ljosstigur")) {
+			aplicarLjosstigurOnHit(ator, alvo, arma, estado);
+			return;
+		}
+
 		int danoDaSource = Math.max(1, (int) danoCausado);
 		Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito(nomeEfeito, 0, danoDaSource);
+		efeito.setStacks(1);
+		aplicarEfeito(alvo, efeito);
+	}
+
+	private void aplicarLjosstigurOnHit(Personagem ator, Personagem alvo, Arma arma, EstadoCombate estado) {
+		double danoArma = 0.0;
+		if (arma != null) {
+			danoArma = Math.max(0.0, arma.getDanoBase() * arma.getBonusDanoArma(ator, alvo, estado, null));
+		}
+		int valorAuxiliar = Math.max(1, (int) Math.round(danoArma));
+		Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Ljósstígur", 0, valorAuxiliar);
 		efeito.setStacks(1);
 		aplicarEfeito(alvo, efeito);
 	}
@@ -281,7 +306,7 @@ alvo.removerEfeito("Charm");
 		if (danoTick > 0 && ator.getRaca() != null) {
 			ator.getRaca().onDamageDealt(ator, alvo, danoTick, estado, getController());
 			if (isCritico) {
-				ator.getRaca().onCriticalHit(ator, alvo, estado);
+				ator.getRaca().onCriticalHit(ator, alvo, estado, danoTick, combatManager);
 			}
 		}
 		if (isCritico && alvo != null && alvo.getRaca() != null) {

@@ -317,8 +317,12 @@ public class AoEShapeCalculator {
 			double anguloCentralMouse = Math.atan2(centroY - pyCenter, centroX - pxCenter);
 			List<Integer> desvios = habilidade.getAngulosDesvio();
 
-			for (int y = pyInt - alcance - 2; y <= pyInt + alcance + 2; y++) {
-				for (int x = pxInt - alcance - 2; x <= pxInt + alcance + 2; x++) {
+			int minY = Math.min(pyInt - alcance - 2, ator.getPosY() - alcance);
+			int maxY = Math.max(pyInt + alcance + 2, ator.getPosY() + ator.getTamanhoY() - 1 + alcance);
+			int minX = Math.min(pxInt - alcance - 2, ator.getPosX() - alcance);
+			int maxX = Math.max(pxInt + alcance + 2, ator.getPosX() + ator.getTamanhoX() - 1 + alcance);
+			for (int y = minY; y <= maxY; y++) {
+				for (int x = minX; x <= maxX; x++) {
 					if (x >= ator.getPosX() && x < ator.getPosX() + ator.getTamanhoX() && y >= ator.getPosY() && y < ator.getPosY() + ator.getTamanhoY()) continue;
 					if (!dentroDoGrid(x, y)) continue;
 					

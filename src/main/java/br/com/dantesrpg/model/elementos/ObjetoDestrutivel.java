@@ -10,6 +10,9 @@ import java.util.Map;
 public class ObjetoDestrutivel extends Personagem {
 
 	private boolean bloqueiaVisao;
+	private boolean paredeDeMapa;
+	private boolean blocoDeGelo;
+	private String tileId;
 
 	public ObjetoDestrutivel(String nome, int hpMax, int defesa, boolean bloqueiaVisao) {
 		// Construtor "Fake" para satisfazer a classe Personagem
@@ -44,5 +47,32 @@ public class ObjetoDestrutivel extends Personagem {
 
 	public boolean isBloqueiaVisao() {
 		return bloqueiaVisao;
+	}
+
+	public boolean isParedeDeMapa() {
+		return paredeDeMapa;
+	}
+
+	public void setParedeDeMapa(boolean paredeDeMapa) {
+		this.paredeDeMapa = paredeDeMapa;
+	}
+
+	public boolean isBlocoDeGelo() {
+		return blocoDeGelo;
+	}
+
+	public void setBlocoDeGelo(boolean blocoDeGelo) {
+		this.blocoDeGelo = blocoDeGelo;
+	}
+
+	public String getTileId() {
+		return tileId;
+	}
+
+	public void setTileId(String tileId) {
+		this.tileId = tileId;
+		if ("bloco_gelo".equalsIgnoreCase(tileId)) {
+			this.blocoDeGelo = true;
+		}
 	}
 }

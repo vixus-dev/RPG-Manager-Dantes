@@ -48,6 +48,7 @@
     "Machado Jötunbani"
   ],
   "nome": "Brunhilda",
+  "RaçaV2": true,
   "segmentos": 0,
   "grau": 0,
   "posX": 11,
@@ -58,6 +59,6 @@
   "manaAtual": 3.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Orc",
-  "nivel": 8,
+  "nivel": 10,
   "wieldingMaximo": 2
 }

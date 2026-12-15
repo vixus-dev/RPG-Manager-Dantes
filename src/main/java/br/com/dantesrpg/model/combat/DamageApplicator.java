@@ -7,9 +7,11 @@ import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.enums.ModoAtaque;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.util.IdoloUtils;
+import br.com.dantesrpg.model.util.LadinoUtils;
 
 import java.util.List;
 
@@ -58,6 +60,12 @@ public class DamageApplicator {
 	/** Retorno já calculado: mantém a origem para hooks e morte, sem bônus ofensivos adicionais. */
 	public void aplicarDanoDeRetorno(Personagem origem, Personagem alvo, double dano, EstadoCombate estado) {
 		aplicarDanoAoAlvoInterno(origem, alvo, dano, true, TipoAcao.OUTRO, estado, 0, true, false, true);
+	}
+
+	/** Dano secundário derivado de um dano já resolvido (evita reaplicar multiplicadores do atacante). */
+	public void aplicarDanoSecundarioResolvido(Personagem ator, Personagem alvo, double dano,
+			TipoAcao tipoAcaoDano, EstadoCombate estado) {
+		aplicarDanoAoAlvoInterno(ator, alvo, dano, false, tipoAcaoDano, estado, 0, true, false, false);
 	}
 
 	private double aplicarMultiplicadoresDanoAtacante(Personagem ator, double dano) {
@@ -204,6 +212,25 @@ public class DamageApplicator {
 			return;
 		}
 
+		// Stealth V2 (Chamadas diretas fora da janela de resolução)
+		if (!danoJaResolvido && !danoDeRetorno && LadinoUtils.estaEmStealthV2(alvo)
+				&& (tipoAcaoDano == TipoAcao.ATAQUE_BASICO || tipoAcaoDano == TipoAcao.HABILIDADE
+						|| tipoAcaoDano == TipoAcao.REACAO_FANTASMA)) {
+			boolean golpePesado = tipoAcaoDano == TipoAcao.ATAQUE_BASICO
+					&& combatManager.getLastInput() != null
+					&& combatManager.getLastInput().getModoAtaque() == ModoAtaque.FORTE;
+			alvo.removerEfeito(LadinoUtils.EFEITO_STEALTH_V2);
+			if (golpePesado) {
+				dano *= 0.10;
+				System.out.println(">>> " + alvo.getNome()
+						+ " (Stealth V2) recebeu apenas 10% do dano do golpe pesado e saiu da ocultação!");
+			} else {
+				System.out.println(">>> " + alvo.getNome()
+						+ " (Stealth V2) ignorou o dano do golpe e saiu da ocultação!");
+				return;
+			}
+		}
+
 		// Sistema de Guardião
 		if (tipoAcaoDano == TipoAcao.ATAQUE_BASICO && !temEfeitoGuardiao(alvo)) {
 			String faccaoDoAlvo = alvo.getFaccao();
@@ -233,6 +260,8 @@ public class DamageApplicator {
 
 				if (alvo.getEfeitosAtivos().containsKey("Stealth"))
 					alvo.removerEfeito("Stealth");
+				if (alvo.getEfeitosAtivos().containsKey(LadinoUtils.EFEITO_STEALTH_V2))
+					alvo.removerEfeito(LadinoUtils.EFEITO_STEALTH_V2);
 			}
 		}
 
@@ -243,8 +272,11 @@ public class DamageApplicator {
 			System.out.println(">>> PESADELO! " + alvo.getNome() + " acorda e sofre +60% dano!");
 		}
 
-		// Redução pré-armadura (se dano ainda não foi resolvido)
+		// Redução pré-armadura e bônus diretos (se dano ainda não foi resolvido)
 		if (!danoJaResolvido) {
+			if (!danoDeRetorno && (tipoAcaoDano == TipoAcao.ATAQUE_BASICO || tipoAcaoDano == TipoAcao.HABILIDADE)) {
+				dano *= LadinoUtils.getMultiplicadorDestruidorDeCampeoes(ator, alvo);
+			}
 			dano = combatManager.getDamageCalculator().aplicarReducaoDanoPreArmadura(dano, ator, alvo, estado);
 			if (dano <= 0) {
 				return;
@@ -254,6 +286,24 @@ public class DamageApplicator {
 		if (ator != null && alvo != null && ator != alvo && !danoDeRetorno && !skipVinculoDano
 				&& tipoAcaoDano != TipoAcao.DOT && tipoAcaoDano != TipoAcao.AMBIENTE) {
 			combatManager.registrarInimigoAtingido(ator, alvo);
+		}
+
+		// Dor Compartilhada (Ladino V2): acumula dano causado e devolve 10% por tick ao usuário
+		if (ator != null && alvo != null && ator != alvo && !danoDeRetorno && !skipVinculoDano
+				&& (tipoAcaoDano == TipoAcao.ATAQUE_BASICO || tipoAcaoDano == TipoAcao.HABILIDADE
+						|| tipoAcaoDano == TipoAcao.ECO || tipoAcaoDano == TipoAcao.REACAO_FANTASMA)
+				&& ator.getEfeitosAtivos().containsKey(LadinoUtils.EFEITO_DOR_COMPARTILHADA)
+				&& dano > 0) {
+			LadinoUtils.registrarDanoCausadoDorCompartilhada(ator, dano);
+			double danoRetornoDor = dano * 0.10;
+			if (danoRetornoDor > 0 && ator.isAtivoNoCombate()) {
+				double vidaAntesDor = ator.getVidaAtual();
+				aplicarDanoDeRetorno(alvo, ator, danoRetornoDor, estado);
+				double danoSofridoDor = (ator.getRaca() instanceof br.com.dantesrpg.model.racas.Humano)
+						? danoRetornoDor
+						: Math.max(0.0, vidaAntesDor - ator.getVidaAtual());
+				LadinoUtils.registrarDanoSofridoDorCompartilhada(ator, danoSofridoDor);
+			}
 		}
 
 		// Vampirismo

@@ -173,16 +173,7 @@ public final class RosaDosVentosOverlay extends Pane {
         this.aoSelecionarDirecao = aoSelecionarDirecao;
         this.aoSelecionarMover = aoSelecionarMover;
 
-        atualizarDestaqueAtual(anguloAtualTela);
-
-        double largura = getWidth() > 0 ? getWidth() : 400.0;
-        double altura = getHeight() > 0 ? getHeight() : 400.0;
-        double margem = RAIO_ANEL + 8.0;
-        double cx = Math.max(margem, Math.min(largura - margem, localX));
-        double cy = Math.max(margem, Math.min(altura - margem, localY));
-
-        disco.setLayoutX(cx - RAIO_ANEL);
-        disco.setLayoutY(cy - RAIO_ANEL);
+        posicionarEDestacar(localX, localY, anguloAtualTela);
 
         setVisible(true);
         setManaged(true);
@@ -201,6 +192,33 @@ public final class RosaDosVentosOverlay extends Pane {
         scale.setToX(1.0);
         scale.setToY(1.0);
         new ParallelTransition(fade, scale).play();
+    }
+
+    /** Atualiza posição e destaque direcional enquanto a rosa dos ventos já estiver aberta. */
+    public void reposicionar(double localX, double localY, Double anguloAtualTela) {
+        if (!isVisible()) {
+            return;
+        }
+        posicionarEDestacar(localX, localY, anguloAtualTela);
+    }
+
+    private void posicionarEDestacar(double localX, double localY, Double anguloAtualTela) {
+        atualizarDestaqueAtual(anguloAtualTela);
+        Point2D centro = calcularCentroClamped(localX, localY);
+        disco.setLayoutX(centro.getX() - RAIO_ANEL);
+        disco.setLayoutY(centro.getY() - RAIO_ANEL);
+    }
+
+    private Point2D calcularCentroClamped(double localX, double localY) {
+        double largura = getWidth() > 0 ? getWidth()
+                : (getParent() instanceof javafx.scene.layout.Region reg && reg.getWidth() > 0 ? reg.getWidth() : 400.0);
+        double altura = getHeight() > 0 ? getHeight()
+                : (getParent() instanceof javafx.scene.layout.Region reg && reg.getHeight() > 0 ? reg.getHeight() : 400.0);
+        double margemX = Math.min(RAIO_ANEL + 8.0, largura / 2.0);
+        double margemY = Math.min(RAIO_ANEL + 8.0, altura / 2.0);
+        double cx = Math.max(margemX, Math.min(largura - margemX, localX));
+        double cy = Math.max(margemY, Math.min(altura - margemY, localY));
+        return new Point2D(cx, cy);
     }
 
     public void fechar() {

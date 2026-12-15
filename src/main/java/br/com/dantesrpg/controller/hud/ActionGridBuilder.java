@@ -196,6 +196,14 @@ public class ActionGridBuilder {
 			btn.setTooltip(new Tooltip("Mana insuficiente para usar " + hab.getNome() + "."));
 			return btn;
 		}
+		String motivoBloqueio = hab.getMotivoBloqueio(ator, List.of(),
+				mainController != null ? mainController.getEstadoCombate() : null);
+		if (motivoBloqueio != null) {
+			Button btn = criarBotaoAcao(hab.getNome(), "Bloqueada", "hud-action-blocked");
+			btn.setDisable(true);
+			btn.setTooltip(new Tooltip(motivoBloqueio));
+			return btn;
+		}
 		return criarBotaoAcao(hab.getNome(), custos, "hud-action-item");
 	}
 

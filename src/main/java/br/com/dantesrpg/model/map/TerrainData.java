@@ -4,12 +4,30 @@ import br.com.dantesrpg.model.Personagem;
 
 public class TerrainData {
 
+	public enum CategoriaTerreno {
+		CHAO, CHAO_ESPECIAL, SOBREPOSICAO, PAREDE
+	}
+
 	public enum TipoTerreno {
-		PADRAO, PAREDE, CARVAO, OBJETO, SAIDA, LAVA, SANGUE, ACIDO, AGUA
+		PADRAO, PAREDE, CARVAO, OBJETO, SAIDA, LAVA, SANGUE, ACIDO, AGUA;
+
+		public boolean isParede() {
+			return this == PAREDE || this == OBJETO;
+		}
+
+		public CategoriaTerreno getCategoriaPadrao() {
+			if (isParede()) {
+				return CategoriaTerreno.PAREDE;
+			}
+			return switch (this) {
+			case CARVAO, LAVA, SANGUE, ACIDO, AGUA -> CategoriaTerreno.CHAO_ESPECIAL;
+			default -> CategoriaTerreno.CHAO;
+			};
+		}
 	}
 
 	public enum TipoEfeitoSolo {
-		FOGO, FOGO_AMALDICOADO, ACIDO, GAS, ELETRICIDADE, PORTAL, SANGUE, AREIA, AGUAPESADA, AGUA_PROFUNDA
+		FOGO, FOGO_AMALDICOADO, ACIDO, GAS, ELETRICIDADE, PORTAL, SANGUE, AREIA, AGUAPESADA, AGUA_PROFUNDA, VENENO, NEVE
 	}
 
 	public static class EfeitoInstance {
@@ -27,6 +45,12 @@ public class TerrainData {
 			this.permanente = false;
 		}
 
+		public EfeitoInstance copiar() {
+			EfeitoInstance copia = new EfeitoInstance(tipo, duracaoTU, danoPorTick, criador);
+			copia.setPermanente(permanente);
+			return copia;
+		}
+
 		public void reduzirDuracao(int custo) {
 			if (!permanente) {
 				this.duracaoTU -= custo;
@@ -41,12 +65,28 @@ public class TerrainData {
 			return tipo;
 		}
 
+		public int getDuracaoTU() {
+			return duracaoTU;
+		}
+
+		public void setDuracaoTU(int duracaoTU) {
+			this.duracaoTU = duracaoTU;
+		}
+
 		public int getDanoPorTick() {
 			return danoPorTick;
 		}
 
+		public void setDanoPorTick(int danoPorTick) {
+			this.danoPorTick = danoPorTick;
+		}
+
 		public Personagem getCriador() {
 			return criador;
+		}
+
+		public void setCriador(Personagem criador) {
+			this.criador = criador;
 		}
 
 		public void setPermanente(boolean p) {

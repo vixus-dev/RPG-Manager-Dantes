@@ -4,7 +4,9 @@ import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.habilidades.classe.BashStrike;
+import br.com.dantesrpg.model.habilidades.classe.Retaliacao;
 import br.com.dantesrpg.model.util.DamageEvent;
+import br.com.dantesrpg.model.util.LadinoUtils;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
@@ -88,10 +90,11 @@ public class DamageResolutionController {
 		// Configura o checkbox único (ao lado do botão Confirmar) apenas quando houver 1 alvo.
 		if (cbContraAtaqueUnico != null) {
 			cbContraAtaqueUnico.setSelected(false);
-						boolean unicoSemContra = mapaDanos.size() == 1
-					&& mapaDanos.keySet().iterator().next() instanceof br.com.dantesrpg.model.elementos.BarreiraDominio;
+			boolean unicoSemContra = mapaDanos.size() == 1
+					&& (mapaDanos.keySet().iterator().next() instanceof br.com.dantesrpg.model.elementos.BarreiraDominio
+							|| mapaDanos.keySet().iterator().next() instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel);
 			cbContraAtaqueUnico.setVisible(!multiAlvo && !unicoSemContra);
-			cbContraAtaqueUnico.setManaged(!multiAlvo && !(mapaDanos.size() == 1 && mapaDanos.keySet().iterator().next() instanceof br.com.dantesrpg.model.elementos.BarreiraDominio));
+			cbContraAtaqueUnico.setManaged(!multiAlvo && !unicoSemContra);
 		}
 
 		// --- CABEÇALHO ---
@@ -111,7 +114,8 @@ public class DamageResolutionController {
 			// Multi-alvo: cada linha ganha seu próprio checkbox logo abaixo do nome.
 			// Alvo único: só guardamos a referência do alvo (o checkbox está ao lado do botão).
 			if (multiAlvo) {
-								boolean isBarreira = alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio;
+				boolean isBarreira = alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio
+						|| alvo instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
 				CheckBox cbContra = isBarreira ? null : new CheckBox("Contra-Ataque");
 				if (!isBarreira) {
 				cbContra.setStyle("-fx-text-fill: #ffcc00; -fx-font-size: 11px;");
@@ -266,7 +270,8 @@ public class DamageResolutionController {
 			cmbReacao.getItems().addAll("Nada", "Esquiva", "Bloqueio");
 			cmbReacao.setValue("Nada");
 						cmbReacao.setPrefWidth(110);
-			if (alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio) {
+			if (alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio
+					|| alvo instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
 				cmbReacao.setDisable(true);
 			}
 
@@ -404,6 +409,9 @@ public class DamageResolutionController {
 			int quantidadeAfetada = obterQuantidadeTicksAfetados();
 			int indice = 0;
 			double danoTotal = 0;
+			boolean esquivouTudo = "Esquiva".equals(cmbReacao.getValue())
+					&& obterValorDado() >= (2 + ((atacante != null ? atacante.getGrau() : 0) * 2))
+					&& quantidadeAfetada >= eventosPrevistos().size();
 			for (DamageEvent evento : eventos) {
 				if (!alvo.isVivo()) break;
 				double dano = aplicarDanoFinal(evento, indice++ < quantidadeAfetada);
@@ -414,6 +422,15 @@ public class DamageResolutionController {
 						danoTotal += aplicarDanoFinal(copia, indice++ < quantidadeAfetada);
 					}
 				}
+			}
+			if (!esquivouTudo && alvo != null && LadinoUtils.estaEmStealthV2(alvo)) {
+				alvo.removerEfeito(LadinoUtils.EFEITO_STEALTH_V2);
+				System.out.println(">>> " + alvo.getNome() + " perdeu [Stealth V2] após ser atingido.");
+			}
+			if (!esquivouTudo && habilidade instanceof Retaliacao && !linhasDeDano.isEmpty()
+					&& this == linhasDeDano.get(0)
+					&& atacante != null && atacante.getEfeitosAtivos().containsKey(LadinoUtils.EFEITO_RETALIACAO)) {
+				LadinoUtils.consumirRetaliacao(atacante);
 			}
 			return danoTotal;
 		}

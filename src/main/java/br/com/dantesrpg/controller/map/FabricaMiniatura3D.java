@@ -12,8 +12,10 @@ import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.Box;
 import javafx.scene.shape.Cylinder;
+import javafx.scene.shape.MeshView;
 import javafx.scene.shape.Shape3D;
 import javafx.scene.shape.Sphere;
+import javafx.scene.shape.TriangleMesh;
 import javafx.scene.transform.Affine;
 import javafx.scene.transform.NonInvertibleTransformException;
 import javafx.scene.transform.Rotate;
@@ -37,6 +39,7 @@ public final class FabricaMiniatura3D {
     static final String CHAVE_FORMAS_BRILHANTES = "dantesrpg.modelo3d.formasBrilhantes";
     private static final String COR_PADRAO = "#9aa3ad";
     private final Map<String, PhongMaterial> materiais = new HashMap<>();
+    private final Map<String, TriangleMesh> malhas = new HashMap<>();
 
     public Group construirFigura(Modelo3DDef modelo) {
         return construirFigura(modelo, null);
@@ -854,6 +857,7 @@ public final class FabricaMiniatura3D {
 
     void limpar() {
         materiais.clear();
+        malhas.clear();
     }
 
     private Node construirPeca(Modelo3DDef.Peca peca, ContextoConstrucao contexto) {
@@ -875,18 +879,39 @@ public final class FabricaMiniatura3D {
             }
             case "box" -> {
                 Box b = new Box(Math.max(0.005, peca.getW()), Math.max(0.005, peca.getH()), Math.max(0.005, peca.getD()));
-                b.setMaterial(material(peca.getCor(), peca.isBrilho()));
+                b.setMaterial(material(peca.getCor(), peca.isBrilho(), peca.isGelo()));
                 no = b;
             }
             case "cylinder" -> {
                 Cylinder c = new Cylinder(Math.max(0.005, peca.getR()), Math.max(0.005, peca.getH()), peca.getDiv());
-                c.setMaterial(material(peca.getCor(), peca.isBrilho()));
+                c.setMaterial(material(peca.getCor(), peca.isBrilho(), peca.isGelo()));
                 no = c;
             }
             case "sphere" -> {
                 Sphere s = new Sphere(Math.max(0.005, peca.getR()), peca.getDiv());
-                s.setMaterial(material(peca.getCor(), peca.isBrilho()));
+                s.setMaterial(material(peca.getCor(), peca.isBrilho(), peca.isGelo()));
                 no = s;
+            }
+            case "cone" -> {
+                MeshView mv = new MeshView(malhaCone(
+                        Math.max(0.004, peca.getR()),
+                        peca.getRTopo(),
+                        Math.max(0.005, peca.getH()),
+                        Math.max(3, peca.getDiv()),
+                        peca.getTopoX(),
+                        peca.getTopoZ()));
+                mv.setMaterial(material(peca.getCor(), peca.isBrilho(), peca.isGelo()));
+                no = mv;
+            }
+            case "blade" -> {
+                MeshView mv = new MeshView(malhaBlade(
+                        Math.max(0.004, peca.getW()),
+                        Math.max(0.005, peca.getH()),
+                        Math.max(0.005, peca.getD()),
+                        peca.getTopoX(),
+                        peca.getTopoZ()));
+                mv.setMaterial(material(peca.getCor(), peca.isBrilho(), peca.isGelo()));
+                no = mv;
             }
             default -> {
                 return null;
@@ -896,8 +921,148 @@ public final class FabricaMiniatura3D {
         no.setTranslateY(peca.getY());
         no.setTranslateZ(peca.getZ());
         aplicarRotacoes(no, peca);
+        aplicarEscalaLocal(no, peca);
         contexto.registrarNo(peca, no);
         return no;
+    }
+
+    private void aplicarEscalaLocal(Node no, Modelo3DDef.Peca peca) {
+        double sx = peca.getSx();
+        double sy = peca.getSy();
+        double sz = peca.getSz();
+        if (Math.abs(sx - 1.0) > 1e-4 || Math.abs(sy - 1.0) > 1e-4 || Math.abs(sz - 1.0) > 1e-4) {
+            no.getTransforms().add(new Scale(sx, sy, sz, 0.0, 0.0, 0.0));
+        }
+    }
+
+    private TriangleMesh malhaCone(double rBase, double rTopo, double altura, int div, double topoX, double topoZ) {
+        String chave = String.format(Locale.ROOT, "cone:%.4f:%.4f:%.4f:%d:%.4f:%.4f",
+                rBase, rTopo, altura, div, topoX, topoZ);
+        return malhas.computeIfAbsent(chave, k -> construirMalhaCone(rBase, rTopo, altura, div, topoX, topoZ));
+    }
+
+    private static TriangleMesh construirMalhaCone(double rBase, double rTopo, double altura, int div,
+            double topoX, double topoZ) {
+        TriangleMesh mesh = new TriangleMesh();
+        mesh.getTexCoords().addAll(0f, 0f);
+        float yBase = (float) (altura * 0.5);
+        float yTopo = (float) (-altura * 0.5);
+        boolean pontiagudo = rTopo < 1e-4;
+
+        // Índices: 0..div-1 anel base; se pontiagudo: div = ápice, div+1 = centro base
+        // se frustum: div..2*div-1 = anel topo, 2*div = centro base, 2*div+1 = centro topo
+        int numPontos = pontiagudo ? (div + 2) : (div * 2 + 2);
+        float[] pontos = new float[numPontos * 3];
+        for (int i = 0; i < div; i++) {
+            double ang = (2.0 * Math.PI * i) / div;
+            double cos = Math.cos(ang);
+            double sin = Math.sin(ang);
+            pontos[i * 3] = (float) (rBase * cos);
+            pontos[i * 3 + 1] = yBase;
+            pontos[i * 3 + 2] = (float) (rBase * sin);
+            if (!pontiagudo) {
+                int ti = div + i;
+                pontos[ti * 3] = (float) (topoX + rTopo * cos);
+                pontos[ti * 3 + 1] = yTopo;
+                pontos[ti * 3 + 2] = (float) (topoZ + rTopo * sin);
+            }
+        }
+        int idxCentroBase;
+        if (pontiagudo) {
+            int idxApice = div;
+            pontos[idxApice * 3] = (float) topoX;
+            pontos[idxApice * 3 + 1] = yTopo;
+            pontos[idxApice * 3 + 2] = (float) topoZ;
+            idxCentroBase = div + 1;
+            pontos[idxCentroBase * 3] = 0f;
+            pontos[idxCentroBase * 3 + 1] = yBase;
+            pontos[idxCentroBase * 3 + 2] = 0f;
+        } else {
+            idxCentroBase = div * 2;
+            pontos[idxCentroBase * 3] = 0f;
+            pontos[idxCentroBase * 3 + 1] = yBase;
+            pontos[idxCentroBase * 3 + 2] = 0f;
+            int idxCentroTopo = div * 2 + 1;
+            pontos[idxCentroTopo * 3] = (float) topoX;
+            pontos[idxCentroTopo * 3 + 1] = yTopo;
+            pontos[idxCentroTopo * 3 + 2] = (float) topoZ;
+        }
+        mesh.getPoints().addAll(pontos);
+
+        int numFaces = pontiagudo ? (div * 2) : (div * 4);
+        int[] faces = new int[numFaces * 6];
+        int[] smooth = new int[numFaces];
+        int grupoLateral = div >= 8 ? 1 : 0;
+        int f = 0;
+        for (int i = 0; i < div; i++) {
+            int prox = (i + 1) % div;
+            if (pontiagudo) {
+                f = escreverFace(faces, smooth, f, i, prox, div, grupoLateral);
+                f = escreverFace(faces, smooth, f, idxCentroBase, prox, i, 2);
+            } else {
+                int ti = div + i;
+                int tProx = div + prox;
+                f = escreverFace(faces, smooth, f, i, prox, ti, grupoLateral);
+                f = escreverFace(faces, smooth, f, prox, tProx, ti, grupoLateral);
+                f = escreverFace(faces, smooth, f, idxCentroBase, prox, i, 2);
+                f = escreverFace(faces, smooth, f, idxCentroBase + 1, ti, tProx, 4);
+            }
+        }
+        mesh.getFaces().addAll(faces);
+        mesh.getFaceSmoothingGroups().addAll(smooth);
+        return mesh;
+    }
+
+    private TriangleMesh malhaBlade(double largura, double altura, double profundidade, double topoX, double topoZ) {
+        String chave = String.format(Locale.ROOT, "blade:%.4f:%.4f:%.4f:%.4f:%.4f",
+                largura, altura, profundidade, topoX, topoZ);
+        return malhas.computeIfAbsent(chave, k -> construirMalhaBlade(largura, altura, profundidade, topoX, topoZ));
+    }
+
+    private static TriangleMesh construirMalhaBlade(double largura, double altura, double profundidade,
+            double topoX, double topoZ) {
+        TriangleMesh mesh = new TriangleMesh();
+        mesh.getTexCoords().addAll(0f, 0f);
+        float hw = (float) (largura * 0.5);
+        float hh = (float) (altura * 0.5);
+        float hd = (float) (profundidade * 0.5);
+        float tx = (float) topoX;
+        float tz = (float) topoZ;
+        // 0: topo, 1: base, 2: frente(-Z), 3: tras(+Z), 4: esquerda(-X), 5: direita(+X)
+        mesh.getPoints().addAll(
+                tx, -hh, tz,
+                0f, hh, 0f,
+                0f, 0f, -hd,
+                0f, 0f, hd,
+                -hw, 0f, 0f,
+                hw, 0f, 0f
+        );
+        int[] faces = new int[8 * 6];
+        int[] smooth = new int[8];
+        int f = 0;
+        f = escreverFace(faces, smooth, f, 0, 2, 5, 0);
+        f = escreverFace(faces, smooth, f, 0, 5, 3, 0);
+        f = escreverFace(faces, smooth, f, 0, 3, 4, 0);
+        f = escreverFace(faces, smooth, f, 0, 4, 2, 0);
+        f = escreverFace(faces, smooth, f, 1, 5, 2, 0);
+        f = escreverFace(faces, smooth, f, 1, 3, 5, 0);
+        f = escreverFace(faces, smooth, f, 1, 4, 3, 0);
+        escreverFace(faces, smooth, f, 1, 2, 4, 0);
+        mesh.getFaces().addAll(faces);
+        mesh.getFaceSmoothingGroups().addAll(smooth);
+        return mesh;
+    }
+
+    private static int escreverFace(int[] faces, int[] smooth, int idxFace, int v0, int v1, int v2, int grupoSmooth) {
+        int base = idxFace * 6;
+        faces[base] = v0;
+        faces[base + 1] = 0;
+        faces[base + 2] = v1;
+        faces[base + 3] = 0;
+        faces[base + 4] = v2;
+        faces[base + 5] = 0;
+        smooth[idxFace] = grupoSmooth;
+        return idxFace + 1;
     }
 
     private void registrarAnimacoes(Group figura, Modelo3DDef modelo, ContextoConstrucao contexto) {
@@ -1047,8 +1212,13 @@ public final class FabricaMiniatura3D {
     }
 
     private PhongMaterial material(String corHex, boolean brilho) {
+        return material(corHex, brilho, false);
+    }
+
+    private PhongMaterial material(String corHex, boolean brilho, boolean gelo) {
         String corNormalizada = (corHex == null || corHex.isBlank()) ? COR_PADRAO : corHex.trim();
-        String chave = (brilho ? "glow:" : "std:") + corNormalizada.toLowerCase(Locale.ROOT);
+        String prefixo = brilho ? "glow:" : (gelo ? "ice:" : "std:");
+        String chave = prefixo + corNormalizada.toLowerCase(Locale.ROOT);
         return materiais.computeIfAbsent(chave, k -> {
             Color c;
             try {
@@ -1060,6 +1230,9 @@ public final class FabricaMiniatura3D {
             if (brilho) {
                 m.setSpecularColor(c.interpolate(Color.WHITE, 0.55));
                 m.setSpecularPower(4);
+            } else if (gelo) {
+                m.setSpecularColor(Color.web("#c8f4ff").interpolate(c, 0.25));
+                m.setSpecularPower(7);
             } else {
                 m.setSpecularColor(Color.color(0.22, 0.22, 0.22));
                 m.setSpecularPower(16);

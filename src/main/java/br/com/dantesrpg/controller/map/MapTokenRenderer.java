@@ -5,6 +5,7 @@ import br.com.dantesrpg.model.fantasmasnobres.TheMastersCall;
 import br.com.dantesrpg.model.map.Dominio;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.util.CharacterImageResolver;
+import br.com.dantesrpg.model.util.LadinoUtils;
 import javafx.scene.Node;
 import javafx.scene.control.Label;
 import javafx.scene.effect.GaussianBlur;
@@ -39,6 +40,7 @@ public class MapTokenRenderer {
 	private final Map<Node, Personagem> peaoParaPersonagem = new HashMap<>();
 	private final List<Node> peoesAtuais = new ArrayList<>();
 	private final List<Personagem> peoesAtualmenteDestacados = new ArrayList<>();
+	private final List<Pane> celulasParedesDestacadas = new ArrayList<>();
 	private final List<Pane> celulasAuraDarrell = new ArrayList<>();
 	private final List<Pane> celulasAuraRockDoSol = new ArrayList<>();
 	private final List<Pane> celulasAuraZero = new ArrayList<>();
@@ -365,6 +367,10 @@ public class MapTokenRenderer {
 			}
 		}
 		peoesAtualmenteDestacados.clear();
+		for (Pane cellDestacada : celulasParedesDestacadas) {
+			cellDestacada.getStyleClass().remove("alvo-parede-destacada");
+		}
+		celulasParedesDestacadas.clear();
 
 		for (Personagem alvo : alvos) {
 			Node peaoNode = getPeaoNode(alvo);
@@ -385,8 +391,9 @@ public class MapTokenRenderer {
 			} else {
 				if (alvo instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
 					Pane cell = celulasDoGrid.apply(alvo.getPosX(),alvo.getPosY());
-					if (cell != null) {
-						cell.setStyle("-fx-border-color: red; -fx-border-width: 3;");
+					if (cell != null && !cell.getStyleClass().contains("alvo-parede-destacada")) {
+						cell.getStyleClass().add("alvo-parede-destacada");
+						celulasParedesDestacadas.add(cell);
 					}
 				}
 			}
@@ -422,6 +429,15 @@ public class MapTokenRenderer {
 	 */
 	public void atualizarVisibilidadeDominios(Collection<Dominio> todosDominios,
 			Collection<Dominio> dominiosGrau1, Dominio focoInterior) {
+		atualizarVisibilidadeDominios(todosDominios, dominiosGrau1, focoInterior, null);
+	}
+
+	/**
+	 * Ajusta visibilidade e desfoque dos peões 2D conforme a perspectiva dos domínios ativos e Stealth V2.
+	 * Objetos destrutíveis do mapa original são ocultados dentro de qualquer domínio ativo.
+	 */
+	public void atualizarVisibilidadeDominios(Collection<Dominio> todosDominios,
+			Collection<Dominio> dominiosGrau1, Dominio focoInterior, Personagem atorTurnoVisual) {
 		if (peaoParaPersonagem.isEmpty()) {
 			return;
 		}
@@ -430,6 +446,10 @@ public class MapTokenRenderer {
 				Node node = entry.getKey();
 				Personagem p = entry.getValue();
 				if (p instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
+					node.setVisible(false);
+					continue;
+				}
+				if (LadinoUtils.deveOcultarNoTabuleiro(p, atorTurnoVisual)) {
 					node.setVisible(false);
 					continue;
 				}
@@ -454,6 +474,12 @@ public class MapTokenRenderer {
 					}
 				}
 				node.setVisible(!objetoEmDominio);
+				node.setOpacity(1.0);
+				node.setEffect(null);
+				continue;
+			}
+			if (LadinoUtils.deveOcultarNoTabuleiro(p, atorTurnoVisual)) {
+				node.setVisible(false);
 				node.setOpacity(1.0);
 				node.setEffect(null);
 				continue;
@@ -631,35 +657,13 @@ public class MapTokenRenderer {
 	private void desenharBarrasDeVidaObjetos(List<Personagem> combatentes) {
 		for (int x = 0; x < gridLargura; x++) {
 			for (int y = 0; y < gridAltura; y++) {
-				Pane cell = celulasDoGrid.apply(x,y);
+				Pane cell = celulasDoGrid.apply(x, y);
 				if (cell != null) {
 					cell.getChildren().removeIf(node -> node.getStyleClass().contains("obj-hp-bar"));
 				}
 			}
 		}
-		for (Personagem p : combatentes) {
-			if (p instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
-				if (p.getVidaAtual() < p.getVidaMaxima() && p.isVivo()) {
-					Pane cell = celulasDoGrid.apply(p.getPosX(),p.getPosY());
-					if (cell != null) {
-						double pct = (double) p.getVidaAtual() / (double) p.getVidaMaxima();
-
-						javafx.scene.shape.Rectangle bgBar = new javafx.scene.shape.Rectangle(5, 5, CELL_SIZE - 10, 6);
-						bgBar.setFill(Color.DARKRED);
-						bgBar.getStyleClass().add("obj-hp-bar");
-
-						javafx.scene.shape.Rectangle hpBar = new javafx.scene.shape.Rectangle(5, 5,
-								(CELL_SIZE - 10) * pct, 6);
-						if (pct > 0.5) hpBar.setFill(Color.LIME);
-						else if (pct > 0.25) hpBar.setFill(Color.ORANGE);
-						else hpBar.setFill(Color.RED);
-						hpBar.getStyleClass().add("obj-hp-bar");
-
-						cell.getChildren().addAll(bgBar, hpBar);
-					}
-				}
-			}
-		}
+		// Paredes e objetos são unificados e não exibem barras de vida no mapa.
 	}
 
 	// ========== LIMPEZA ==========

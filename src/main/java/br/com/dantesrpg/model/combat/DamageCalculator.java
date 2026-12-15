@@ -18,6 +18,7 @@ import br.com.dantesrpg.model.fantasmasnobres.GrandeRegente;
 import br.com.dantesrpg.model.util.DamageEvent;
 import br.com.dantesrpg.model.util.DiceRoller;
 import br.com.dantesrpg.model.util.ArmaduraUtils;
+import br.com.dantesrpg.model.util.LadinoUtils;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -45,7 +46,21 @@ public class DamageCalculator {
 
 	public int estimarDano(Personagem ator, Habilidade habilidade, Personagem alvo, int rolagemDadoAtributo,
 			int rolagemNatural, int rolagemTrocado) {
-		if (ator == null || ator.getArmaEquipada() == null)
+		if (ator == null)
+			return 0;
+		if (habilidade instanceof br.com.dantesrpg.model.habilidades.classe.Retaliacao) {
+			double acumulado = LadinoUtils.obterAcumuladoRetaliacao(ator);
+			acumulado *= Math.max(0.0, 1.0 + ator.getBonusDanoPercentual());
+			acumulado *= getMultiplicadorDanoDominio(ator);
+			if (LadinoUtils.estaEmStealth(ator)) {
+				acumulado *= 1.30;
+			}
+			if (alvo != null) {
+				acumulado *= LadinoUtils.getMultiplicadorDestruidorDeCampeoes(ator, alvo);
+			}
+			return (int) Math.ceil(Math.max(0.0, acumulado));
+		}
+		if (ator.getArmaEquipada() == null)
 			return 0;
 		Arma arma = ator.getArmaEquipada();
 
@@ -102,6 +117,9 @@ public class DamageCalculator {
 			}
 
 			dano *= multiplicadorHabilidade;
+			if (alvo != null) {
+				dano *= LadinoUtils.getMultiplicadorDestruidorDeCampeoes(ator, alvo);
+			}
 			dano *= modGolpePerfeito;
 
 			if (habilidade != null && habilidade.getNome().equals("Trocado")) {
@@ -120,6 +138,8 @@ public class DamageCalculator {
 			double multiplicadorHabilidade, TipoAcao tipoAcaoDano, Habilidade habilidade,
 			EstadoCombate estado, AcaoMestreInput input) {
 
+		boolean isAtaqueBasico = habilidade == null;
+		int ticksHabilidade = isAtaqueBasico ? 0 : habilidade.getTicksModificados(ator, input);
 		boolean estavaEmStealth = processarStealthInicial(ator);
 		boolean isTiroEspecial = processarTiroEspecial(ator);
 		List<Arma> armasDaAcao = resolverArmasDaAcao(ator, arma, habilidade, input);
@@ -131,9 +151,8 @@ public class DamageCalculator {
 
 		Map<Personagem, List<DamageEvent>> matrizDeDanos = new LinkedHashMap<>();
 
-		boolean isAtaqueBasico = habilidade == null;
 		List<Arma> armasDosTicksBasicos = isAtaqueBasico ? expandirArmasPorTicks(armasDaAcao) : List.of(armaPrincipal);
-		int ticksBase = isAtaqueBasico ? armasDosTicksBasicos.size() : habilidade.getTicksModificados(ator, input);
+		int ticksBase = isAtaqueBasico ? armasDosTicksBasicos.size() : ticksHabilidade;
 		double danoBaseHabilidade = (!isAtaqueBasico && armasDaAcao.size() >= 2)
 				? armasDaAcao.stream().mapToDouble(Arma::getDanoBase).sum() * 0.70
 				: -1.0;
@@ -198,6 +217,10 @@ public class DamageCalculator {
 			double multiplicadorHabilidadeAlvo = habilidade != null
 				? habilidade.getMultiplicadorModificado(ator, alvo, estado)
 				: multiplicadorHabilidade;
+			if (estavaEmStealth && habilidade instanceof br.com.dantesrpg.model.habilidades.classe.InvestidaTriunfante inv
+					&& !inv.isEvoluida()) {
+				multiplicadorHabilidadeAlvo = 3.0;
+			}
 
 			if (isAtaqueBasico) {
 				for (Arma armaDoTick : armasDaAcao) {
@@ -222,6 +245,8 @@ public class DamageCalculator {
 
 						double danoBruto = calcularDanoFinalTick(ator, armaDoTick, rolagemDadoAtributo, alvo, estado, input,
 								multiplicadorFinal, modCritico, fatorSorte, isTiroEspecial, danoBaseHabilidade);
+						danoBruto = aplicarMitigacaoStealthV2(danoBruto, alvo, true,
+								input != null && input.getModoAtaque() == ModoAtaque.FORTE, isCrit);
 						double danoLiquido = aplicarReducaoArmadura(danoBruto, ator, alvo, estado, armaDoTick);
 
 						String labelTick = (armasDaAcao.size() > 1 || baseTicksDaArma > 1)
@@ -254,6 +279,9 @@ public class DamageCalculator {
 							double modCrit = isCritRajada ? (1.0 + ator.getDanoCritico()) : 1.0;
 
 							double danoFinalRajada = danoRajadaUnitario * modCrit;
+							danoFinalRajada *= LadinoUtils.getMultiplicadorDestruidorDeCampeoes(ator, alvo);
+							danoFinalRajada = aplicarMitigacaoStealthV2(danoFinalRajada, alvo, true,
+									input != null && input.getModoAtaque() == ModoAtaque.FORTE, isCritRajada);
 							double danoLiquidoRajada = aplicarReducaoArmadura(danoFinalRajada, ator, alvo, estado, armaDoTick);
 
 							String labelRajada = (armasDaAcao.size() > 1)
@@ -286,6 +314,7 @@ public class DamageCalculator {
 
 					double danoBruto = calcularDanoFinalTick(ator, armaPrincipal, rolagemDadoAtributo, alvo, estado, input,
 							multiplicadorFinal, modCritico, fatorSorte, isTiroEspecial, danoBaseHabilidade);
+					danoBruto = aplicarMitigacaoStealthV2(danoBruto, alvo, false, false, isCrit);
 					double danoLiquido = aplicarReducaoArmadura(danoBruto, ator, alvo, estado, armaPrincipal);
 
 					String labelTick = prefixoArea + ((ticksBase > 1) ? "Hit " + (i + 1) : "Ataque");
@@ -334,6 +363,7 @@ public class DamageCalculator {
 			if (estavaEmStealth) {
 				System.out.println(">>> Stealth consumido antes do DeadEye.");
 			}
+			danoBruto = aplicarMitigacaoStealthV2(danoBruto, alvo, false, false, true);
 			double danoLiquido = aplicarReducaoArmadura(danoBruto, ator, alvo, estado, arma);
 			List<DamageEvent> eventos = new ArrayList<>();
 			eventos.add(criarEventoDano(danoLiquido, "DeadEye", true, ator, alvo, arma, input, estado,
@@ -394,6 +424,8 @@ public class DamageCalculator {
 			}
 
 			double danoBruto = danoCalculado * multiplicador;
+			danoBruto *= LadinoUtils.getMultiplicadorDestruidorDeCampeoes(ator, alvo);
+			danoBruto = aplicarMitigacaoStealthV2(danoBruto, alvo, false, false, isCrit);
 			double danoPosArmadura = aplicarReducaoArmadura(danoBruto, ator, alvo, estado);
 
 			List<DamageEvent> eventos = new ArrayList<>();
@@ -446,6 +478,7 @@ public class DamageCalculator {
 		dano *= getMultiplicadorBonusDanoComArma(ator, arma, alvo, estado, input);
 		dano *= modHabilidade;
 		dano *= modCritico;
+		dano *= LadinoUtils.getMultiplicadorDestruidorDeCampeoes(ator, alvo);
 		if (GrandeRegente.temReservaAtiva(ator, input)) {
 			dano *= 1.0 + 0.10 * GrandeRegente.obterMovimentoReservado(input);
 		}
@@ -652,6 +685,47 @@ public class DamageCalculator {
 		return new DamageEvent(danoEstimado, label, isCritico, onHit);
 	}
 
+	// ========== ARREMESSO (PAREDE / SER VIVO) ==========
+
+	/**
+	 * Calcula o dano bruto de arremesso seguindo a fórmula de dano padrão do sistema,
+	 * usando o HP do objeto arremessado como dano base da arma (dividido por 25 quando for ser vivo).
+	 */
+	public double calcularDanoArremessoBruto(Personagem ator, Personagem objetoArremessado,
+			int rolagemForcaFinal, int rolagemForcaBruta, int tipoDadoForca, Personagem alvoImpacto) {
+		if (ator == null || objetoArremessado == null) {
+			return 0.0;
+		}
+		boolean ehObjetoOuParede = objetoArremessado instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
+		double hpBase = Math.max(0.0, objetoArremessado.getVidaAtual());
+		double danoBaseArmaEquivalente = ehObjetoOuParede ? hpBase : (hpBase / 25.0);
+
+		double dano = danoBaseArmaEquivalente * (1.0 + (0.075 * Math.max(0, rolagemForcaFinal)));
+		dano *= (1.0 + ator.getSortePercentual());
+		dano *= Math.max(0.0, 1.0 + ator.getBonusDanoPercentual());
+		dano *= getMultiplicadorDanoDominio(ator);
+
+		if (tipoDadoForca > 0 && rolagemForcaBruta >= tipoDadoForca) {
+			dano *= 1.25;
+		}
+		if (alvoImpacto != null) {
+			dano *= LadinoUtils.getMultiplicadorDestruidorDeCampeoes(ator, alvoImpacto);
+		}
+		return Math.max(0.0, dano);
+	}
+
+	/** Calcula o dano líquido de arremesso contra um alvo específico após reduções de armadura/topor. */
+	public double calcularDanoArremessoLiquido(Personagem ator, Personagem objetoArremessado,
+			int rolagemForcaFinal, int rolagemForcaBruta, int tipoDadoForca,
+			Personagem alvoImpacto, EstadoCombate estado) {
+		double bruto = calcularDanoArremessoBruto(ator, objetoArremessado,
+				rolagemForcaFinal, rolagemForcaBruta, tipoDadoForca, alvoImpacto);
+		if (alvoImpacto == null) {
+			return bruto;
+		}
+		return aplicarReducaoArmadura(bruto, ator, alvoImpacto, estado, null);
+	}
+
 	// ========== HELPERS ==========
 
 	private List<Arma> resolverArmasDaAcao(Personagem ator, Arma armaFallback, Habilidade habilidade,
@@ -680,13 +754,106 @@ public class DamageCalculator {
 	}
 
 	private boolean processarStealthInicial(Personagem ator) {
-		if (ator.getEfeitosAtivos().containsKey("Stealth")) {
+		if (ator.getEfeitosAtivos().containsKey(LadinoUtils.EFEITO_STEALTH)) {
 			System.out.println(">>> " + ator.getNome() + " saiu do modo Stealth para atacar!");
-			ator.removerEfeito("Stealth");
+			ator.removerEfeito(LadinoUtils.EFEITO_STEALTH);
 			ator.recalcularAtributosEstatisticas();
 			return true;
 		}
+		if (LadinoUtils.estaEmStealthV2(ator)) {
+			System.out.println(">>> " + ator.getNome() + " ataca mantendo [Stealth V2]!");
+			return true;
+		}
 		return false;
+	}
+
+	private double aplicarMitigacaoStealthV2(double danoBruto, Personagem alvo, boolean ataqueBasico,
+			boolean golpePesado, boolean isCritico) {
+		if (!LadinoUtils.estaEmStealthV2(alvo)) {
+			return danoBruto;
+		}
+		boolean quebraComDano = (ataqueBasico && golpePesado) || (!ataqueBasico && isCritico);
+		return quebraComDano ? danoBruto * 0.10 : 0.0;
+	}
+
+	// ========== RETALIAÇÃO (LADINO V2) ==========
+
+	public void resolverRetaliacao(Personagem ator, List<Personagem> alvos, Habilidade habilidade,
+			AcaoMestreInput input, EstadoCombate estado) {
+		if (ator == null || alvos == null || alvos.isEmpty()) {
+			return;
+		}
+		Personagem alvoPrincipal = alvos.get(0);
+		if (!isAlvoValido(alvoPrincipal)) {
+			return;
+		}
+
+		boolean estavaEmStealth = LadinoUtils.estaEmStealth(ator);
+		processarStealthInicial(ator);
+
+		double acumulado = LadinoUtils.obterAcumuladoRetaliacao(ator);
+		double danoCalculado = acumulado * Math.max(0.0, 1.0 + ator.getBonusDanoPercentual())
+				* getMultiplicadorDanoDominio(ator);
+		if (estavaEmStealth) {
+			danoCalculado *= 1.30;
+		}
+
+		Boolean criticoManual = input != null ? input.getCriticoManual() : null;
+		boolean isCrit = criticoManual != null ? criticoManual : (Math.random() < ator.getTaxaCritica());
+		if (isCrit) {
+			danoCalculado *= (1.0 + ator.getDanoCritico());
+		}
+
+		danoCalculado *= LadinoUtils.getMultiplicadorDestruidorDeCampeoes(ator, alvoPrincipal);
+		danoCalculado = aplicarMitigacaoStealthV2(danoCalculado, alvoPrincipal, false, false, isCrit);
+
+		Arma armaPrincipal = ator.getArmaEquipada();
+		double danoPrincipal = aplicarReducaoArmadura(danoCalculado, ator, alvoPrincipal, estado, armaPrincipal);
+		double danoArea = Math.max(0.0, danoPrincipal * 0.25);
+
+		Map<Personagem, List<DamageEvent>> matrizDeDanos = new LinkedHashMap<>();
+		java.util.function.Consumer<Double> onHitPrincipal = (danoRealPosResolucao) -> {
+			LadinoUtils.consumirRetaliacao(ator);
+			LadinoUtils.empurrarAliadosNaEsfera(ator, alvoPrincipal, estado, combatManager);
+			combatManager.getEffectProcessor().processarHooksDeSistema(ator, alvoPrincipal, armaPrincipal, input,
+					danoRealPosResolucao, estado, 1.0, isCrit);
+		};
+		matrizDeDanos.put(alvoPrincipal,
+				new ArrayList<>(List.of(new DamageEvent(danoPrincipal, "Retaliação", isCrit, onHitPrincipal))));
+
+		for (Personagem vizinho : LadinoUtils.encontrarAlvosNaEsferaRetaliacao(ator, alvoPrincipal, estado, combatManager)) {
+			boolean mesmoLado = ator.getFaccao() != null && ator.getFaccao().equals(vizinho.getFaccao());
+			if (mesmoLado || !isAlvoValido(vizinho)) {
+				continue;
+			}
+			double danoVizinho = aplicarMitigacaoStealthV2(danoArea, vizinho, false, false, false);
+			matrizDeDanos.put(vizinho, new ArrayList<>(List.of(
+					new DamageEvent(danoVizinho, "Onda Retaliação", false, null))));
+		}
+
+		if (getController() != null) {
+			getController().abrirJanelaResolucao(ator, new ArrayList<>(matrizDeDanos.keySet()), habilidade, matrizDeDanos);
+		} else {
+			if (danoPrincipal > 0) {
+				combatManager.getDamageApplicator().aplicarDanoAoAlvoResolvido(ator, alvoPrincipal, danoPrincipal,
+						false, TipoAcao.HABILIDADE, estado, 0);
+				onHitPrincipal.accept(danoPrincipal);
+			} else {
+				LadinoUtils.consumirRetaliacao(ator);
+				LadinoUtils.empurrarAliadosNaEsfera(ator, alvoPrincipal, estado, combatManager);
+			}
+			for (Map.Entry<Personagem, List<DamageEvent>> entry : matrizDeDanos.entrySet()) {
+				if (entry.getKey() == alvoPrincipal) {
+					continue;
+				}
+				for (DamageEvent ev : entry.getValue()) {
+					if (ev.getValorDano() > 0) {
+						combatManager.getDamageApplicator().aplicarDanoAoAlvoResolvido(ator, entry.getKey(),
+								ev.getValorDano(), false, TipoAcao.HABILIDADE, estado, 0);
+					}
+				}
+			}
+		}
 	}
 
 	private boolean processarTiroEspecial(Personagem ator) {

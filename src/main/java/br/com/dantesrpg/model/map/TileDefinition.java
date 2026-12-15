@@ -1,5 +1,9 @@
 package br.com.dantesrpg.model.map;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 /**
  * POJO que representa a definição de um tipo de tile/bloco do mapa.
  * Deserializado diretamente do tile_registry.json via Gson.
@@ -11,11 +15,14 @@ public class TileDefinition {
 	private String cssClass;
 	private RGBColor rgb;
 	private String terrainType;
+	private String terrainCategory;
 	private boolean walkable;
 	private boolean wall;
+	private int hp;
 	private String category;
 	private String texturePath;
 	private EffectConfig effect;
+	private List<EffectConfig> effects;
 
 	// --- Getters ---
 
@@ -39,12 +46,23 @@ public class TileDefinition {
 		return terrainType;
 	}
 
+	public String getTerrainCategory() {
+		return terrainCategory;
+	}
+
 	public boolean isWalkable() {
 		return walkable;
 	}
 
 	public boolean isWall() {
 		return wall;
+	}
+
+	public int getHp() {
+		if (hp > 0) {
+			return hp;
+		}
+		return isParedeTile() ? 50 : 0;
 	}
 
 	public String getCategory() {
@@ -57,6 +75,56 @@ public class TileDefinition {
 
 	public EffectConfig getEffect() {
 		return effect;
+	}
+
+	public List<EffectConfig> getEffects() {
+		return effects == null ? List.of() : Collections.unmodifiableList(effects);
+	}
+
+	/** Retorna todos os efeitos configurados para este tile (campo singular e lista). */
+	public List<EffectConfig> getAllEffects() {
+		List<EffectConfig> lista = new ArrayList<>();
+		if (effect != null) {
+			lista.add(effect);
+		}
+		if (effects != null) {
+			for (EffectConfig cfg : effects) {
+				if (cfg != null) {
+					lista.add(cfg);
+				}
+			}
+		}
+		return Collections.unmodifiableList(lista);
+	}
+
+	/** Resolve a categoria semântica de terreno (CHAO, CHAO_ESPECIAL, SOBREPOSICAO, PAREDE). */
+	public TerrainData.CategoriaTerreno resolverCategoriaTerreno() {
+		if (terrainCategory != null && !terrainCategory.isBlank()) {
+			try {
+				return TerrainData.CategoriaTerreno.valueOf(terrainCategory.trim().toUpperCase());
+			} catch (IllegalArgumentException ignored) {
+			}
+		}
+		if (wall || !walkable || "PAREDE".equalsIgnoreCase(terrainType) || "OBJETO".equalsIgnoreCase(terrainType)) {
+			return TerrainData.CategoriaTerreno.PAREDE;
+		}
+		if ("Sobreposição".equalsIgnoreCase(category) || "SOBREPOSICAO".equalsIgnoreCase(category)) {
+			return TerrainData.CategoriaTerreno.SOBREPOSICAO;
+		}
+		if (!getAllEffects().isEmpty()) {
+			return TerrainData.CategoriaTerreno.CHAO_ESPECIAL;
+		}
+		if (terrainType != null && !terrainType.isBlank()) {
+			try {
+				return TerrainData.TipoTerreno.valueOf(terrainType.trim().toUpperCase()).getCategoriaPadrao();
+			} catch (IllegalArgumentException ignored) {
+			}
+		}
+		return TerrainData.CategoriaTerreno.CHAO;
+	}
+
+	public boolean isParedeTile() {
+		return resolverCategoriaTerreno() == TerrainData.CategoriaTerreno.PAREDE;
 	}
 
 	/**

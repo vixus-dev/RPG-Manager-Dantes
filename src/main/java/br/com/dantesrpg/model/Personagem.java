@@ -217,9 +217,7 @@ public class Personagem {
 		}
 
 		recalcularAtributosEstatisticas();
-		this.vidaMaxima = (double) vidaMaximaBase;
 		this.vidaAtual = this.vidaMaxima;
-		this.manaMaxima = 6 + (this.atributosFinais.getOrDefault(Atributo.INSPIRACAO, 1) / 2);
 		this.manaAtual = this.manaMaxima;
 		this.contadorTU = 0;
 	}
@@ -291,7 +289,7 @@ public class Personagem {
 		this.reducaoDanoTopor = 0.0;
 		this.reducaoDoTTopor = 0.0;
 		this.reducaoCuraPercentual = 0.0;
-		this.vidaMaxima = this.vidaMaximaBase;
+		this.vidaMaxima = getHpBaseEfetivo();
 		this.atributosFinais = new EnumMap<>(Atributo.class);
 		if (this.atributosBase != null) this.atributosFinais.putAll(this.atributosBase);
 	}
@@ -373,7 +371,15 @@ public class Personagem {
 	}
 
 	private void recalcularManaBase() {
-		this.manaMaxima = this.manaMaximaBase + (this.atributosFinais.getOrDefault(Atributo.INSPIRACAO, 1) / 2.0);
+		this.manaMaxima = this.manaMaximaBase + calcularBonusManaPorAtributo();
+	}
+
+	private int calcularBonusManaPorAtributo() {
+		Atributo atrMana = (this.raca != null && this.raca.usaEnduranceParaMana())
+				? Atributo.ENDURANCE
+				: Atributo.INSPIRACAO;
+		int valor = this.atributosFinais != null ? this.atributosFinais.getOrDefault(atrMana, 1) : 1;
+		return Math.max(0, valor / 2);
 	}
 
 	private void aplicarModificadoresDeEquipamento() {
@@ -445,8 +451,9 @@ public class Personagem {
 			}
 		}
 
-		// Raça: reduções e bônus de armadura
+		// Raça: reduções, taxa crítica e bônus de armadura
 		if (this.raca != null) {
+			this.taxaCritica += this.raca.getBonusTaxaCritica(this);
 			this.vidaMaxima -= this.raca.getReducaoHpMaximo(this);
 			double bonusArmPct = this.raca.getBonusArmaduraPercentual(this);
 			if (bonusArmPct > 0) {
@@ -458,17 +465,28 @@ public class Personagem {
 		boolean protegeDefesa = protegeReducaoDefesa();
 		if (this.efeitosAtivos != null) {
 			double bonusArmaduraPercentualEfeito = 0.0;
+			double bonusMovimentoPercentualEfeito = 0.0;
 			for (Efeito e : this.efeitosAtivos.values()) {
-				if (e.getModificadores() != null && e.getModificadores().containsKey("BONUS_ARMADURA_PERCENTUAL")) {
+				if (e.getModificadores() == null) {
+					continue;
+				}
+				if (e.getModificadores().containsKey("BONUS_ARMADURA_PERCENTUAL")) {
 					double bonusPct = e.getModificadores().get("BONUS_ARMADURA_PERCENTUAL");
-					if (protegeDefesa && bonusPct < 0) {
-						continue;
+					if (!protegeDefesa || bonusPct >= 0) {
+						bonusArmaduraPercentualEfeito += bonusPct;
 					}
-					bonusArmaduraPercentualEfeito += bonusPct;
+				}
+				if (e.getModificadores().containsKey("MOVIMENTO_PERCENTUAL")) {
+					bonusMovimentoPercentualEfeito += e.getModificadores().get("MOVIMENTO_PERCENTUAL");
 				}
 			}
 			if (bonusArmaduraPercentualEfeito != 0.0) {
 				this.armaduraTotal += (int) (this.armaduraTotal * bonusArmaduraPercentualEfeito);
+			}
+			if (this.movimento > 0 && bonusMovimentoPercentualEfeito != 0.0) {
+				double fatorMovimento = Math.max(0.0, 1.0 + bonusMovimentoPercentualEfeito);
+				int movimentoAjustado = (int) Math.round(this.movimento * fatorMovimento);
+				this.movimento = fatorMovimento > 0.0 ? Math.max(1, movimentoAjustado) : 0;
 			}
 		}
 
@@ -1234,6 +1252,11 @@ public class Personagem {
 		return vidaMaximaBase;
 	}
 
+	public double getHpBaseEfetivo() {
+		double bonusRacial = this.raca != null ? this.raca.getBonusHpBase(this) : 0.0;
+		return Math.max(0.0, this.vidaMaximaBase + bonusRacial);
+	}
+
 	public Arma getArmaEquipada() {
 		List<Arma> armas = getArmasEquipadas();
 		return armas.isEmpty() ? null : armas.get(0);
@@ -1422,7 +1445,7 @@ public class Personagem {
 
 	public void setManaMaxima(double manaMaxima) {
 		this.manaMaximaBase = manaMaxima;
-		this.manaMaxima = this.manaMaximaBase + (this.atributosFinais.getOrDefault(Atributo.INSPIRACAO, 1) / 2.0);
+		recalcularManaBase();
 	}
 
 	/**

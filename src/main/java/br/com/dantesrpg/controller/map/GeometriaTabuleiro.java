@@ -31,14 +31,81 @@ public final class GeometriaTabuleiro {
                 if (!c.vizinhos()[3]) muro.quad(coord, x+1, 0, z, x+1, 0, z+1, x+1, -1, z+1, x+1, -1, z);
             }
             int camada = 0;
-            for (String marca : c.marcas()) {
+            float alturaBase = c.parede() ? -1.012f : -.012f;
+            int idxOverlay = 0;
+            int idxDominio = 0;
+            int idxAura = 0;
+            int idxDestaque = 0;
+            int idxAlcance = 0;
+            for (String marca : ordenarMarcasPorPrioridade(c.marcas())) {
                 Construtor overlay = grupos.computeIfAbsent("marca:"+marca, k -> new Construtor(k, false));
-                float altura = -.012f - .003f * camada++;
+                int prio = prioridadeMarca(marca);
+                float altura;
+                if (c.parede()) {
+                    altura = alturaBase - .005f * camada++;
+                } else {
+                    altura = switch (prio) {
+                        case 0 -> -.012f - .003f * idxOverlay++;
+                        case 1 -> -.028f - .003f * idxDominio++;
+                        case 2 -> -.042f - .003f * idxAura++;
+                        case 3 -> -.056f - .003f * idxDestaque++;
+                        default -> -.070f - .003f * idxAlcance++;
+                    };
+                }
                 overlay.quad(coord, x+.05f, altura, z+.05f, x+.95f, altura, z+.05f,
                         x+.95f, altura, z+.95f, x+.05f, altura, z+.95f);
             }
         }
-        return grupos.values().stream().map(Construtor::finalizar).toList();
+        List<Dados> resultado = new ArrayList<>(grupos.values().stream().map(Construtor::finalizar).toList());
+        resultado.sort(Comparator.comparingInt(d -> prioridadeGrupo3D(d.material(), d.parede())));
+        return resultado;
+    }
+
+    private static int prioridadeGrupo3D(String material, boolean parede) {
+        if (material == null) {
+            return 0;
+        }
+        if (!material.startsWith("marca:") && !material.startsWith("preview:")) {
+            return parede ? 1 : 0;
+        }
+        if (material.startsWith("marca:")) {
+            return 2 + prioridadeMarca(material.substring("marca:".length()));
+        }
+        return 10;
+    }
+
+    /** Ordena marcas de camada do fundo para o topo: Overlays -> Domínios -> Auras -> Destaques -> Movimentação/Ataque. */
+    public static List<String> ordenarMarcasPorPrioridade(List<String> marcas) {
+        if (marcas == null || marcas.size() <= 1) {
+            return marcas == null ? List.of() : marcas;
+        }
+        List<String> ordenadas = new ArrayList<>(marcas);
+        ordenadas.sort(Comparator.comparingInt(GeometriaTabuleiro::prioridadeMarca));
+        return ordenadas;
+    }
+
+    private static int prioridadeMarca(String marca) {
+        if (marca == null) {
+            return 0;
+        }
+        if (marca.contains("movimento-alcance") || marca.contains("ataque-alcance")
+                || marca.equals("movimento") || marca.startsWith("ataque-")) {
+            return 4;
+        }
+        if (marca.startsWith("arremesso-") || marca.equals("alvo-parede-destacada")
+                || marca.startsWith("alcance-")) {
+            return 3;
+        }
+        if (marca.startsWith("zona-aura-")) {
+            return 2;
+        }
+        if (marca.startsWith("zona-dominio-") || marca.startsWith("fimbulwinter-") || marca.contains("hougou")) {
+            return 1;
+        }
+        if (marca.startsWith("efeito:") || marca.equals("tempestade-agua-overlay") || marca.startsWith("effect-")) {
+            return 0;
+        }
+        return 1;
     }
 
     public static Dados marcacao(Collection<CoordenadaMapa> celulas, String nome) {

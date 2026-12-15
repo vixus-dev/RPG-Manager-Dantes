@@ -37,6 +37,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     private double velocidade = 8, velocidadeRotacao = -20;
     private long ultimoQuadro;
     private Personagem atorTravado;
+    private Personagem atorTurnoVisual;
     private ToggleButton modoLivre;
     private final AnimationTimer movimentoCamera = new AnimationTimer() {
         @Override public void handle(long agora) {
@@ -50,6 +51,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
                 }
                 avancarAnimacoesQuebra(dtAnim);
                 avancarAnimacoesDominios(dtAnim);
+                avancarAnimacaoChamas3D(agora);
             }
             if (actorLock) {
                 if (atorTravado != null) centralizar(atorTravado);
@@ -106,6 +108,12 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     private double distancia = 30, ancoraX, ancoraY;
     private boolean arrastou;
     private CoordenadaMapa ultimoHover;
+    private BooleanSupplier modoArremessoAtivo = () -> false;
+    private BiConsumer<Integer, Integer> arremessoDragPreview;
+    private BiConsumer<Integer, Integer> arremessoDragConfirm;
+    private boolean arrastandoArremesso3D;
+    private double ancoraArremessoX, ancoraArremessoY;
+    private Runnable aoReposicionarLegendas;
     private final AnimationTimer legendasAnimadas = new AnimationTimer() {
         @Override public void handle(long now) {
             posicionarLegendas();
@@ -143,6 +151,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         recorteTokens.heightProperty().bind(legendas.heightProperty()); legendas.setClip(recorteTokens);
         legendas.addEventHandler(MouseEvent.MOUSE_PRESSED,e -> cena.fireEvent(e.copyFor(cena,cena)));
         legendas.addEventHandler(MouseEvent.MOUSE_DRAGGED,e -> cena.fireEvent(e.copyFor(cena,cena)));
+        legendas.addEventHandler(MouseEvent.MOUSE_RELEASED,e -> cena.fireEvent(e.copyFor(cena,cena)));
         legendas.setOnScroll(e -> { cena.fireEvent(e.copyFor(cena,cena)); e.consume(); });
         preview.setMouseTransparent(true);
         controles.visibleProperty().bind(raiz.visibleProperty());
@@ -232,9 +241,17 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         return cameraRig.localToParent(camera.getTranslateX(), camera.getTranslateY(), camera.getTranslateZ());
     }
 
+    public boolean isAnimar() { return animar; }
+    public void setAnimar(boolean valor) {
+        this.animar = valor;
+        if (!valor) {
+            finalizarMovimentos();
+        }
+    }
+
     /** Avança as animações contínuas dos cenários 3D de domínios ativos. */
     public void avancarAnimacoesDominios(double dt) {
-        if (fechado || cenariosAtivos.isEmpty() || !Double.isFinite(dt) || dt <= 0.0) {
+        if (fechado || !animar || cenariosAtivos.isEmpty() || !Double.isFinite(dt) || dt <= 0.0) {
             return;
         }
         double passo = Math.min(dt, 0.05);
@@ -321,10 +338,10 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
             for(int x=bloco.x()*16;x<Math.min(estado.getLargura(),bloco.x()*16+16);x++)
                 for(int y=bloco.y()*16;y<Math.min(estado.getAltura(),bloco.y()*16+16);y++) {
                     List<String> marcas=new ArrayList<>(estado.getMarcas(x,y));
-                    var efeito=estado.getEfeito(x,y); if(efeito!=null) marcas.add("efeito:"+efeito.getTipo().name());
+                    marcas.addAll(resolverMarcasEfeitoSolo(x, y));
                     Set<String> cssOcultos = cssDominioOcultoPorCelula.get(Dominio.coordKey(x, y));
                     marcas.removeIf(m -> !(m.contains("alcance") || m.startsWith("zona-") || m.startsWith("efeito:")
-                            || m.equals("tempestade-agua-overlay"))
+                            || m.equals("tempestade-agua-overlay") || m.startsWith("arremesso-") || m.equals("alvo-parede-destacada"))
                             || (cssOcultos != null && cssOcultos.contains(m)));
                     boolean parede=paredeVisual(x,y);
                     copia.add(new GeometriaTabuleiro.Celula(x,y,estado.getTile(x,y).getId(),parede,
@@ -352,9 +369,45 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         }
         mensagem.setText("Preparando tabuleiro…"); mensagem.setVisible(!pendentes.isEmpty());
     }
+    private List<String> resolverMarcasEfeitoSolo(int x, int y) {
+        List<String> marcasEfeito = new ArrayList<>();
+        if (estado.isCarvaoAceso(x, y)) {
+            marcasEfeito.add("efeito:CARVAO_FOGO");
+        }
+        for (var ef : estado.getEfeitosBase(x, y)) {
+            if (ef != null && ef.getTipo() == TerrainData.TipoEfeitoSolo.FOGO
+                    && ef.isPermanente()
+                    && estado.getTerreno(x, y) == TerrainData.TipoTerreno.CARVAO) {
+                if (!marcasEfeito.contains("efeito:CARVAO_FOGO")) {
+                    marcasEfeito.add("efeito:CARVAO_FOGO");
+                }
+            }
+        }
+        for (var ef : estado.getSobreposicoes(x, y)) {
+            if (ef != null) {
+                String marca = "efeito:" + ef.getTipo().name();
+                if (!marcasEfeito.contains(marca)) {
+                    marcasEfeito.add(marca);
+                }
+            }
+        }
+        if (marcasEfeito.isEmpty()) {
+            var legado = estado.getEfeito(x, y);
+            if (legado != null) {
+                if (legado.getTipo() == TerrainData.TipoEfeitoSolo.FOGO
+                        && legado.isPermanente()
+                        && estado.getTerreno(x, y) == TerrainData.TipoTerreno.CARVAO) {
+                    marcasEfeito.add("efeito:CARVAO_FOGO");
+                } else {
+                    marcasEfeito.add("efeito:" + legado.getTipo().name());
+                }
+            }
+        }
+        return marcasEfeito;
+    }
+
     private boolean paredeVisual(int x,int y) {
         return estado.contem(x,y) && estado.isParede(x,y)
-                && estado.getTerreno(x,y)!=TerrainData.TipoTerreno.OBJETO
                 && !celulasParedesConvertidas.contains(Dominio.coordKey(x, y));
     }
     private MeshView criarMalha(GeometriaTabuleiro.Dados d) {
@@ -362,7 +415,12 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         mesh.getPoints().setAll(d.pontos()); mesh.getTexCoords().setAll(0,0,1,0,1,1,0,1); mesh.getFaces().setAll(d.faces());
         MeshView view=new MeshView(mesh); view.setMaterial(material(d.material())); view.setUserData(d);
         if(d.material().startsWith("marca:") || d.material().startsWith("preview:")) {
-            view.setMouseTransparent(true); view.setOpacity(cor(d.material()).getOpacity());
+            view.setMouseTransparent(true);
+            double opacidade = (d.material().contains("movimento") || d.material().contains("ataque-alcance")
+                    || d.material().startsWith("marca:zona-aura-"))
+                    ? 0.99
+                    : cor(d.material()).getOpacity();
+            view.setOpacity(opacidade);
             if(d.material().startsWith("preview:mascara-")) view.setCullFace(CullFace.NONE);
         }
         if(d.parede()) view.setScaleY(paredesBaixas?.18:1);
@@ -372,7 +430,61 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         return materiais.computeIfAbsent(chave,k -> {
             Color cor=cor(k);
             PhongMaterial m=new PhongMaterial(Color.color(cor.getRed(),cor.getGreen(),cor.getBlue()));
-            if(!k.startsWith("marca:") && !k.startsWith("preview:")) {
+            if (k.equals("marca:efeito:CARVAO_FOGO") || k.equals("marca:efeito:FOGO")) {
+                var imagem = br.com.dantesrpg.model.util.ImageCache.get("/effects/fire_ground_overlay.png", 128, 128);
+                if (imagem != null) {
+                    m.setDiffuseMap(imagem);
+                    m.setDiffuseColor(Color.WHITE);
+                }
+                m.setSelfIlluminationMap(DominioVisualUtil.criarTexturaSolida(
+                        k.equals("marca:efeito:CARVAO_FOGO") ? Color.rgb(255, 110, 24) : Color.rgb(255, 90, 18)));
+                m.setSpecularColor(Color.rgb(255, 190, 90));
+                m.setSpecularPower(16.0);
+            } else if (k.equals("marca:efeito:FOGO_AMALDICOADO")) {
+                var imagem = br.com.dantesrpg.model.util.ImageCache.get("/effects/cusedFireOverlay.png", 128, 128);
+                if (imagem != null) {
+                    m.setDiffuseMap(imagem);
+                    m.setDiffuseColor(Color.WHITE);
+                }
+                m.setSelfIlluminationMap(DominioVisualUtil.criarTexturaSolida(Color.rgb(165, 55, 255)));
+            } else if (k.equals("marca:efeito:ACIDO")) {
+                var imagem = br.com.dantesrpg.model.util.ImageCache.get("/effects/acid_pool.png", 128, 128);
+                if (imagem != null) { m.setDiffuseMap(imagem); m.setDiffuseColor(Color.WHITE); }
+            } else if (k.equals("marca:efeito:GAS")) {
+                var imagem = br.com.dantesrpg.model.util.ImageCache.get("/effects/gas_cloud.png", 128, 128);
+                if (imagem != null) { m.setDiffuseMap(imagem); m.setDiffuseColor(Color.WHITE); }
+            } else if (k.equals("marca:efeito:PORTAL")) {
+                var imagem = br.com.dantesrpg.model.util.ImageCache.get("/effects/portal_vergil.png", 128, 128);
+                if (imagem != null) { m.setDiffuseMap(imagem); m.setDiffuseColor(Color.WHITE); }
+            } else if (k.equals("marca:efeito:VENENO")) {
+                var imagem = br.com.dantesrpg.model.util.ImageCache.get("/effects/veneno.png", 128, 128);
+                if (imagem != null) { m.setDiffuseMap(imagem); m.setDiffuseColor(Color.WHITE); }
+            } else if (k.equals("marca:efeito:NEVE")) {
+                var imagem = br.com.dantesrpg.model.util.ImageCache.get("/effects/neve_overlay.png", 128, 128);
+                if (imagem != null) { m.setDiffuseMap(imagem); m.setDiffuseColor(Color.WHITE); }
+            } else if (k.startsWith("marca:movimento")) {
+                m.setDiffuseMap(criarTexturaTileBordaSolida(
+                        Color.rgb(52, 188, 255, 1.0), Color.rgb(18, 132, 255, 0.22), 7));
+                m.setDiffuseColor(Color.WHITE);
+            } else if (k.contains("ataque-alcance-ranged")) {
+                m.setDiffuseMap(criarTexturaTileBordaSolida(
+                        Color.rgb(255, 118, 42, 1.0), Color.rgb(255, 96, 24, 0.22), 7));
+                m.setDiffuseColor(Color.WHITE);
+            } else if (k.contains("ataque-alcance-aoe")) {
+                m.setDiffuseMap(criarTexturaTileBordaSolida(
+                        Color.rgb(245, 72, 255, 1.0), Color.rgb(232, 36, 255, 0.22), 7));
+                m.setDiffuseColor(Color.WHITE);
+            } else if (k.contains("ataque-alcance")) {
+                m.setDiffuseMap(criarTexturaTileBordaSolida(
+                        Color.rgb(255, 54, 54, 1.0), Color.rgb(255, 34, 34, 0.22), 7));
+                m.setDiffuseColor(Color.WHITE);
+            } else if (k.startsWith("marca:zona-aura-")) {
+                Color c = cor(k);
+                Color borda = Color.color(c.getRed(), c.getGreen(), c.getBlue(), 0.94);
+                Color miolo = Color.color(c.getRed(), c.getGreen(), c.getBlue(), 0.30);
+                m.setDiffuseMap(criarTexturaTileBordaSolida(borda, miolo, 7));
+                m.setDiffuseColor(Color.WHITE);
+            } else if(!k.startsWith("marca:") && !k.startsWith("preview:")) {
                 var tile=TileRegistry.getInstance().getById(k.startsWith("parede:")?k.substring(7):k);
                 if(tile!=null && tile.getTexturePath()!=null && !tile.getTexturePath().isBlank()) {
                     String caminho=tile.getTexturePath();
@@ -390,11 +502,29 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     private Color cor(String chave) {
         if(chave.startsWith("marca:") || chave.startsWith("preview:")) {
             if(chave.equals("preview:mascara-contorno")) return Color.color(.88,.7,1,.92);
-            if(chave.contains("movimento")) return Color.color(.08,.48,1,.55);
-            if(chave.contains("ataque-alcance")) return Color.color(1,.12,.12,.52);
+            if(chave.contains("movimento")) return Color.color(.12,.68,1,.99);
+            if(chave.contains("ataque-alcance-ranged")) return Color.color(1,.46,.16,.99);
+            if(chave.contains("ataque-alcance-aoe")) return Color.color(.94,.28,1,.99);
+            if(chave.contains("ataque-alcance")) return Color.color(1,.20,.20,.99);
+            if(chave.contains("zona-aura-darrell")) return Color.color(0,1,.4,.42);
+            if(chave.contains("zona-aura-rock-do-sol")) return Color.color(1,.1,.1,.42);
+            if(chave.contains("zona-aura-zero")) return Color.color(.4,0,.8,.44);
+            if(chave.contains("zona-aura-bad-omen")) return Color.color(.55,0,0,.44);
+            if(chave.contains("zona-aura-sangue")) return Color.color(.55,.08,.35,.44);
+            if(chave.contains("zona-aura-master-call-crash")) return Color.color(.65,0,0,.46);
+            if(chave.contains("zona-aura-master-call")) return Color.color(.18,.86,.42,.42);
             if(chave.contains("colisao")) return Color.color(1,.18,.15,.8);
+            if(chave.contains("arremesso-selecionado")) return Color.color(1,.78,.1,.88);
+            if(chave.contains("arremesso-adjacente")) return Color.color(1,.58,.15,.52);
+            if(chave.contains("arremesso")) return Color.color(1,.7,.15,.72);
+            if(chave.contains("alvo-parede-destacada")) return Color.color(1,.15,.15,.78);
             if(chave.contains("empuxo") || chave.contains("epicentro")) return Color.color(1,.68,.15,.8);
-            if(chave.contains("FOGO")) return Color.color(1,.3,.08,.55);
+            if(chave.contains("CARVAO_FOGO")) return Color.color(1,.28,.04,.72);
+            if(chave.contains("FOGO_AMALDICOADO")) return Color.color(.62,.22,.95,.68);
+            if(chave.contains("FOGO")) return Color.color(1,.32,.08,.65);
+            if(chave.contains("PORTAL")) return Color.color(.1,.85,.95,.68);
+            if(chave.contains("VENENO")) return Color.color(.55,.2,.85,.62);
+            if(chave.contains("NEVE")) return Color.color(.88,.96,1,.74);
             if(chave.contains("hougou")) return Color.color(.48,.22,.85,.42);
             if(chave.contains("AGUA") || chave.contains("agua")) return Color.color(.1,.55,1,.45);
             if(chave.contains("ACIDO") || chave.contains("GAS")) return Color.color(.65,1,.15,.5);
@@ -412,6 +542,15 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         if(base.getBrightness()>.75)base=base.interpolate(Color.web("#65746e"),.3);
         return parede?base.deriveColor(0,.75,base.getBrightness()>.65?.9:1.5,1):base;
     }
+    private static javafx.scene.image.WritableImage criarTexturaTileBordaSolida(
+            Color corBorda, Color corInterna, int espessuraBorda) {
+        return DominioVisualUtil.criarTexturaProcedural(128, 128, (px, py, w, h) -> {
+            boolean borda = px < espessuraBorda || px >= w - espessuraBorda
+                    || py < espessuraBorda || py >= h - espessuraBorda;
+            return borda ? corBorda : corInterna;
+        });
+    }
+
     private void atualizarPaleta() {
         materiais.forEach((chave,material) -> {
             if(!chave.startsWith("peca-")) {
@@ -728,13 +867,10 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
                 continue;
             }
             List<String> marcas = new ArrayList<>(estado.getMarcas(x, y));
-            var efeito = estado.getEfeito(x, y);
-            if (efeito != null) {
-                marcas.add("efeito:" + efeito.getTipo().name());
-            }
+            marcas.addAll(resolverMarcasEfeitoSolo(x, y));
             Set<String> cssOcultos = cssDominioOcultoPorCelula.get(key);
             marcas.removeIf(m -> !(m.contains("alcance") || m.startsWith("zona-") || m.startsWith("efeito:")
-                    || m.equals("tempestade-agua-overlay"))
+                    || m.equals("tempestade-agua-overlay") || m.startsWith("arremesso-") || m.equals("alvo-parede-destacada"))
                     || (cssOcultos != null && cssOcultos.contains(m)));
             boolean parede = paredeVisual(x, y);
             celulasInterior.add(new GeometriaTabuleiro.Celula(x, y, estado.getTile(x, y).getId(), parede,
@@ -777,6 +913,9 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
             }
             return true;
         }
+        if (br.com.dantesrpg.model.util.LadinoUtils.deveOcultarNoTabuleiro(p, atorTurnoVisual)) {
+            return false;
+        }
         if (dominioFocoInterior != null) {
             return dominioFocoInterior.contemPersonagem(p);
         }
@@ -804,7 +943,15 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     public void atualizarCombatentes(List<Personagem> lista) {
         combatentes=lista.stream().filter(Objects::nonNull).toList();
         Set<Personagem> vivos=Collections.newSetFromMap(new IdentityHashMap<>());
-        for(Personagem p:combatentes) if(p.isAtivoNoCombate() || p instanceof ObjetoDestrutivel o && o.isIntacto()) {
+        for(Personagem p:combatentes) {
+            if (p instanceof ObjetoDestrutivel o) {
+                if (!o.isIntacto()) continue;
+                boolean ehParedeDeMapa = estado != null && estado.contem(o.getPosX(), o.getPosY())
+                        && estado.isParede(o.getPosX(), o.getPosY());
+                if (ehParedeDeMapa) continue;
+            } else if (!p.isAtivoNoCombate()) {
+                continue;
+            }
             vivos.add(p);
             String chaveVisual = chaveVisualMiniatura(p);
             Miniatura existente = miniaturas.get(p);
@@ -828,8 +975,12 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
             atualizarRotacaoMiniatura(p, m);
             m.inicializada=true;
             int tx=Math.max(1,p.getTamanhoX()), ty=Math.max(1,p.getTamanhoY());
+            double escalaBaseXZ = Math.min(tx, ty);
             m.raiz.setScaleX(tx); m.raiz.setScaleZ(ty);
+            m.compensacaoRaiz.setX(1.0 / tx); m.compensacaoRaiz.setZ(1.0 / ty);
+            m.escalaAltura.setX(escalaBaseXZ);
             m.escalaAltura.setY(escalaAltura(p));
+            m.escalaAltura.setZ(escalaBaseXZ);
             m.nome.setText(p.getNome());
             m.token.setAccessibleText(p.getNome());
             atualizarRetrato(p, m);
@@ -912,13 +1063,16 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         base.setTranslateY(-.06); base.setMaterial(materialPeca(p,false)); g.getChildren().add(base);
         Shape3D aroRadiante=null;
         Group corpoGrupo=new Group();
+        Scale compensacaoRaiz=new Scale(1,1,1,0,0,0);
         Rotate rotacaoDirecao=new Rotate(p.getDirecaoMapa(), Rotate.Y_AXIS);
         Scale escalaAltura=new Scale(1,1,1,0,-.10,0);
-        corpoGrupo.getTransforms().addAll(rotacaoDirecao, escalaAltura);
+        corpoGrupo.getTransforms().addAll(compensacaoRaiz, rotacaoDirecao, escalaAltura);
         boolean modeloPadrao=false;
         Group figura=null;
+        double alturaLegenda=Modelo3DDef.ALTURA_LEGENDA_PADRAO;
         if(p instanceof ObjetoDestrutivel) {
             Box caixa=new Box(.7,.55,.7); caixa.setTranslateY(-.36); caixa.setMaterial(materialPeca(p,false)); corpoGrupo.getChildren().add(caixa);
+            alturaLegenda=-0.72;
         } else {
             if(p.isRadiante()) {
                 aroRadiante=fabricaMiniaturas.criarAroRadiante(ehJogador);
@@ -926,6 +1080,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
             }
             Optional<Modelo3DDef> modelo=Modelo3DCatalogo.getInstance().resolver(p);
             if(modelo.isPresent()) {
+                alturaLegenda=modelo.get().getAlturaLegenda();
                 figura=fabricaMiniaturas.construirFigura(modelo.get(), p);
                 corpoGrupo.getChildren().add(figura);
                 motorAnimacoes.registrar(figura, MotorAnimacao3D.sementePorInstancia(p));
@@ -954,7 +1109,8 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         VBox token=new VBox(2,retrato,nome); token.setAlignment(Pos.TOP_CENTER);
         token.setManaged(false); token.setPickOnBounds(false); token.setUserData(p);
         token.setOnMouseClicked(e -> {
-            if(!arrastou && !e.isAltDown() && !e.isControlDown() && e.getButton()!=MouseButton.MIDDLE)
+            if(!arrastou && (modoArremessoAtivo.getAsBoolean() || !e.isAltDown())
+                    && !e.isControlDown() && e.getButton()!=MouseButton.MIDDLE)
                 clique.accept(new CoordenadaMapa(p.getPosX(),p.getPosY()),e);
             e.consume();
         });
@@ -963,7 +1119,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         });
         token.getStyleClass().add("mapa3d-token");
         pecas.getChildren().add(g); legendas.getChildren().add(token);
-        return new Miniatura(g,corpoGrupo,figura,rotacaoDirecao,escalaAltura,base,aroRadiante,modeloPadrao,nome,token,retrato,arte,chaveVisualMiniatura(p));
+        return new Miniatura(g,corpoGrupo,figura,compensacaoRaiz,rotacaoDirecao,escalaAltura,base,aroRadiante,modeloPadrao,nome,token,retrato,arte,chaveVisualMiniatura(p),alturaLegenda);
     }
 
     private void atualizarRetrato(Personagem p, Miniatura m) {
@@ -1055,6 +1211,77 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
             if (dados.faces().length>0) preview.getChildren().add(criarMalha(dados));
         }
     }
+    /** Calcula a coordenada Y local do topo da legenda considerando a escala de altura do peão. */
+    public static double calcularTopoLegenda(double alturaLegendaBase, double escalaAltura) {
+        double escala = (Double.isFinite(escalaAltura) && escalaAltura > 0.0) ? escalaAltura : 1.0;
+        return -0.10 + (alturaLegendaBase + 0.10) * escala;
+    }
+
+    /** Direção unitária no plano XZ do mundo correspondente a "para cima" na tela. */
+    public static double[] direcaoTelaCimaXZ(double giroGraus, double inclinacaoGraus) {
+        double radGiro = Math.toRadians(giroGraus);
+        double radInc = Math.toRadians(inclinacaoGraus);
+        double sinInc = Math.sin(radInc);
+        double upX = -Math.sin(radGiro) * sinInc;
+        double upZ = -Math.cos(radGiro) * sinInc;
+        double mag = Math.hypot(upX, upZ);
+        if (mag < 1e-5) {
+            return new double[] { Math.sin(radGiro), Math.cos(radGiro) };
+        }
+        return new double[] { upX / mag, upZ / mag };
+    }
+
+    private Point2D projetarPontoEmLegendas(Miniatura m, double localX, double localY, double localZ) {
+        Point3D pontoMundo = m.raiz.localToScene(localX, localY, localZ, false);
+        if (pontoMundo == null) {
+            return null;
+        }
+        Point3D pontoNoRig = cameraRig.parentToLocal(pontoMundo);
+        Point3D pontoNaCamera = camera.parentToLocal(pontoNoRig);
+        if (pontoNaCamera == null
+                || !Double.isFinite(pontoNaCamera.getZ())
+                || pontoNaCamera.getZ() <= camera.getNearClip()
+                || pontoNaCamera.getZ() >= camera.getFarClip()) {
+            return null;
+        }
+        Point3D cena3D = m.raiz.localToScene(localX, localY, localZ, true);
+        if (cena3D == null || !Double.isFinite(cena3D.getX()) || !Double.isFinite(cena3D.getY())) {
+            return null;
+        }
+        return legendas.sceneToLocal(cena3D.getX(), cena3D.getY());
+    }
+
+    private Point2D projetarAncoraLegenda(Personagem p, Miniatura m) {
+        double topoY = calcularTopoLegenda(m.alturaLegenda, escalaAltura(p));
+        int tx = Math.max(1, p.getTamanhoX());
+        int ty = Math.max(1, p.getTamanhoY());
+        double[] upXZ = direcaoTelaCimaXZ(giro.getAngle(), inclinacao.getAngle());
+        double ux = tx * upXZ[0];
+        double uz = ty * upXZ[1];
+        double uNorm = Math.hypot(ux, uz);
+        double bx = uNorm > 1e-6 ? 0.46 * ux / uNorm : 0.0;
+        double bz = uNorm > 1e-6 ? 0.46 * uz / uNorm : 0.0;
+
+        Point2D topo = projetarPontoEmLegendas(m, 0.0, topoY, 0.0);
+        Point2D base = projetarPontoEmLegendas(m, 0.0, -0.05, 0.0);
+        if (topo == null && base == null) {
+            return null;
+        }
+        Point2D melhor = topo != null ? topo : base;
+        if (base != null && base.getY() < melhor.getY()) {
+            melhor = base;
+        }
+        Point2D bordaSup = projetarPontoEmLegendas(m, bx, -0.10, bz);
+        if (bordaSup != null && bordaSup.getY() < melhor.getY()) {
+            melhor = bordaSup;
+        }
+        Point2D bordaInf = projetarPontoEmLegendas(m, -bx, -0.10, -bz);
+        if (bordaInf != null && bordaInf.getY() < melhor.getY()) {
+            melhor = bordaInf;
+        }
+        return melhor;
+    }
+
     private void posicionarLegendas() {
         if(!ativo || raiz.getScene()==null)return;
         List<Rectangle2D> nomesOcupados=new ArrayList<>();
@@ -1065,11 +1292,15 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
             Miniatura m=entrada.getValue();Personagem p=entrada.getKey();
             if(!m.raiz.isVisible() || !miniaturaVisivelNoDominio(p)) {
                 m.token.setVisible(false);
+                m.centroImagemLocal=null;
                 continue;
             }
-            Bounds projecao=m.raiz.localToScene(m.raiz.getBoundsInLocal(),true);
-            if(projecao==null){m.token.setVisible(false);continue;}
-            Point2D local=legendas.sceneToLocal((projecao.getMinX()+projecao.getMaxX())/2,projecao.getMinY());
+            Point2D local=projetarAncoraLegenda(p, m);
+            if(local==null){
+                m.token.setVisible(false);
+                m.centroImagemLocal=null;
+                continue;
+            }
             double tamanho=Math.max(28,Math.min(80,raiz.getHeight()/distancia*1.8*fatorTamanhoCard(p.getTamanhoX(),p.getTamanhoY(),p.getAltura())));
             m.retrato.setPrefSize(tamanho,tamanho); m.retrato.setMaxSize(tamanho,tamanho);
             m.arte.getTransforms().setAll(new Scale(tamanho/90,tamanho/90,0,0));
@@ -1079,15 +1310,22 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
             m.token.setVisible(x+largura>=0 && y+altura>=0 && x<=raiz.getWidth() && y<=raiz.getHeight());
             m.token.resizeRelocate(x,y,largura,altura); m.token.layout();
             m.nome.setTranslateY(0);
+            double layoutYFinal=y;
             if(m.token.isVisible()) {
                 Bounds limites=m.nome.localToParent(m.nome.getLayoutBounds());
                 double nomeY=y+limites.getMinY();
                 Rectangle2D caixa=new Rectangle2D(x+limites.getMinX(),nomeY,limites.getWidth()+4,limites.getHeight()+4);
                 for(int tentativa=0;tentativa<8 && nomesOcupados.stream().anyMatch(caixa::intersects);tentativa++)
                     caixa=new Rectangle2D(caixa.getMinX(),caixa.getMinY()-14,caixa.getWidth(),caixa.getHeight());
-                m.token.setLayoutY(y+caixa.getMinY()-nomeY); nomesOcupados.add(caixa);
+                layoutYFinal=y+caixa.getMinY()-nomeY;
+                m.token.setLayoutY(layoutYFinal); nomesOcupados.add(caixa);
             }
+            double centroY=m.retrato.isVisible() ? layoutYFinal+tamanho/2.0 : layoutYFinal+altura/2.0;
+            m.centroImagemLocal=new Point2D(x+largura/2.0, centroY);
             m.token.toFront();
+        }
+        if (aoReposicionarLegendas != null) {
+            aoReposicionarLegendas.run();
         }
     }
     private int prioridadeLegenda(Personagem p) {
@@ -1095,9 +1333,68 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         if(ultimoHover!=null && p.ocupa(ultimoHover.x(),ultimoHover.y()))return 1;
         return alvos.contains(p)?2:3;
     }
+    public void configurarArremesso(BooleanSupplier ativo, BiConsumer<Integer, Integer> dragPreview,
+            BiConsumer<Integer, Integer> dragConfirm) {
+        this.modoArremessoAtivo = ativo != null ? ativo : () -> false;
+        this.arremessoDragPreview = dragPreview;
+        this.arremessoDragConfirm = dragConfirm;
+    }
+
+    private void avancarAnimacaoChamas3D(long agoraNanos) {
+        double t = agoraNanos / 1_000_000_000.0;
+        double pulso = 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(t * 7.5)) * (0.85 + 0.15 * Math.sin(t * 17.0));
+        PhongMaterial matFogo = materiais.get("marca:efeito:FOGO");
+        if (matFogo != null) {
+            matFogo.setDiffuseColor(Color.color(1.0, 0.35 + 0.20 * pulso, 0.12 * pulso));
+        }
+        PhongMaterial matCarvao = materiais.get("marca:efeito:CARVAO_FOGO");
+        if (matCarvao != null) {
+            matCarvao.setDiffuseColor(Color.color(1.0, 0.30 + 0.28 * pulso, 0.08 * pulso));
+        }
+        PhongMaterial matAmald = materiais.get("marca:efeito:FOGO_AMALDICOADO");
+        if (matAmald != null) {
+            matAmald.setDiffuseColor(Color.color(0.55 + 0.25 * pulso, 0.20, 0.90 + 0.10 * pulso));
+        }
+    }
+
+    private int[] converterDragTelaParaDirecao8(double dx, double dy) {
+        double a = Math.toRadians(giro.getAngle());
+        double right = dx;
+        double forward = -dy;
+        double worldDx = right * Math.cos(a) + forward * Math.sin(a);
+        double worldDz = -right * Math.sin(a) + forward * Math.cos(a);
+        double ang = Math.atan2(worldDz, worldDx);
+        int setor = (int) Math.round(ang / (Math.PI / 4.0));
+        int dirX = (int) Math.round(Math.cos(setor * Math.PI / 4.0));
+        int dirY = (int) Math.round(Math.sin(setor * Math.PI / 4.0));
+        return new int[] { dirX, dirY };
+    }
+
     private void configurarMouse() {
-        cena.setOnMousePressed(e -> { raiz.requestFocus(); ancoraX=e.getSceneX(); ancoraY=e.getSceneY(); arrastou=false; });
+        cena.setOnMousePressed(e -> {
+            raiz.requestFocus();
+            ancoraX=e.getSceneX(); ancoraY=e.getSceneY(); arrastou=false;
+            if (modoArremessoAtivo.getAsBoolean() && e.isAltDown() && e.getButton() == MouseButton.PRIMARY) {
+                ancoraArremessoX = e.getSceneX();
+                ancoraArremessoY = e.getSceneY();
+                arrastandoArremesso3D = false;
+            }
+        });
         cena.setOnMouseDragged(e -> {
+            if (modoArremessoAtivo.getAsBoolean() && e.isAltDown() && e.isPrimaryButtonDown()) {
+                double dx = e.getSceneX() - ancoraArremessoX;
+                double dy = e.getSceneY() - ancoraArremessoY;
+                if (Math.hypot(dx, dy) > 12) {
+                    arrastandoArremesso3D = true;
+                    arrastou = true;
+                    int[] dir = converterDragTelaParaDirecao8(dx, dy);
+                    if (arremessoDragPreview != null && (dir[0] != 0 || dir[1] != 0)) {
+                        arremessoDragPreview.accept(dir[0], dir[1]);
+                    }
+                    e.consume();
+                }
+                return;
+            }
             double dx=e.getSceneX()-ancoraX,dy=e.getSceneY()-ancoraY;
             if(e.isMiddleButtonDown() && !actorLock || e.isPrimaryButtonDown()) {
                 if (!arrastou && Math.hypot(dx, dy) <= 3) return;
@@ -1107,8 +1404,23 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
                 ancoraX=e.getSceneX(); ancoraY=e.getSceneY(); e.consume();
             }
         });
+        cena.setOnMouseReleased(e -> {
+            if (arrastandoArremesso3D) {
+                arrastandoArremesso3D = false;
+                double dx = e.getSceneX() - ancoraArremessoX;
+                double dy = e.getSceneY() - ancoraArremessoY;
+                int[] dir = converterDragTelaParaDirecao8(dx, dy);
+                if (arremessoDragConfirm != null && (dir[0] != 0 || dir[1] != 0)) {
+                    arremessoDragConfirm.accept(dir[0], dir[1]);
+                }
+                e.consume();
+            }
+        });
         cena.setOnMouseClicked(e -> {
-            if(!arrastou && !e.isAltDown() && !e.isControlDown() && e.getButton()!=MouseButton.MIDDLE) clique.accept(coordenada(e),e);
+            if(!arrastou && (modoArremessoAtivo.getAsBoolean() || !e.isAltDown())
+                    && !e.isControlDown() && e.getButton()!=MouseButton.MIDDLE) {
+                clique.accept(coordenada(e),e);
+            }
             e.consume();
         });
         cena.setOnMouseMoved(e -> { CoordenadaMapa c=coordenada(e);
@@ -1136,8 +1448,17 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     }
     public void iniciarTurno(Personagem personagem) {
         atorTravado = personagem;
+        atorTurnoVisual = personagem;
         miniaturas.forEach(this::atualizarMaterialMiniatura);
+        atualizarVisibilidadeMiniaturasDominio();
+        posicionarLegendas();
         if (actorLock && personagem != null) focarAtor();
+    }
+
+    public void encerrarTurnoVisual() {
+        atorTurnoVisual = null;
+        atualizarVisibilidadeMiniaturasDominio();
+        posicionarLegendas();
     }
     private void focarAtor() {
         if (atorTravado == null) return;
@@ -1377,6 +1698,39 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         return giro.getAngle();
     }
 
+    public double getInclinacaoCamera() {
+        return inclinacao.getAngle();
+    }
+
+    public boolean isCameraInvertidaNoPlanoXZ() {
+        return Math.sin(Math.toRadians(inclinacao.getAngle())) > 1e-6;
+    }
+
+    public void setAoReposicionarLegendas(Runnable callback) {
+        this.aoReposicionarLegendas = callback;
+    }
+
+    /** Retorna o centro da imagem (retrato) do personagem em coordenadas de Scene, se visível à câmera. */
+    public Optional<Point2D> getCentroImagemPersonagemEmScene(Personagem p) {
+        if (!ativo || p == null || raiz.getScene() == null) {
+            return Optional.empty();
+        }
+        Miniatura m = miniaturas.get(p);
+        if (m == null || !m.raiz.isVisible() || !miniaturaVisivelNoDominio(p)) {
+            return Optional.empty();
+        }
+        if (m.centroImagemLocal == null) {
+            posicionarLegendas();
+        }
+        if (m.token.isVisible() && m.retrato.isVisible() && m.retrato.getWidth() > 0 && m.retrato.getHeight() > 0) {
+            return Optional.ofNullable(m.retrato.localToScene(m.retrato.getWidth() / 2.0, m.retrato.getHeight() / 2.0));
+        }
+        if (m.centroImagemLocal != null) {
+            return Optional.ofNullable(legendas.localToScene(m.centroImagemLocal));
+        }
+        return Optional.empty();
+    }
+
     private void atualizarRotacaoMiniatura(Personagem p, Miniatura m) {
         double alvo = p.getDirecaoMapa();
         double atual = m.rotacaoDirecao.getAngle();
@@ -1436,10 +1790,10 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         }
     }
     private static final class Miniatura {
-        final Group raiz,corpo; final Node figura; final Rotate rotacaoDirecao; final Scale escalaAltura; final Shape3D base,aroRadiante; final boolean modeloPadrao; final Label nome; final VBox token; final Pane retrato,arte; final String modeloChave;
-        Timeline movimento, animacaoRotacao; boolean inicializada; String assinaturaRetrato;
-        Miniatura(Group raiz,Group corpo,Node figura,Rotate rotacaoDirecao,Scale escalaAltura,Shape3D base,Shape3D aroRadiante,boolean modeloPadrao,Label nome,VBox token,Pane retrato,Pane arte,String modeloChave){
-            this.raiz=raiz;this.corpo=corpo;this.figura=figura;this.rotacaoDirecao=rotacaoDirecao;this.escalaAltura=escalaAltura;this.base=base;this.aroRadiante=aroRadiante;this.modeloPadrao=modeloPadrao;this.nome=nome;this.token=token;this.retrato=retrato;this.arte=arte;this.modeloChave=modeloChave;
+        final Group raiz,corpo; final Node figura; final Scale compensacaoRaiz; final Rotate rotacaoDirecao; final Scale escalaAltura; final Shape3D base,aroRadiante; final boolean modeloPadrao; final Label nome; final VBox token; final Pane retrato,arte; final String modeloChave; final double alturaLegenda;
+        Timeline movimento, animacaoRotacao; boolean inicializada; String assinaturaRetrato; Point2D centroImagemLocal;
+        Miniatura(Group raiz,Group corpo,Node figura,Scale compensacaoRaiz,Rotate rotacaoDirecao,Scale escalaAltura,Shape3D base,Shape3D aroRadiante,boolean modeloPadrao,Label nome,VBox token,Pane retrato,Pane arte,String modeloChave,double alturaLegenda){
+            this.raiz=raiz;this.corpo=corpo;this.figura=figura;this.compensacaoRaiz=compensacaoRaiz;this.rotacaoDirecao=rotacaoDirecao;this.escalaAltura=escalaAltura;this.base=base;this.aroRadiante=aroRadiante;this.modeloPadrao=modeloPadrao;this.nome=nome;this.token=token;this.retrato=retrato;this.arte=arte;this.modeloChave=modeloChave;this.alturaLegenda=alturaLegenda;
         }
     }
 }

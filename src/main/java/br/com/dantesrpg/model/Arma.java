@@ -426,6 +426,17 @@ public abstract class Arma extends Item {
 		return 0;
 	}
 
+	public int getNumeroAlvosAtaqueAlternativoBasico() {
+		if (hasSpecialAttack && getTipoAlvoAtaqueAlternativoBasico() == TipoAlvo.MULTIPLOS && specialAttackSize > 0) {
+			return specialAttackSize;
+		}
+		return 1;
+	}
+
+	public boolean isAtaqueAlternativoPermiteRepetirAlvo() {
+		return true;
+	}
+
 	public double getCustoTUMultiplierAtaqueAlternativo() {
 		if (hasSpecialAttack) return specialAttackCd;
 		return 1.0;

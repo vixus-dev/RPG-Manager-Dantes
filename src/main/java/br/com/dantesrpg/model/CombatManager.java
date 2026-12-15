@@ -499,8 +499,9 @@ public class CombatManager {
 					if (mainController.isPlayer(p)) {
 						br.com.dantesrpg.model.combat.SubmersaoProcessor.processarTick(p, map, tempoGlobalAtual);
 					}
-					br.com.dantesrpg.model.map.TerrainData.EfeitoInstance efeitoChao = map.getEfeitoNoSolo(p.getPosX(), p.getPosY());
-					if (efeitoChao != null && efeitoChao.getTipo() == TipoEfeitoSolo.AREIA && (tempoGlobalAtual % 30 == 0)) {
+					boolean temAreiaNoSolo = map.getTodosEfeitosNoSolo(p.getPosX(), p.getPosY()).stream()
+							.anyMatch(e -> e != null && e.getTipo() == TipoEfeitoSolo.AREIA);
+					if (temAreiaNoSolo && (tempoGlobalAtual % 30 == 0)) {
 						System.out.println(">>> " + p.getNome() + " sofreu 2 de dano por estar na Areia.");
 						double vidaAntes = p.getVidaAtual();
 						p.setVidaAtual(vidaAntes - 2, estado, mainController);
@@ -649,6 +650,13 @@ public class CombatManager {
 					// Bloco de Dano DoT
 					if (efeitoObj.getTipo() == TipoEfeito.DOT && efeitoObj.getIntervaloTickTU() > 0
 							&& (tempoGlobalAtual % efeitoObj.getIntervaloTickTU() == 0)) {
+						if (("Ljósstígur".equalsIgnoreCase(efeitoObj.getNome()) || "Ljosstigur".equalsIgnoreCase(efeitoObj.getNome()))
+								&& efeitoObj.getStacks() < 5) {
+							if (efeitoObj.expirou()) {
+								efeitosARemover.add(nomeEfeito);
+							}
+							continue;
+						}
 						double danoFinalDoT = 0;
 
 						if (efeitoObj.getNome().equals("Hemorragia")) {
@@ -944,6 +952,9 @@ public class CombatManager {
 				return;
 			}
 			arma = armasSelecionadas.get(0);
+			if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado) {
+				machado.vincularPortador(ator);
+			}
 			if (arma.isRequerMunicao()) {
 				if (arma.getMunicaoAtual() <= 0) {
 					System.out.println(">>> CLIQUE SECO! " + ator.getNome() + " tentou atirar sem munição.");
@@ -1011,6 +1022,9 @@ public class CombatManager {
 					System.out.println(
 							">>> Dano total da ação (" + habilidade.getNome() + "): " + danoTotalCausado + ".");
 
+				} else if (habilidade instanceof br.com.dantesrpg.model.habilidades.classe.Retaliacao) {
+					damageCalculator.resolverRetaliacao(ator, alvos, habilidade, input, estado);
+
 				} else if (habilidade.getMultiplicadorDeDano() > 0) {
 					Arma arma = ator.getArmaEquipada();
 					if (arma == null) {
@@ -1069,11 +1083,15 @@ public class CombatManager {
 		} else if (input.getModoAtaque() == br.com.dantesrpg.model.enums.ModoAtaque.FORTE) {
 			custoTUBase = (int) (custoTUBase * 1.20);
 			System.out.println(">>> Modo FORTE: TU aumentado para " + custoTUBase);
-		} else if (input.getModoAtaque() == br.com.dantesrpg.model.enums.ModoAtaque.CORONHADA && ator.getArmaEquipada() != null) {
-			double multTU = ator.getArmaEquipada().getCustoTUMultiplierAtaqueAlternativo();
-			if (multTU != 1.0) {
-				custoTUBase = (int) (custoTUBase * multTU);
-				System.out.println(">>> Modo " + ator.getArmaEquipada().getNomeAtaqueAlternativoBasico() + ": TU ajustado para " + custoTUBase);
+		} else if (input.getModoAtaque() == br.com.dantesrpg.model.enums.ModoAtaque.CORONHADA) {
+			List<Arma> armasAlt = input.getArmasSelecionadas();
+			Arma armaAlt = (armasAlt != null && !armasAlt.isEmpty()) ? armasAlt.get(0) : ator.getArmaEquipada();
+			if (armaAlt != null) {
+				double multTU = armaAlt.getCustoTUMultiplierAtaqueAlternativo();
+				if (multTU != 1.0) {
+					custoTUBase = (int) (custoTUBase * multTU);
+					System.out.println(">>> Modo " + armaAlt.getNomeAtaqueAlternativoBasico() + ": TU ajustado para " + custoTUBase);
+				}
 			}
 		}
 
@@ -1625,84 +1643,127 @@ for (Personagem p : jogadoresVivos) {
 	// ========== TERRENO PERIGOSO ==========
 
 	public void resolverTerrenoPerigoso(Personagem ator, MapController map, EstadoCombate estado) {
-		if (ator != null && domainManager.estaEmHougou(ator)) {
+		if (ator == null || map == null) {
 			return;
 		}
-		EfeitoInstance efeitoSolo = map.getEfeitoNoSolo(ator.getPosX(), ator.getPosY());
-
-		if (efeitoSolo == null)
-			return;
-
-		if (efeitoSolo.expirou()) {
+		if (domainManager.estaEmHougou(ator)) {
 			return;
 		}
+		aplicarEfeitosDeTerreno(ator, map.getTodosEfeitosNoSolo(ator.getPosX(), ator.getPosY()), estado);
+	}
 
-		if (efeitoSolo.getTipo() == TipoEfeitoSolo.GAS) {
-			if (mainController == null || !mainController.isPlayer(ator)) {
-				return;
-			}
-			Efeito venenoGas = new Efeito(EFEITO_VENENO_GAS, TipoEfeito.DOT,
-					DURACAO_VENENO_GAS_TU, null, efeitoSolo.getDanoPorTick(), 25);
-			effectProcessor.aplicarEfeitoAmbiental(ator, venenoGas);
-			System.out.println(">>> " + ator.getNome() + " foi contaminado pelo gás: 3 de dano a cada 25 TU.");
+	public void resolverTerrenoPerigoso(Personagem ator, br.com.dantesrpg.model.map.EstadoMapa estadoMapa,
+			EstadoCombate estado) {
+		if (ator == null || estadoMapa == null || domainManager.estaEmHougou(ator)) {
+			return;
+		}
+		aplicarEfeitosDeTerreno(ator, estadoMapa.getTodosEfeitos(ator.getPosX(), ator.getPosY()), estado);
+	}
+
+	private void aplicarEfeitosDeTerreno(Personagem ator, List<EfeitoInstance> efeitosNoSolo, EstadoCombate estado) {
+		if (ator == null || efeitosNoSolo == null || efeitosNoSolo.isEmpty()) {
 			return;
 		}
 
-		// --- LÓGICA DO FOGO ---
-		if (efeitoSolo.getTipo() == TipoEfeitoSolo.FOGO) {
-			System.out.println(">>> ALERTA: " + ator.getNome() + " pisou em chamas!");
-
-			int danoBase = efeitoSolo.getDanoPorTick();
-
-			damageApplicator.aplicarDanoAoAlvo(efeitoSolo.getCriador(), ator, danoBase, true, TipoAcao.OUTRO, estado, 0);
-
-			if (ator.getEfeitosAtivos().containsKey("Queimação")) {
-				Efeito existente = ator.getEfeitosAtivos().get("Queimação");
-				existente.setDuracaoTURestante(100);
-				System.out.println(">>> Debuff Queimação renovado.");
-			} else {
-				Efeito queimacao = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Queimação", 200, 10);
-				effectProcessor.aplicarEfeito(ator, queimacao);
-			}
-		}
-
-		if (efeitoSolo.getTipo() == TipoEfeitoSolo.FOGO_AMALDICOADO) {
-			aplicarMaldicaoDoFogoAmaldicoado(ator, efeitoSolo.getCriador() != null
-					? efeitoSolo.getCriador().getNome()
-					: "origem desconhecida");
-		}
-
-		// --- LÓGICA DO SANGUE ---
-		if (efeitoSolo.getTipo() == TipoEfeitoSolo.SANGUE) {
-			System.out.println(">>> ALERTA: " + ator.getNome() + " pisou em sangue!");
-
-			if (ator.getEfeitosAtivos().containsKey("Lento")) {
-				Efeito existente = ator.getEfeitosAtivos().get("Lento");
-				existente.setDuracaoTURestante(300);
-				System.out.println(">>> Debuff Lento renovado.");
-			} else {
-				Efeito lento = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Lento", 300, 0);
-				effectProcessor.aplicarEfeito(ator, lento);
+		for (EfeitoInstance efeitoSolo : efeitosNoSolo) {
+			if (efeitoSolo == null || efeitoSolo.expirou()) {
+				continue;
 			}
 
-			int manaAtual = (int) ator.getManaAtual();
-			if (manaAtual > 0) {
-				ator.setManaAtual(manaAtual - 1);
-				System.out.println(">>> " + ator.getNome() + " perdeu 1 de mana no sangue! Mana restante: " + ator.getManaAtual());
+			if (efeitoSolo.getTipo() == TipoEfeitoSolo.GAS) {
+				if (mainController == null || !mainController.isPlayer(ator)) {
+					continue;
+				}
+				Efeito venenoGas = new Efeito(EFEITO_VENENO_GAS, TipoEfeito.DOT,
+						DURACAO_VENENO_GAS_TU, null, efeitoSolo.getDanoPorTick(), 25);
+				effectProcessor.aplicarEfeitoAmbiental(ator, venenoGas);
+				System.out.println(">>> " + ator.getNome() + " foi contaminado pelo gás: "
+						+ efeitoSolo.getDanoPorTick() + " de dano a cada 25 TU.");
+				continue;
 			}
-		}
 
-		// --- LÓGICA DO ÁCIDO ---
-		if (efeitoSolo.getTipo() == TipoEfeitoSolo.ACIDO) {
-			System.out.println(">>> ALERTA: " + ator.getNome() + " pisou em ácido!");
+			// --- LÓGICA DO FOGO ---
+			if (efeitoSolo.getTipo() == TipoEfeitoSolo.FOGO) {
+				System.out.println(">>> ALERTA: " + ator.getNome() + " pisou em chamas!");
 
-			if (ator.getEfeitosAtivos().containsKey("Toxina")) {
-				Efeito existente = ator.getEfeitosAtivos().get("Toxina");
-				existente.setDuracaoTURestante(200);
-				System.out.println(">>> Debuff Toxina renovado.");
-			} else {
-				Efeito toxina = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Toxina", 200, 20);
-				effectProcessor.aplicarEfeito(ator, toxina);
+				int danoBase = efeitoSolo.getDanoPorTick();
+				if (danoBase > 0) {
+					damageApplicator.aplicarDanoAoAlvo(efeitoSolo.getCriador(), ator, danoBase, true,
+							TipoAcao.OUTRO, estado, 0);
+				}
+
+				if (ator.getEfeitosAtivos().containsKey("Queimação")) {
+					Efeito existente = ator.getEfeitosAtivos().get("Queimação");
+					existente.setDuracaoTURestante(Math.max(existente.getDuracaoTURestante(), 100));
+					System.out.println(">>> Debuff Queimação renovado.");
+				} else {
+					Efeito queimacao = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Queimação", 200, 10);
+					effectProcessor.aplicarEfeito(ator, queimacao);
+				}
+			}
+
+			if (efeitoSolo.getTipo() == TipoEfeitoSolo.FOGO_AMALDICOADO) {
+				aplicarMaldicaoDoFogoAmaldicoado(ator, efeitoSolo.getCriador() != null
+						? efeitoSolo.getCriador().getNome()
+						: "origem desconhecida");
+			}
+
+			// --- LÓGICA DO SANGUE ---
+			if (efeitoSolo.getTipo() == TipoEfeitoSolo.SANGUE) {
+				System.out.println(">>> ALERTA: " + ator.getNome() + " pisou em sangue!");
+
+				if (ator.getEfeitosAtivos().containsKey("Lento")) {
+					Efeito existente = ator.getEfeitosAtivos().get("Lento");
+					existente.setDuracaoTURestante(300);
+					System.out.println(">>> Debuff Lento renovado.");
+				} else {
+					Efeito lento = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Lento", 300, 0);
+					effectProcessor.aplicarEfeito(ator, lento);
+				}
+
+				int manaAtual = (int) ator.getManaAtual();
+				if (manaAtual > 0) {
+					ator.setManaAtual(manaAtual - 1);
+					System.out.println(">>> " + ator.getNome() + " perdeu 1 de mana no sangue! Mana restante: "
+							+ ator.getManaAtual());
+				}
+			}
+
+			// --- LÓGICA DO ÁCIDO ---
+			if (efeitoSolo.getTipo() == TipoEfeitoSolo.ACIDO) {
+				System.out.println(">>> ALERTA: " + ator.getNome() + " pisou em ácido!");
+
+				if (ator.getEfeitosAtivos().containsKey("Toxina")) {
+					Efeito existente = ator.getEfeitosAtivos().get("Toxina");
+					existente.setDuracaoTURestante(200);
+					System.out.println(">>> Debuff Toxina renovado.");
+				} else {
+					Efeito toxina = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Toxina", 200,
+							Math.max(10, efeitoSolo.getDanoPorTick() > 0 ? efeitoSolo.getDanoPorTick() * 2 : 20));
+					effectProcessor.aplicarEfeito(ator, toxina);
+				}
+			}
+
+			// --- LÓGICA DO VENENO ---
+			if (efeitoSolo.getTipo() == TipoEfeitoSolo.VENENO) {
+				System.out.println(">>> ALERTA: " + ator.getNome() + " pisou em terreno venenoso!");
+
+				if (ator.getEfeitosAtivos().containsKey("Veneno")) {
+					Efeito existente = ator.getEfeitosAtivos().get("Veneno");
+					existente.setDuracaoTURestante(Math.max(existente.getDuracaoTURestante(), 200));
+					System.out.println(">>> Debuff Veneno renovado.");
+				} else {
+					int danoVeneno = efeitoSolo.getDanoPorTick() > 0 ? efeitoSolo.getDanoPorTick() : 10;
+					Efeito veneno = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Veneno", 600, danoVeneno);
+					effectProcessor.aplicarEfeito(ator, veneno);
+				}
+			}
+
+			// --- LÓGICA DA ELETRICIDADE ---
+			if (efeitoSolo.getTipo() == TipoEfeitoSolo.ELETRICIDADE) {
+				int choqueTU = efeitoSolo.getDanoPorTick() > 0 ? efeitoSolo.getDanoPorTick() : 15;
+				Efeito choque = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Choque", 1, choqueTU);
+				effectProcessor.aplicarEfeito(ator, choque);
 			}
 		}
 	}

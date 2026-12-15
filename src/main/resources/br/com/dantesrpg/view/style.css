@@ -393,6 +393,67 @@
     -fx-border-color: red;
 }
 
+.map-terra-abrazada {
+    -fx-background-color: #4b231b;
+    -fx-background-image: url('../textures/chaoqueimado.png');
+    -fx-background-size: cover;
+    -fx-border-color: rgba(155, 70, 210, 0.55);
+    -fx-border-width: 1;
+}
+
+.effect-veneno {
+    -fx-border-color: rgba(168, 85, 247, 0.85);
+    -fx-border-width: 2;
+    -fx-effect: innershadow(gaussian, rgba(139, 92, 246, 0.55), 16, 0, 0, 0);
+}
+
+.effect-neve {
+    -fx-border-color: rgba(168, 224, 250, 0.65);
+    -fx-border-width: 1;
+    -fx-effect: innershadow(gaussian, rgba(186, 232, 255, 0.45), 10, 0.35, 0, 0);
+}
+
+.map-bloco-gelo {
+    -fx-background-image: url('../textures/bloco_gelo.png');
+    -fx-background-size: cover;
+    -fx-background-color: #6bc4ee;
+    -fx-border-color: #dcf7ff;
+    -fx-border-width: 1;
+}
+
+.alcance-fx-layer.alvo-parede-destacada {
+    -fx-border-color: #ef4444;
+    -fx-border-width: 3;
+    -fx-border-style: solid;
+    -fx-background-color: rgba(239, 68, 68, 0.20);
+}
+
+.alcance-fx-layer.arremesso-adjacente {
+    -fx-border-color: rgba(245, 158, 11, 0.90);
+    -fx-border-width: 2;
+    -fx-border-style: dashed;
+    -fx-background-color: rgba(245, 158, 11, 0.14);
+}
+
+.alcance-fx-layer.arremesso-selecionado {
+    -fx-border-color: #facc15;
+    -fx-border-width: 3;
+    -fx-border-style: solid;
+    -fx-background-color: rgba(250, 204, 21, 0.24);
+}
+
+.hud-arremesso-banner {
+    -fx-background-color: rgba(15, 23, 42, 0.90);
+    -fx-text-fill: #fef08a;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 8 14;
+    -fx-background-radius: 6;
+    -fx-border-color: rgba(245, 158, 11, 0.85);
+    -fx-border-width: 1.5;
+    -fx-border-radius: 6;
+}
+
 .enemy-hitbox-extra {
     -fx-background-color: rgba(255, 0, 0, 0.35); /* Fundo vermelho transparente */
     -fx-border-color: #ff0000;
@@ -400,96 +461,117 @@
     -fx-border-style: dashed;
 }
 
-/* --- ALCANCE DE ATAQUE --- */
+/* --- ALCANCE DE ATAQUE (camada superior: interior semitransparente + borda sólida) --- */
 
-.ataque-alcance-melee {
-    -fx-border-color: rgba(255, 0, 0, 0.8); 
+.alcance-fx-layer.ataque-alcance-melee {
+    -fx-background-color: rgba(255, 36, 36, 0.22);
+    -fx-border-color: rgb(255, 58, 58);
     -fx-border-width: 2;
-    /* Efeito de preenchimento vermelho por cima da textura */
-    -fx-effect: innershadow(gaussian, rgba(255, 0, 0, 0.5), 20, 0, 0, 0);
+    -fx-border-style: solid;
 }
 
-.ataque-alcance-ranged {
-    -fx-border-color: rgba(255, 0, 0, 0.8); 
+.alcance-fx-layer.ataque-alcance-ranged {
+    -fx-background-color: rgba(255, 96, 24, 0.22);
+    -fx-border-color: rgb(255, 118, 42);
     -fx-border-width: 2;
-    /* Efeito de preenchimento laranja */
-    -fx-effect: innershadow(gaussian, rgba(255, 100, 0, 0.5), 20, 0, 0, 0);
+    -fx-border-style: solid;
 }
 
-.ataque-alcance-aoe {
-    -fx-border-color: rgba(255, 0, 255, 0.8);
+.alcance-fx-layer.ataque-alcance-aoe {
+    -fx-background-color: rgba(232, 36, 255, 0.22);
+    -fx-border-color: rgb(245, 72, 255);
     -fx-border-width: 2;
-    /* Efeito de preenchimento magenta */
-    -fx-effect: innershadow(gaussian, rgba(255, 0, 255, 0.5), 20, 0, 0, 0);
+    -fx-border-style: solid;
 }
 
-/* --- MOVIMENTO --- */
+/* --- MOVIMENTO (camada superior: interior semitransparente + borda sólida) --- */
 
-.movimento-alcance {
-    -fx-border-color: rgba(100, 200, 255, 0.8);
+.alcance-fx-layer.movimento-alcance {
+    -fx-background-color: rgba(16, 132, 255, 0.22);
+    -fx-border-color: rgb(56, 188, 255);
     -fx-border-width: 2;
-    /* Efeito de preenchimento azul */
-    -fx-effect: innershadow(gaussian, rgba(0, 150, 255, 0.4), 20, 0, 0, 0);
+    -fx-border-style: solid;
 }
 
 
-/* --- DOMÍNIOS E AURAS --- */
-.zona-dominio-alexei {
+/* --- DOMÍNIOS E AURAS (acima dos overlays de terreno e abaixo do alcance/movimento) --- */
+.dominio-zona-fx-layer.zona-dominio-alexei {
     -fx-border-color: yellow;
     -fx-border-width: 2;
     -fx-border-style: dashed;
-    /* Brilho amarelo intenso */
     -fx-effect: innershadow(gaussian, rgba(255, 255, 0, 0.3), 15, 0.5, 0, 0);
 }
 
-.zona-dominio-lyria {
+.dominio-zona-fx-layer.zona-dominio-lyria {
     -fx-border-color: white;
     -fx-border-width: 2;
     -fx-border-style: dotted;
-    /* Brilho branco/ciano */
     -fx-effect: innershadow(gaussian, rgba(200, 255, 255, 0.3), 15, 0.5, 0, 0);
 }
 
-.zona-dominio-fusao {
+.dominio-zona-fx-layer.zona-dominio-fusao {
     -fx-border-color: #1a1a1a;
     -fx-border-width: 2;
     -fx-border-style: solid;
-    /* Aura preta opressiva */
     -fx-background-color: rgba(0, 0, 0, 0.35);
     -fx-effect: innershadow(gaussian, rgba(20, 0, 40, 0.6), 20, 0.6, 0, 0);
 }
 
 /* --- DOMÍNIO JIHŌ GEKKYŪDEN (Lillith) — sangue negro --- */
-.zona-dominio-lillith {
+.dominio-zona-fx-layer.zona-dominio-lillith {
     -fx-border-color: #3D0000;
     -fx-border-width: 2;
     -fx-border-style: solid;
-    /* Preenchimento de sangue negro/coagulado */
     -fx-background-color: rgba(18, 0, 8, 0.62);
     -fx-effect: innershadow(gaussian, rgba(90, 0, 20, 0.65), 20, 0.6, 0, 0);
 }
 
 /* --- DOMÍNIO FIMBULWINTER (Brunhilda) — gelo eterno --- */
-.zona-dominio-fimbulwinter {
+.dominio-zona-fx-layer.zona-dominio-fimbulwinter {
     -fx-border-color: #00ddff;
     -fx-border-width: 2;
     -fx-border-style: solid;
-    /* Transparente azulado gelado */
     -fx-background-color: rgba(10, 40, 70, 0.45);
     -fx-effect: innershadow(gaussian, rgba(0, 200, 255, 0.7), 25, 0.6, 0, 0);
 }
 
+.dominio-zona-fx-layer.zona-dominio-fimbulwinter.fimbulwinter-neve-chao {
+    -fx-background-color: transparent;
+    -fx-border-color: rgba(132, 198, 232, 0.52);
+    -fx-border-width: 1;
+    -fx-border-style: solid;
+    -fx-effect: innershadow(gaussian, rgba(168, 224, 250, 0.45), 10, 0.35, 0, 0);
+}
+
+.dominio-zona-fx-layer.zona-dominio-fimbulwinter.fimbulwinter-neve-chao.map-coal-burning {
+    -fx-background-color: transparent;
+    -fx-border-color: #ff4500;
+    -fx-border-width: 2;
+    -fx-effect: innershadow(gaussian, rgba(255, 85, 20, 0.8), 14, 0.55, 0, 0);
+}
+
+.dominio-zona-fx-layer.zona-dominio-fimbulwinter.fimbulwinter-parede-gelo {
+    -fx-background-color: linear-gradient(to bottom right, #a6e2ff 0%, #4fa5d8 58%, #266a98 100%);
+    -fx-background-image: null;
+    -fx-border-color: #e4f9ff;
+    -fx-border-width: 1.5;
+    -fx-effect: innershadow(gaussian, rgba(220, 248, 255, 0.8), 10, 0.45, 0, 0);
+}
+
+.dominio-zona-fx-layer.zona-dominio-fimbulwinter.fimbulwinter-borda-geleira {
+    -fx-effect: innershadow(gaussian, rgba(96, 214, 255, 0.78), 14, 0.5, 0, 0);
+}
+
 /* --- FALSA JUSTIÇA (Justiceiro Cego) --- */
-.zona-dominio-justiceiro {
+.dominio-zona-fx-layer.zona-dominio-justiceiro {
     -fx-border-color: #8B0000;
     -fx-border-width: 2;
     -fx-border-style: solid;
-    /* Fallback caso o sprite overlay falhe */
     -fx-background-color: rgba(120, 0, 0, 0.4);
     -fx-effect: innershadow(gaussian, rgba(200, 0, 0, 0.5), 20, 0.6, 0, 0);
 }
 
-.zona-dominio-gravity-ciclone {
+.dominio-zona-fx-layer.zona-dominio-gravity-ciclone {
     -fx-border-color: #9b7dff;
     -fx-border-width: 2;
     -fx-border-style: solid;
@@ -497,7 +579,7 @@
     -fx-effect: innershadow(gaussian, rgba(162, 102, 255, 0.72), 22, 0.55, 0, 0);
 }
 
-.zona-dominio-cerca-eletrica {
+.dominio-zona-fx-layer.zona-dominio-cerca-eletrica {
     -fx-background-color: rgba(82, 215, 255, 0.24);
     -fx-border-color: rgba(164, 239, 255, 0.95);
     -fx-border-width: 1.5;
@@ -508,84 +590,84 @@
     -fx-min-height: 34;
 }
 
-.zona-aura-darrell {
+.aura-fx-layer.zona-aura-darrell {
     -fx-border-color: #00FF66;
     -fx-border-width: 2;
     -fx-border-style: dashed;
-    /* Brilho verde */
-    -fx-effect: innershadow(gaussian, rgba(0, 255, 100, 0.3), 15, 0.5, 0, 0);
+    -fx-background-color: rgba(0, 255, 100, 0.16);
+    -fx-effect: innershadow(gaussian, rgba(0, 255, 100, 0.35), 14, 0.5, 0, 0);
 }
 
 /* --- AURA ROCK DO SOL --- */
-.zona-aura-rock-do-sol {
-    -fx-border-color: #FF0000;
+.aura-fx-layer.zona-aura-rock-do-sol {
+    -fx-border-color: #FF2424;
     -fx-border-width: 2;
     -fx-border-style: dashed;
-    /* Brilho vermelho */
-    -fx-effect: innershadow(gaussian, rgba(255, 0, 0, 0.3), 15, 0.5, 0, 0);
+    -fx-background-color: rgba(255, 30, 0, 0.16);
+    -fx-effect: innershadow(gaussian, rgba(255, 0, 0, 0.35), 14, 0.5, 0, 0);
 }
 
 /* --- AURA PRESENÇA DO ZERO (Zeraphon) --- */
-.zona-aura-zero {
-    -fx-border-color: #6600CC;
+.aura-fx-layer.zona-aura-zero {
+    -fx-border-color: #7c1fff;
     -fx-border-width: 2;
     -fx-border-style: dashed;
-    /* Brilho roxo escuro / vazio */
-    -fx-effect: innershadow(gaussian, rgba(102, 0, 204, 0.35), 15, 0.5, 0, 0);
+    -fx-background-color: rgba(102, 0, 204, 0.20);
+    -fx-effect: innershadow(gaussian, rgba(102, 0, 204, 0.40), 14, 0.5, 0, 0);
 }
 
 /* --- AURA BAD OMEN (Vampiro V2) --- */
-.zona-aura-bad-omen {
-    -fx-border-color: #8B0000;
+.aura-fx-layer.zona-aura-bad-omen {
+    -fx-border-color: #9e0b0b;
     -fx-border-width: 2;
     -fx-border-style: dashed;
-    /* Brilho vermelho sangue */
-    -fx-effect: innershadow(gaussian, rgba(139, 0, 0, 0.35), 15, 0.5, 0, 0);
+    -fx-background-color: rgba(139, 0, 0, 0.20);
+    -fx-effect: innershadow(gaussian, rgba(139, 0, 0, 0.40), 14, 0.5, 0, 0);
 }
 
 /* --- AURA DE SANGUE (Lillith — Mergulho) --- */
-.zona-aura-sangue {
-    -fx-border-color: #6B1F8C;
+.aura-fx-layer.zona-aura-sangue {
+    -fx-border-color: #8c26b5;
     -fx-border-width: 2;
     -fx-border-style: dashed;
-    -fx-background-color: rgba(75, 0, 60, 0.22);
-    -fx-effect: innershadow(gaussian, rgba(140, 20, 60, 0.45), 18, 0.55, 0, 0);
+    -fx-background-color: rgba(75, 0, 60, 0.24);
+    -fx-effect: innershadow(gaussian, rgba(140, 20, 60, 0.45), 16, 0.55, 0, 0);
 }
 
 /* --- THE MASTER'S CALL (Pinocchio) --- */
-.zona-aura-master-call-green-10 {
+.aura-fx-layer.zona-aura-master-call-green-10 {
     -fx-border-color: #1c8f48;
-    -fx-border-width: 1;
+    -fx-border-width: 1.5;
     -fx-border-style: dashed;
-    -fx-background-color: rgba(0, 120, 40, 0.12);
-    -fx-effect: innershadow(gaussian, rgba(0, 255, 100, 0.18), 14, 0.45, 0, 0);
+    -fx-background-color: rgba(0, 120, 40, 0.16);
+    -fx-effect: innershadow(gaussian, rgba(0, 255, 100, 0.22), 14, 0.45, 0, 0);
 }
 
-.zona-aura-master-call-green-20 {
+.aura-fx-layer.zona-aura-master-call-green-20 {
     -fx-border-color: #20a957;
-    -fx-border-width: 1;
+    -fx-border-width: 1.5;
     -fx-border-style: dashed;
-    -fx-background-color: rgba(0, 145, 55, 0.18);
-    -fx-effect: innershadow(gaussian, rgba(0, 255, 110, 0.24), 15, 0.48, 0, 0);
+    -fx-background-color: rgba(0, 145, 55, 0.22);
+    -fx-effect: innershadow(gaussian, rgba(0, 255, 110, 0.28), 15, 0.48, 0, 0);
 }
 
-.zona-aura-master-call-green-35 {
+.aura-fx-layer.zona-aura-master-call-green-35 {
     -fx-border-color: #24c768;
-    -fx-border-width: 1;
+    -fx-border-width: 1.5;
     -fx-border-style: dashed;
-    -fx-background-color: rgba(0, 170, 70, 0.24);
-    -fx-effect: innershadow(gaussian, rgba(0, 255, 120, 0.30), 16, 0.50, 0, 0);
+    -fx-background-color: rgba(0, 170, 70, 0.26);
+    -fx-effect: innershadow(gaussian, rgba(0, 255, 120, 0.34), 16, 0.50, 0, 0);
 }
 
-.zona-aura-master-call-green-50 {
+.aura-fx-layer.zona-aura-master-call-green-50 {
     -fx-border-color: #35df78;
-    -fx-border-width: 1;
+    -fx-border-width: 1.5;
     -fx-border-style: dashed;
-    -fx-background-color: rgba(0, 195, 85, 0.30);
-    -fx-effect: innershadow(gaussian, rgba(40, 255, 135, 0.36), 18, 0.52, 0, 0);
+    -fx-background-color: rgba(0, 195, 85, 0.32);
+    -fx-effect: innershadow(gaussian, rgba(40, 255, 135, 0.38), 18, 0.52, 0, 0);
 }
 
-.zona-aura-master-call-green-60 {
+.aura-fx-layer.zona-aura-master-call-green-60 {
     -fx-border-color: #61f28f;
     -fx-border-width: 2;
     -fx-border-style: dashed;
@@ -593,16 +675,16 @@
     -fx-effect: innershadow(gaussian, rgba(90, 255, 155, 0.44), 20, 0.55, 0, 0);
 }
 
-.zona-aura-master-call-green-75 {
+.aura-fx-layer.zona-aura-master-call-green-75 {
     -fx-border-color: #a3ffbd;
     -fx-border-width: 2;
     -fx-border-style: solid;
-    -fx-background-color: rgba(70, 245, 135, 0.44);
-    -fx-effect: innershadow(gaussian, rgba(145, 255, 185, 0.58), 22, 0.58, 0, 0);
+    -fx-background-color: rgba(70, 245, 135, 0.42);
+    -fx-effect: innershadow(gaussian, rgba(145, 255, 185, 0.56), 22, 0.58, 0, 0);
 }
 
-.zona-aura-master-call-crash {
-    -fx-border-color: #8B0000;
+.aura-fx-layer.zona-aura-master-call-crash {
+    -fx-border-color: #b91c1c;
     -fx-border-width: 2;
     -fx-border-style: solid;
     -fx-background-color: rgba(120, 0, 0, 0.34);
@@ -612,21 +694,19 @@
 
 /* --- GUARDIÃO --- */
 
-.alcance-guardiao {
+.alcance-fx-layer.alcance-guardiao {
     -fx-border-color: gold;
     -fx-border-width: 3;
     -fx-border-style: solid;
-    /* Brilho Dourado Forte */
-    -fx-effect: innershadow(gaussian, rgba(255, 215, 0, 0.5), 25, 0.5, 0, 0);
+    -fx-background-color: rgba(255, 215, 0, 0.16);
 }
 
 /* --- PÁLIDA VIGÍLIA (Hover - Alcance de Cura) --- */
-.alcance-vigilia {
+.alcance-fx-layer.alcance-vigilia {
     -fx-border-color: #C0C0C0;
     -fx-border-width: 3;
     -fx-border-style: solid;
-    /* Brilho prateado / angelical */
-    -fx-effect: innershadow(gaussian, rgba(192, 192, 192, 0.45), 25, 0.5, 0, 0);
+    -fx-background-color: rgba(192, 192, 192, 0.16);
 }
 
 /* --- ANJO CAÍDO V2 - HARMONIA PERFEITA (Hover - Alcance 360°) --- */
@@ -2187,7 +2267,8 @@
     -fx-effect: dropshadow(gaussian, rgba(0, 240, 255, 0.25), 10, 0.5, 0, 0);
 }
 
-.floating-mode-capsule .toggle-button {
+.floating-mode-capsule .toggle-button,
+.floating-mode-capsule .button {
     -fx-background-color: transparent;
     -fx-text-fill: #8c8ba5;
     -fx-font-size: 10px;
@@ -2199,7 +2280,8 @@
     -fx-border-color: transparent;
 }
 
-.floating-mode-capsule .toggle-button:hover {
+.floating-mode-capsule .toggle-button:hover,
+.floating-mode-capsule .button:hover {
     -fx-text-fill: white;
     -fx-background-color: rgba(255, 255, 255, 0.08);
 }
@@ -3386,6 +3468,7 @@
 .mapa3d-controles .button,
 .mapa3d-controles .toggle-button,
 .floating-mode-capsule .toggle-button,
+.floating-mode-capsule .button,
 .mapa-vista-toggle {
     -fx-background-color: -rpg-surface-base;
     -fx-text-fill: -rpg-text-primary;
@@ -3453,6 +3536,7 @@
 .tema-andar-ativo .mapa3d-controles .button,
 .tema-andar-ativo .mapa3d-controles .toggle-button,
 .tema-andar-ativo .floating-mode-capsule .toggle-button,
+.tema-andar-ativo .floating-mode-capsule .button,
 .tema-andar-ativo .mapa-vista-toggle {
     -fx-background-color: -andar-superficie-elevada;
     -fx-text-fill: -andar-texto;
@@ -3466,6 +3550,7 @@
 .mapa3d-controles .button:hover,
 .mapa3d-controles .toggle-button:hover,
 .floating-mode-capsule .toggle-button:hover,
+.floating-mode-capsule .button:hover,
 .mapa-vista-toggle:hover {
     -fx-border-color: -rpg-accent-tactical;
 }
@@ -3490,10 +3575,25 @@
 .mapa3d-controles .button:focused,
 .mapa3d-controles .toggle-button:focused,
 .floating-mode-capsule .toggle-button:focused,
+.floating-mode-capsule .button:focused,
 .mapa-vista-toggle:focused {
     -fx-border-color: -rpg-gothic-focus;
     -fx-border-width: 2;
     -fx-padding: 5 9;
+}
+
+.floating-mode-capsule .floating-confirm-btn {
+    -fx-border-color: -rpg-accent-tactical;
+    -fx-font-weight: bold;
+}
+
+.tema-andar-ativo .floating-mode-capsule .floating-confirm-btn {
+    -fx-border-color: -andar-texto;
+}
+
+.floating-mode-capsule .button:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
 }
 
 .tema-andar-claro .attr-value-normal,
@@ -5279,6 +5379,46 @@
 }
 .tema-andar-claro.turn-hud-root .hud-value-positive {
     -fx-text-fill: #08783F;
+}
+
+/* Subcards de Arma Equipada e Chances de DoT dentro do painel de Atributos */
+.turn-hud-root .hud-section-label {
+    -fx-text-fill: #e2e8f0;
+    -fx-font-weight: bold;
+}
+.turn-hud-root .hud-text-muted {
+    -fx-text-fill: #94a3b8;
+}
+.turn-hud-root .hud-small-label {
+    -fx-font-size: 11px;
+}
+.turn-hud-root .hud-value-tu {
+    -fx-text-fill: #fbbf24;
+    -fx-font-weight: bold;
+}
+.turn-hud-root .hud-weapon-summary-box,
+.turn-hud-root .hud-dot-chance-row {
+    -fx-background-color: rgba(15, 23, 32, 0.55);
+    -fx-border-color: rgba(56, 189, 248, 0.28);
+    -fx-border-width: 1;
+    -fx-background-radius: 5;
+    -fx-border-radius: 5;
+    -fx-padding: 5 8;
+}
+.tema-andar-ativo.turn-hud-root .hud-weapon-summary-box,
+.tema-andar-ativo.turn-hud-root .hud-dot-chance-row {
+    -fx-background-color: -andar-superficie;
+    -fx-border-color: -andar-borda;
+}
+.turn-hud-root .hud-dot-chance-pct {
+    -fx-text-fill: #fcd34d;
+    -fx-font-weight: bold;
+}
+.tema-andar-ativo.turn-hud-root .hud-dot-chance-pct {
+    -fx-text-fill: -andar-acento;
+}
+.tema-andar-claro.turn-hud-root .hud-dot-chance-pct {
+    -fx-text-fill: #855500;
 }
 
 .zona-dominio-hougou {

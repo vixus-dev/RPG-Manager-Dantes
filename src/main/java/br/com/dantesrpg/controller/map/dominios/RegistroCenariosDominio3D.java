@@ -78,6 +78,32 @@ public final class RegistroCenariosDominio3D {
         return dominio != null && resolverFabrica(dominio) != null;
     }
 
+    /** Verifica se o domínio (direto ou por fusão) corresponde ao Fimbulwinter. */
+    public static boolean isFimbulwinter(Dominio dominio) {
+        if (dominio == null) {
+            return false;
+        }
+        String id = normalizar(dominio.getId());
+        if (id.endsWith("_qa")) {
+            return false;
+        }
+        if (ID_FIMBULWINTER.equals(id)) {
+            return true;
+        }
+        String css = normalizar(dominio.getCssClass());
+        if (CSS_FIMBULWINTER.equals(css)) {
+            return true;
+        }
+        if (dominio.isFusao()) {
+            for (Dominio original : dominio.getDominiosOriginais()) {
+                if (isFimbulwinter(original)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static Function<ContextoDominio3D, CenarioDominio3D> resolverFabrica(Dominio dominio) {
         String id = normalizar(dominio.getId());
         if (!id.isEmpty()) {

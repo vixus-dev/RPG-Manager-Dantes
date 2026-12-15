@@ -8,7 +8,11 @@ import javafx.scene.image.WritableImage;
 import javafx.scene.paint.Color;
 import javafx.scene.paint.PhongMaterial;
 import javafx.scene.shape.Box;
+import javafx.scene.shape.CullFace;
+import javafx.scene.shape.MeshView;
 import javafx.scene.shape.Sphere;
+import javafx.scene.shape.TriangleMesh;
+import javafx.scene.shape.VertexFormat;
 import javafx.scene.transform.Rotate;
 
 import java.util.ArrayList;
@@ -17,21 +21,30 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Cenário 3D do domínio Grau 1 "Fimbulwinter" ({@code fimbulwinter_brunhilda}).
+ * Cenário 3D do domínio "Fimbulwinter" ({@code fimbulwinter_brunhilda}).
  *
- * <p>Transforma a arena em uma plataforma de gelo cristalino com fissuras e bordas táticas
- * nítidas, cercada por um vasto oceano glacial azul-profundo com placas de gelo fraturado,
- * cristais e icebergs estilizados fora da arena, sob uma nevasca contínua com dezenas de
- * flocos e cristais de gelo 3D levados pelo vento.</p>
+ * <ul>
+ *   <li><b>Grau 1 (7x7 restrito):</b> plataforma de gelo cristalino cercada por oceano glacial,
+ *       placas de gelo, icebergs e nevasca contínua.</li>
+ *   <li><b>Grau 2 (11x11 irrestrito evoluído):</b> chão aberto coberto de neve tática, bordas do
+ *       domínio transformadas em geleiras escarpadas sem barreira fechada, paredes internas
+ *       convertidas em blocos de gelo ponteagudos com 4 variantes determinísticas de rotação
+ *       (0°, 90°, 180°, 270°) e nevasca ativa sobre a área.</li>
+ * </ul>
  */
 public final class CenarioFimbulwinter3D implements CenarioDominio3D {
 
     private static final Color COR_CEU_NEVASCA = Color.rgb(122, 162, 194);
-    private static final int TOTAL_FLOCOS = 120;
+    private static final int TOTAL_FLOCOS_GRAU1 = 120;
+    private static final int TOTAL_FLOCOS_IRRESTRITO = 148;
     private static final double Y_TOPO_NEVASCA = -9.6;
-    private static final double Y_CHAO_NEVASCA = 0.25;
+    private static final double Y_CHAO_NEVASCA_GRAU1 = 0.25;
+    private static final double Y_CHAO_NEVASCA_IRRESTRITO = -0.05;
 
+    private final boolean irrestrito;
     private final Group raiz = new Group();
+    private final List<CoordenadaMapa> paredesInternas;
+
     private final PhongMaterial materialGeloA;
     private final PhongMaterial materialGeloB;
     private final PhongMaterial materialGeloC;
@@ -39,8 +52,10 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
     private final double centroX;
     private final double centroZ;
     private final double limiteNevasca;
-    private final List<ParticulaNevasca> particulas = new ArrayList<>(TOTAL_FLOCOS);
+    private final double yChaoNevasca;
+    private final List<ParticulaNevasca> particulas = new ArrayList<>();
     private double tempoAcumulado;
+    private boolean descartado;
 
     private static final class ParticulaNevasca {
         final Node no;
@@ -78,22 +93,41 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
     public CenarioFimbulwinter3D(ContextoDominio3D ctx) {
         Objects.requireNonNull(ctx, "ctx");
 
+        this.irrestrito = ctx.isIrrestrito();
+        this.paredesInternas = List.copyOf(ctx.paredesInternas());
         this.centroX = ctx.centroX();
         this.centroZ = ctx.centroZ();
+
         double raioBase = Math.max(ctx.raio(), Math.hypot(ctx.largura(), ctx.profundidade()) * 0.5);
-        this.limiteNevasca = raioBase + 10.0;
+        this.limiteNevasca = irrestrito
+                ? Math.max(ctx.largura(), ctx.profundidade()) * 0.5 + 2.2
+                : raioBase + 10.0;
+        this.yChaoNevasca = irrestrito ? Y_CHAO_NEVASCA_IRRESTRITO : Y_CHAO_NEVASCA_GRAU1;
 
         this.materialGeloA = criarMaterialTileGelo(0);
         this.materialGeloB = criarMaterialTileGelo(1);
         this.materialGeloC = criarMaterialTileGelo(2);
 
-        construirBordaECristaisArena(ctx);
-        construirOceanoDeGelo(raioBase);
-        construirPlacasEIcebergs(ctx, raioBase);
-        construirNevasca();
+        if (irrestrito) {
+            construirBordasGeleiras(ctx);
+            construirBlocosGeloParedes(ctx);
+        } else {
+            construirBordaECristaisArena(ctx);
+            construirOceanoDeGelo(raioBase);
+            construirPlacasEIcebergs(ctx, raioBase);
+        }
+        construirNevasca(irrestrito ? TOTAL_FLOCOS_IRRESTRITO : TOTAL_FLOCOS_GRAU1);
 
         DominioVisualUtil.marcarDecorativo(raiz);
         atualizarParticulas(0.0);
+    }
+
+    /**
+     * Retorna a variante determinística de rotação (0..3 -> 0°, 90°, 180°, 270°)
+     * para uma coordenada do tabuleiro.
+     */
+    public static int varianteRotacaoPorCoordenada(int x, int y) {
+        return ((int) Math.floor(DominioVisualUtil.hash01(x, y, 911) * 4.0)) & 3;
     }
 
     @Override
@@ -103,6 +137,10 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
 
     @Override
     public PhongMaterial resolverMaterialChao(int x, int y, TileDefinition tileOriginal) {
+        if (irrestrito) {
+            // No Irrestrito a neve é aplicada como sobreposição (NEVE) preservando o piso abaixo.
+            return null;
+        }
         double h = DominioVisualUtil.hash01(x, y, 313);
         if (h < 0.34) {
             return materialGeloA;
@@ -116,18 +154,31 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
     }
 
     @Override
+    public boolean converterParedesEmPilares() {
+        return irrestrito;
+    }
+
+    @Override
+    public List<CoordenadaMapa> getCoordenadasParedesProprias() {
+        return irrestrito ? paredesInternas : List.of();
+    }
+
+    @Override
     public Optional<Color> getCorFundoCeu(boolean cameraDentroDaArea) {
+        if (irrestrito) {
+            return cameraDentroDaArea ? Optional.of(COR_CEU_NEVASCA) : Optional.empty();
+        }
         return Optional.of(COR_CEU_NEVASCA);
     }
 
     @Override
     public boolean ocultarEsferaInterior() {
-        return true;
+        return !irrestrito;
     }
 
     @Override
     public void atualizar(double dt) {
-        if (!Double.isFinite(dt) || dt <= 0.0) {
+        if (descartado || !Double.isFinite(dt) || dt <= 0.0) {
             return;
         }
         double passo = Math.min(dt, 0.1);
@@ -137,6 +188,7 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
 
     @Override
     public void descartar() {
+        descartado = true;
         particulas.clear();
         raiz.getChildren().clear();
     }
@@ -194,6 +246,270 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
                 Color.rgb(155, 205, 232),
                 44.0
         );
+    }
+
+    private void construirBlocosGeloParedes(ContextoDominio3D ctx) {
+        if (ctx.paredesInternas().isEmpty()) {
+            return;
+        }
+        PhongMaterial matGeloClaro = DominioVisualUtil.criarMaterialCor(
+                Color.rgb(148, 214, 246), Color.rgb(235, 250, 255), 58.0);
+        PhongMaterial matGeloProfundo = DominioVisualUtil.criarMaterialCor(
+                Color.rgb(74, 154, 206), Color.rgb(212, 244, 255), 52.0);
+        PhongMaterial matBaseNeve = DominioVisualUtil.criarMaterialCor(
+                Color.rgb(206, 232, 246), Color.rgb(240, 250, 255), 26.0);
+
+        Group grupoBlocos = new Group();
+        for (CoordenadaMapa c : ctx.paredesInternas()) {
+            grupoBlocos.getChildren().add(
+                    criarBlocoGeloPonteagudo(c.x(), c.y(), matGeloClaro, matGeloProfundo, matBaseNeve));
+        }
+        raiz.getChildren().add(grupoBlocos);
+    }
+
+    private Group criarBlocoGeloPonteagudo(int tileX, int tileY, PhongMaterial matGeloClaro,
+                                           PhongMaterial matGeloProfundo, PhongMaterial matBaseNeve) {
+        Group grupo = new Group();
+        grupo.setTranslateX(tileX + 0.5);
+        grupo.setTranslateY(0.0);
+        grupo.setTranslateZ(tileY + 0.5);
+
+        int variante = varianteRotacaoPorCoordenada(tileX, tileY);
+        double anguloY = variante * 90.0;
+        grupo.getTransforms().add(new Rotate(anguloY, Rotate.Y_AXIS));
+
+        double varAlt = DominioVisualUtil.hash01(tileX, tileY, 937) * 0.34;
+
+        // Base nevada/glacial assentada na tile
+        Box base = new Box(0.84, 0.14, 0.84);
+        base.setMaterial(matBaseNeve);
+        base.setTranslateY(-0.07);
+
+        // Espigão principal ponteagudo assimétrico (6 faces cristalinas)
+        MeshView picoPrincipal = criarEspigaoGeloMesh(
+                0.38, 1.46 + varAlt, 0.04, -0.05, 6, matGeloClaro);
+        picoPrincipal.setTranslateX(-0.05);
+        picoPrincipal.setTranslateY(-0.04);
+        picoPrincipal.setTranslateZ(0.03);
+        picoPrincipal.getTransforms().add(new Rotate(12.0, Rotate.Z_AXIS));
+
+        // Espigão secundário frontal/direito inclinado para evidenciar a variante de rotação
+        MeshView picoSecundario = criarEspigaoGeloMesh(
+                0.24, 0.98 + varAlt * 0.6, 0.08, 0.04, 5, matGeloProfundo);
+        picoSecundario.setTranslateX(0.18);
+        picoSecundario.setTranslateY(-0.03);
+        picoSecundario.setTranslateZ(-0.14);
+        picoSecundario.getTransforms().addAll(
+                new Rotate(-18.0, Rotate.Z_AXIS),
+                new Rotate(14.0, Rotate.X_AXIS)
+        );
+
+        // Lasca terciária menor no quadrante oposto
+        MeshView lasca = criarEspigaoGeloMesh(
+                0.19, 0.72 + varAlt * 0.4, -0.05, 0.06, 4, matGeloClaro);
+        lasca.setTranslateX(-0.19);
+        lasca.setTranslateY(-0.02);
+        lasca.setTranslateZ(-0.16);
+        lasca.getTransforms().addAll(
+                new Rotate(20.0, Rotate.Z_AXIS),
+                new Rotate(16.0, Rotate.X_AXIS)
+        );
+
+        grupo.getChildren().addAll(base, picoPrincipal, picoSecundario, lasca);
+        return grupo;
+    }
+
+    private void construirBordasGeleiras(ContextoDominio3D ctx) {
+        PhongMaterial matGeleiraClara = DominioVisualUtil.criarMaterialCor(
+                Color.rgb(154, 218, 248), Color.rgb(236, 251, 255), 54.0);
+        PhongMaterial matGeleiraAzul = DominioVisualUtil.criarMaterialCor(
+                Color.rgb(74, 152, 204), Color.rgb(208, 242, 255), 48.0);
+        PhongMaterial matBaseGeleira = DominioVisualUtil.criarMaterialCor(
+                Color.rgb(198, 228, 244), Color.rgb(238, 250, 255), 30.0);
+
+        Group grupoGeleiras = new Group();
+
+        // Banco glacial contínuo ao longo de toda a fronteira externa (sem barreira física)
+        for (ContextoDominio3D.SegmentoBorda seg : ctx.segmentosBordaMesclados()) {
+            double comp = seg.comprimento();
+            if (comp < 1e-4) {
+                continue;
+            }
+            double offX = seg.normalX() * 0.14;
+            double offZ = seg.normalZ() * 0.14;
+            Box cristaBase = DominioVisualUtil.criarVigaHorizontal(
+                    seg.x1() + offX, seg.z1() + offZ,
+                    seg.x2() + offX, seg.z2() + offZ,
+                    -0.08, 0.18, 0.28, matBaseGeleira
+            );
+            grupoGeleiras.getChildren().add(cristaBase);
+
+            boolean bordaFrontal = seg.normalZ() < -0.5;
+            double fatorAltura = bordaFrontal ? 0.56 : 1.0;
+            double dirX = (seg.x2() - seg.x1()) / comp;
+            double dirZ = (seg.z2() - seg.z1()) / comp;
+            int passos = Math.max(1, (int) Math.round(comp / 0.85));
+
+            for (int i = 0; i < passos; i++) {
+                double t = (i + 0.5) / passos;
+                double dist = t * comp;
+                double h1 = DominioVisualUtil.hash01((int) Math.round(seg.x1() * 10) + i,
+                        (int) Math.round(seg.z1() * 10), 701);
+                double h2 = DominioVisualUtil.hash01(i, (int) Math.round((seg.x2() + seg.z2()) * 10), 709);
+
+                double gx = seg.x1() + dirX * dist + seg.normalX() * (0.20 + h1 * 0.10);
+                double gz = seg.z1() + dirZ * dist + seg.normalZ() * (0.20 + h1 * 0.10);
+                double alturaPico = (0.76 + h2 * 0.62) * fatorAltura;
+                double raioBase = 0.24 + h1 * 0.12;
+
+                MeshView pico = criarEspigaoGeloMesh(
+                        raioBase, alturaPico,
+                        seg.normalX() * 0.08, seg.normalZ() * 0.08,
+                        5, (i & 1) == 0 ? matGeleiraClara : matGeleiraAzul);
+                pico.setTranslateX(gx);
+                pico.setTranslateY(-0.02);
+                pico.setTranslateZ(gz);
+                pico.getTransforms().add(new Rotate(h1 * 180.0, Rotate.Y_AXIS));
+                grupoGeleiras.getChildren().add(pico);
+            }
+        }
+
+        // Aglomerados de geleiras maiores nos vértices de quina da borda
+        int idx = 0;
+        for (ContextoDominio3D.Ponto2D v : ctx.verticesBorda()) {
+            double dx = v.x() - centroX;
+            double dz = v.z() - centroZ;
+            double dist = Math.hypot(dx, dz);
+            double dirX = dist > 1e-4 ? dx / dist : 1.0;
+            double dirZ = dist > 1e-4 ? dz / dist : 0.0;
+            double px = v.x() + dirX * 0.24;
+            double pz = v.z() + dirZ * 0.24;
+            double fatorFrente = dz < -0.5 ? 0.62 : 1.0;
+            double alturaPrincipal = (1.12 + DominioVisualUtil.hash01(idx, 7, 733) * 0.42) * fatorFrente;
+
+            MeshView picoQuina = criarEspigaoGeloMesh(
+                    0.34, alturaPrincipal, dirX * 0.08, dirZ * 0.08, 6, matGeleiraClara);
+            picoQuina.setTranslateX(px);
+            picoQuina.setTranslateY(-0.02);
+            picoQuina.setTranslateZ(pz);
+            picoQuina.getTransforms().add(new Rotate(idx * 45.0, Rotate.Y_AXIS));
+
+            MeshView picoApoio = criarEspigaoGeloMesh(
+                    0.22, alturaPrincipal * 0.68, -dirX * 0.05, -dirZ * 0.05, 5, matGeleiraAzul);
+            picoApoio.setTranslateX(px + dirX * 0.18);
+            picoApoio.setTranslateY(-0.01);
+            picoApoio.setTranslateZ(pz + dirZ * 0.18);
+            picoApoio.getTransforms().add(new Rotate(idx * 63.0 + 25.0, Rotate.Y_AXIS));
+
+            grupoGeleiras.getChildren().addAll(picoQuina, picoApoio);
+            idx++;
+        }
+
+        raiz.getChildren().add(grupoGeleiras);
+    }
+
+    /**
+     * Constrói um espigão/prisma de gelo ponteagudo facetado com normais explícitas
+     * apontando para fora (eixo Y negativo = para cima no JavaFX 3D).
+     */
+    private static MeshView criarEspigaoGeloMesh(double raioBase, double altura,
+                                                  double deslocApexX, double deslocApexZ,
+                                                  int lados, PhongMaterial material) {
+        int n = Math.max(4, lados);
+        float[] baseX = new float[n];
+        float[] baseZ = new float[n];
+        for (int i = 0; i < n; i++) {
+            double ang = (2.0 * Math.PI * i) / n;
+            double modulacao = (i & 1) == 0 ? 1.0 : 0.84;
+            baseX[i] = (float) (Math.cos(ang) * raioBase * modulacao);
+            baseZ[i] = (float) (Math.sin(ang) * raioBase * modulacao);
+        }
+
+        float ax = (float) deslocApexX;
+        float ay = (float) -Math.max(0.15, altura);
+        float az = (float) deslocApexZ;
+
+        // n triângulos laterais + (n - 2) triângulos na base = 2n - 2 triângulos
+        int totalTris = n + (n - 2);
+        float[] pontos = new float[totalTris * 9];
+        float[] normais = new float[totalTris * 9];
+        float[] uvs = { 0f, 1f, 1f, 1f, 0.5f, 0f };
+        int[] faces = new int[totalTris * 9];
+
+        int pOff = 0;
+        int fOff = 0;
+        int vIdx = 0;
+
+        for (int i = 0; i < n; i++) {
+            int prox = (i + 1) % n;
+            pOff = gravarTrianguloComNormal(
+                    pontos, normais, faces, pOff, fOff, vIdx,
+                    baseX[i], 0f, baseZ[i],
+                    baseX[prox], 0f, baseZ[prox],
+                    ax, ay, az);
+            fOff += 9;
+            vIdx += 3;
+        }
+
+        for (int i = 1; i < n - 1; i++) {
+            pOff = gravarTrianguloComNormal(
+                    pontos, normais, faces, pOff, fOff, vIdx,
+                    baseX[0], 0f, baseZ[0],
+                    baseX[i + 1], 0f, baseZ[i + 1],
+                    baseX[i], 0f, baseZ[i]);
+            fOff += 9;
+            vIdx += 3;
+        }
+
+        TriangleMesh mesh = new TriangleMesh(VertexFormat.POINT_NORMAL_TEXCOORD);
+        mesh.getPoints().setAll(pontos);
+        mesh.getNormals().setAll(normais);
+        mesh.getTexCoords().setAll(uvs);
+        mesh.getFaces().setAll(faces);
+
+        MeshView view = new MeshView(mesh);
+        view.setCullFace(CullFace.BACK);
+        view.setMouseTransparent(true);
+        view.setMaterial(material);
+        return view;
+    }
+
+    private static int gravarTrianguloComNormal(float[] pontos, float[] normais, int[] faces,
+                                                int pOff, int fOff, int vIdx,
+                                                float x0, float y0, float z0,
+                                                float x1, float y1, float z1,
+                                                float x2, float y2, float z2) {
+        pontos[pOff] = x0;     pontos[pOff + 1] = y0; pontos[pOff + 2] = z0;
+        pontos[pOff + 3] = x1; pontos[pOff + 4] = y1; pontos[pOff + 5] = z1;
+        pontos[pOff + 6] = x2; pontos[pOff + 7] = y2; pontos[pOff + 8] = z2;
+
+        float ux = x1 - x0, uy = y1 - y0, uz = z1 - z0;
+        float vx = x2 - x0, vy = y2 - y0, vz = z2 - z0;
+        float nx = uy * vz - uz * vy;
+        float ny = uz * vx - ux * vz;
+        float nz = ux * vy - uy * vx;
+        float len = (float) Math.sqrt(nx * nx + ny * ny + nz * nz);
+        if (len > 1e-6f) {
+            nx /= len;
+            ny /= len;
+            nz /= len;
+        } else {
+            nx = 0f;
+            ny = -1f;
+            nz = 0f;
+        }
+
+        for (int k = 0; k < 3; k++) {
+            int base = pOff + k * 3;
+            normais[base] = nx;
+            normais[base + 1] = ny;
+            normais[base + 2] = nz;
+        }
+
+        faces[fOff] = vIdx;     faces[fOff + 1] = vIdx;     faces[fOff + 2] = 0;
+        faces[fOff + 3] = vIdx + 1; faces[fOff + 4] = vIdx + 1; faces[fOff + 5] = 1;
+        faces[fOff + 6] = vIdx + 2; faces[fOff + 7] = vIdx + 2; faces[fOff + 8] = 2;
+        return pOff + 9;
     }
 
     private void construirBordaECristaisArena(ContextoDominio3D ctx) {
@@ -385,7 +701,7 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
         }
     }
 
-    private void construirNevasca() {
+    private void construirNevasca(int totalFlocos) {
         PhongMaterial matFlocoBranco = DominioVisualUtil.criarMaterialEmissivo(
                 Color.WHITE, Color.rgb(235, 248, 255));
         PhongMaterial matCristalNeve = DominioVisualUtil.criarMaterialEmissivo(
@@ -393,7 +709,7 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
 
         double larguraVolume = limiteNevasca * 2.0;
 
-        for (int i = 0; i < TOTAL_FLOCOS; i++) {
+        for (int i = 0; i < totalFlocos; i++) {
             double hx = DominioVisualUtil.hash01(i, 5, 809);
             double hy = DominioVisualUtil.hash01(i, 19, 811);
             double hz = DominioVisualUtil.hash01(i, 37, 821);
@@ -401,7 +717,7 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
             double hVel = DominioVisualUtil.hash01(i, 71, 827);
 
             double x = centroX - limiteNevasca + hx * larguraVolume;
-            double y = Y_TOPO_NEVASCA + hy * (Y_CHAO_NEVASCA - Y_TOPO_NEVASCA);
+            double y = Y_TOPO_NEVASCA + hy * (yChaoNevasca - Y_TOPO_NEVASCA);
             double z = centroZ - limiteNevasca + hz * larguraVolume;
 
             Node no;
@@ -449,8 +765,8 @@ public final class CenarioFimbulwinter3D implements CenarioDominio3D {
             p.y += p.velY * dt;
             p.z += (p.velZ + Math.cos(tempoAcumulado * p.freqTurbulencia + p.fase) * p.ampTurbulencia * 0.6) * dt;
 
-            if (p.y > Y_CHAO_NEVASCA) {
-                p.y = Y_TOPO_NEVASCA + (p.y - Y_CHAO_NEVASCA);
+            if (p.y > yChaoNevasca) {
+                p.y = Y_TOPO_NEVASCA + (p.y - yChaoNevasca);
             }
             if (p.x > maxX) {
                 p.x -= spanX;

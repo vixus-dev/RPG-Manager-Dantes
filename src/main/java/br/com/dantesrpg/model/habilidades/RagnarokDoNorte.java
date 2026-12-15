@@ -22,21 +22,34 @@ import java.util.List;
  */
 public class RagnarokDoNorte extends Habilidade {
 
+	private final boolean evoluida;
+
 	public RagnarokDoNorte() {
+		this(false);
+	}
+
+	public RagnarokDoNorte(boolean evoluida) {
 		super("Ragnarok do Norte",
-				"Habilidade temporária do Fimbulwinter. Causa 3x de dano em cone (15º), alcance 10. "
-				+ "Aplica 5 stacks de Congelamento. Críticos causam Hemorragia.",
-				TipoHabilidade.ATIVA, 3, 160, 1, TipoAlvo.CONE, 10, 3.0, 1, Collections.emptyList());
+				evoluida
+						? "Habilidade temporária do Fimbulwinter (Evoluída). Causa 5x de dano em cone (30º), alcance 11. Aplica 5 stacks de Congelando."
+						: "Habilidade temporária do Fimbulwinter. Causa 3x de dano em cone (15º), alcance 10. Aplica 5 stacks de Congelamento. Críticos causam Hemorragia.",
+				TipoHabilidade.ATIVA, 3, 160, 1, TipoAlvo.CONE, evoluida ? 11 : 10, evoluida ? 5.0 : 3.0, 1,
+				Collections.emptyList());
+		this.evoluida = evoluida;
+	}
+
+	public boolean isEvoluida() {
+		return evoluida;
 	}
 
 	@Override
 	public int getAnguloCone() {
-		return 15;
+		return evoluida ? 30 : 15;
 	}
 
 	@Override
 	public int getAlcanceMaximo() {
-		return 10;
+		return evoluida ? 11 : 10;
 	}
 
 	@Override
@@ -50,8 +63,11 @@ public class RagnarokDoNorte extends Habilidade {
 
 		for (Personagem alvo : alvos) {
 			if (alvo != null && alvo.isAtivoNoCombate()) {
-				// Aplica 5 stacks de Congelamento
-				Fimbulwinter.aplicarCongelamento(alvo, manager, 5);
+				if (evoluida) {
+					Fimbulwinter.aplicarCongelando(alvo, manager, 5);
+				} else {
+					Fimbulwinter.aplicarCongelamento(alvo, manager, 5);
+				}
 			}
 		}
 	}

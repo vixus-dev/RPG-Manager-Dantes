@@ -70,6 +70,10 @@ public class HabilidadeFactory {
 		registro.put("Lightning Strike", LightningStrike::new);
 		registro.put("Corte Temporal", CorteTemporal::new);
 		registro.put("Arremesso de Machado", ArremessoDeMachad::new);
+		registro.put("Olho de Heimdall", OlhoDeHeimdall::new);
+		registro.put("Sverð Bifröst", SverdBifrost::new);
+		registro.put("Facho de Gjallar", FachoDeGjallar::new);
+		registro.put("Travessia dos Nove Reinos", TravessiaDosNoveReinos::new);
 		registro.put("Julgamento", Julgamento::new);
 		registro.put("Arremesso de Sol", ArremessoDeSol::new);
 		registro.put("Rodar Sol", RodarSol::new);
@@ -142,6 +146,15 @@ public class HabilidadeFactory {
 		registro.put("Justiça Dourada", JusticaDourada::new);
 		registro.put("Combo!", Combo::new);
 		registro.put("Overpunch", Overpunch::new);
+		registro.put("Passo Escuro", PassoEscuro::new);
+		registro.put("Passo ao Outro Lado", () -> new PassoEscuro(true));
+		registro.put("Destruidor de Guardiões", DestruidorDeGuardioes::new);
+		registro.put("Destruidor de Campeões", () -> new DestruidorDeGuardioes(true));
+		registro.put("Investida Triunfante", InvestidaTriunfante::new);
+		registro.put("Evisceração Triunfante", () -> new InvestidaTriunfante(true));
+		registro.put("Sussurro Sombrio", SussurroSombrio::new);
+		registro.put("Dor Compartilhada", DorCompartilhada::new);
+		registro.put("Retaliação", Retaliacao::new);
 		registro.put("Ilusão", Ilusao::new);
 		registro.put("Rezar", Rezar::new);
 		registro.put("Auto-Guarda", AutoGuarda::new);

@@ -37,6 +37,22 @@ public abstract class Raça {
 		// Padrao: nao faz nada
 	}
 
+	public void onCombatEnd(Personagem personagem, EstadoCombate estado) {
+		// Padrao: nao faz nada
+	}
+
+	public boolean usaEnduranceParaMana() {
+		return false;
+	}
+
+	public double getBonusHpBase(Personagem personagem) {
+		return 0.0;
+	}
+
+	public double getBonusTaxaCritica(Personagem personagem) {
+		return 0.0;
+	}
+
 	/** Valida e prepara dados raciais antes de consumir recursos de uma ação. */
 	public void prepararDadosAcao(AcaoMestreInput input) {
 		// Por padrão, preserva os dados informados.
@@ -88,6 +104,11 @@ public abstract class Raça {
 
 	public void onCriticalHit(Personagem personagem, Personagem alvo, EstadoCombate estado) {
 		// Padrao: nao faz nada
+	}
+
+	public void onCriticalHit(Personagem personagem, Personagem alvo, EstadoCombate estado,
+			double danoCausado, CombatManager manager) {
+		onCriticalHit(personagem, alvo, estado);
 	}
 
 	public void onCriticalHitTaken(Personagem personagem, Personagem atacante, EstadoCombate estado) {

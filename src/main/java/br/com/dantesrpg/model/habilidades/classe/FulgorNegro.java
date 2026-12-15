@@ -109,7 +109,7 @@ public class FulgorNegro extends Habilidade {
 			}
 			if (ator.getRaca() != null) {
 				ator.getRaca().onDamageDealt(ator, alvos.get(0), danoFinal, estado, manager.getController());
-				ator.getRaca().onCriticalHit(ator, alvos.get(0), estado); // É um crítico
+				ator.getRaca().onCriticalHit(ator, alvos.get(0), estado, danoFinal, manager); // É um crítico
 			}
 		} else {
 			System.out.println(">>> FALHA! Fulgor Negro erra e não causa dano.");

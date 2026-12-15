@@ -54,6 +54,56 @@ public class AuraManager {
 		if (tempoGlobalAtual % 100 == 0) {
 			processarTickCercaEletrica(estado);
 		}
+
+		processarTickNeveFimbulwinter(estado);
+	}
+
+	private void processarTickNeveFimbulwinter(EstadoCombate estado) {
+		Dominio fimbul = buscarDominioOuOriginal(br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.ID_DOMINIO);
+		boolean fimbulEvoluido = fimbul != null
+				&& (fimbul.isIrrestrito() || br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.isEvoluido(fimbul.getDono()));
+		String prefixoProp = br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.PROP_NEVE_TU + ":";
+		br.com.dantesrpg.model.map.EstadoMapa mapaAtual = combatManager.getDomainManager().getEstadoMapaAtual();
+
+		Personagem dono = fimbul != null ? fimbul.getDono() : null;
+		for (Personagem p : estado.getCombatentes()) {
+			if (p == null) {
+				continue;
+			}
+			if (!p.isAtivoNoCombate() || combatManager.getDomainManager().estaEmHougou(p)) {
+				p.getPropriedades().removeIf(prop -> prop.startsWith(prefixoProp));
+				continue;
+			}
+			boolean dentroDominio = fimbulEvoluido && combatManager.getDomainManager().isPersonagemNoDominio(
+					p, br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.ID_DOMINIO);
+			boolean isAliadoDominio = dono != null && mesmaFaccao(p, dono);
+			boolean sobreNeveOverlay = false;
+			if (mapaAtual != null && mapaAtual.contem(p.getPosX(), p.getPosY())) {
+				for (var ef : mapaAtual.getTodosEfeitos(p.getPosX(), p.getPosY())) {
+					if (ef != null && ef.getTipo() == br.com.dantesrpg.model.map.TerrainData.TipoEfeitoSolo.NEVE) {
+						Personagem criadorNeve = ef.getCriador();
+						if (criadorNeve == null || !mesmaFaccao(p, criadorNeve)) {
+							sobreNeveOverlay = true;
+							break;
+						}
+					}
+				}
+			}
+
+			if ((dentroDominio && !isAliadoDominio) || sobreNeveOverlay) {
+				int neveTu = p.getValorPropriedade(br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.PROP_NEVE_TU) + 1;
+				p.getPropriedades().removeIf(prop -> prop.startsWith(prefixoProp));
+				if (neveTu >= br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.INTERVALO_NEVE_CONGELANDO_TU) {
+					System.out.println(">>> Neve do Fimbulwinter: " + p.getNome()
+							+ " permaneceu 50 TU na neve e recebeu 1 stack de Congelando!");
+					br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.aplicarCongelando(p, combatManager, 1);
+				} else {
+					p.getPropriedades().add(prefixoProp + neveTu);
+				}
+			} else {
+				p.getPropriedades().removeIf(prop -> prop.startsWith(prefixoProp));
+			}
+		}
 	}
 
 	private void processarTickCercaEletrica(EstadoCombate estado) {
@@ -284,6 +334,8 @@ public class AuraManager {
 			if (fimbul != null) {
 				Personagem donoFimbul = fimbul.getDono();
 				String faccaoDono = (donoFimbul != null) ? donoFimbul.getFaccao() : null;
+				boolean fimbulEvoluido = fimbul.isIrrestrito()
+						|| br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.isEvoluido(donoFimbul);
 
 				for (Personagem p : estado.getCombatentes()) {
 					if (!p.isAtivoNoCombate())
@@ -312,13 +364,16 @@ public class AuraManager {
 						if (dentro && !temDebuff) {
 							Map<String, Double> modsDebuff = new HashMap<>();
 							modsDebuff.put("REDUCAO_CURA", 0.20);
-							// intervaloTickTU = 100 -> tick custom no CombatManager adiciona 1 stack de Congelamento a cada 100 TU.
-							Efeito debuff = new Efeito("Maldição de Fimbulwinter", TipoEfeito.DEBUFF, 9999, modsDebuff, 0, 100);
+							// No V1 (<10), intervaloTickTU=100 aplica 1 stack de Congelamento; no V2 (>=10), a neve aplica Congelando a cada 50 TU.
+							int intervaloCongelamento = fimbulEvoluido ? 0 : 100;
+							Efeito debuff = new Efeito("Maldição de Fimbulwinter", TipoEfeito.DEBUFF, 9999, modsDebuff, 0, intervaloCongelamento);
 							p.adicionarEfeito(debuff);
 							p.recalcularAtributosEstatisticas();
 							System.out.println(">>> " + p.getNome() + " recebe Maldição de Fimbulwinter.");
 						} else if (!dentro && temDebuff) {
 							p.removerEfeito("Maldição de Fimbulwinter");
+							p.getPropriedades().removeIf(prop -> prop.startsWith(
+									br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.PROP_NEVE_TU + ":"));
 							p.recalcularAtributosEstatisticas();
 							System.out.println(">>> " + p.getNome() + " saiu do Fimbulwinter (Maldição removida).");
 						}
@@ -334,6 +389,8 @@ public class AuraManager {
 						p.removerEfeito("Maldição de Fimbulwinter");
 						p.recalcularAtributosEstatisticas();
 					}
+					p.getPropriedades().removeIf(prop -> prop.startsWith(
+							br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.PROP_NEVE_TU + ":"));
 				}
 			}
 		}
@@ -708,7 +765,9 @@ public class AuraManager {
 
 		// Domínio Fimbulwinter (Brunhilda)
 		if (ator.getEfeitosAtivos().containsKey("Fimbulwinter (Preparando)")) {
-			System.out.println(">>> Início do Turno: Ativando 'Fimbulwinter'!");
+			boolean fimbulEvoluido = br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.isEvoluido(ator);
+			System.out.println(">>> Início do Turno: Ativando 'Fimbulwinter'"
+					+ (fimbulEvoluido ? " (Evoluído 11x11 Irrestrito)!" : "!"));
 
 			ator.removerEfeito("Fimbulwinter (Preparando)");
 
@@ -716,9 +775,12 @@ public class AuraManager {
 			combatManager.getEffectProcessor().aplicarEfeito(ator, dominioMarker);
 
 			if (combatManager.getDomainManager().hasMapPort()) {
+				int tamanho = br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.getTamanhoArea(ator);
 				Dominio fimbul = new Dominio("fimbulwinter_brunhilda", "Fimbulwinter", ator,
-						ator.getPosX(), ator.getPosY(), 7, "zona-dominio-fimbulwinter");
-				fimbul.setTipo(br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
+						ator.getPosX(), ator.getPosY(), tamanho, "zona-dominio-fimbulwinter");
+				fimbul.setTipo(fimbulEvoluido
+						? br.com.dantesrpg.model.enums.TipoDominio.DOMINIO_IRRESTRITO
+						: br.com.dantesrpg.model.enums.TipoDominio.DOMINIO);
 				fimbul.setCustoTUAtivacao(50);
 				// Sem overlay texture para fimbulwinter já que a cor de fundo do CSS dá a atmosfera azul gelada
 				combatManager.getDomainManager().ativarDominioNoMapa(fimbul, ator, estado);

@@ -72,13 +72,37 @@ public class MapController {
     private ToggleButton alternarVisualizacao;
     private final List<Node> controlesElevados=new ArrayList<>();
     private boolean sincronizandoCelulas;
+    private final Set<CoordenadaMapa> celulasEmListenerEstilo = new HashSet<>();
     private boolean sincronizandoInteracao;
     private javafx.stage.Window janelaObservada;
     private final javafx.beans.value.ChangeListener<Boolean> ouvinteVisibilidade = (o,a,b) -> atualizarVisibilidadeJanela();
-    private final Map<CoordenadaMapa, EfeitoInstance> efeitosDesenhados = new HashMap<>();
+    private final Map<CoordenadaMapa, String> efeitosDesenhados = new HashMap<>();
+    private final Map<CoordenadaMapa, List<Node>> nosChamaAnimada2D = new HashMap<>();
+    private final javafx.animation.AnimationTimer timerAnimacaoChamas2D = new javafx.animation.AnimationTimer() {
+        @Override
+        public void handle(long now) {
+            if (nosChamaAnimada2D.isEmpty()) {
+                stop();
+                return;
+            }
+            double t = now / 1_000_000_000.0;
+            int idx = 0;
+            for (List<Node> lista : nosChamaAnimada2D.values()) {
+                double fase = idx++ * 0.85;
+                double flicker = 0.76 + 0.24 * Math.sin(t * 9.0 + fase) * Math.cos(t * 5.3 + fase);
+                double swayY = -1.8 * Math.abs(Math.sin(t * 7.2 + fase));
+                double scale = 0.94 + 0.10 * Math.sin(t * 11.0 + fase);
+                for (Node n : lista) {
+                    n.setOpacity(Math.max(0.45, Math.min(1.0, flicker)));
+                    n.setTranslateY(swayY);
+                    n.setScaleX(scale);
+                    n.setScaleY(scale);
+                }
+            }
+        }
+    };
     private CoordenadaMapa cursorGrade;
     private final Set<CoordenadaMapa> previewAtual = new LinkedHashSet<>();
-
 
 	@FXML
 	private GridPane mapGrid;
@@ -103,6 +127,8 @@ public class MapController {
 	@FXML
 	private Button btnPularSquad;
 	@FXML
+	private Button btnConfirmarAlvosMulti;
+	@FXML
 	private HBox floatingToggleBox;
 
 	private double zoomLevel = 1.0;
@@ -124,6 +150,7 @@ public class MapController {
 	private boolean modoSelecaoAlvo = false;
 	private Habilidade habilidadeAtual;
 	private boolean modoSelecaoMultipla = false;
+	private int maxAlvosMultipla = 0;
 	private int alvosRestantes;
 	private List<Personagem> alvosSelecionadosMulti = new ArrayList<>();
 	private boolean modoSelecaoMultiAoE = false;
@@ -134,6 +161,7 @@ public class MapController {
 	private boolean modoMovimentoLivre = false;
 	private Personagem peaoSelecionadoParaMover = null;
 	private br.com.dantesrpg.controller.map.RosaDosVentosOverlay rosaDosVentosOverlay;
+	private Personagem personagemRosaDosVentos = null;
 
 	// Fallback de modo mover/mirar quando os toggles do toolbar não existem
 	// (embedded).
@@ -163,6 +191,14 @@ public class MapController {
 	private TileDefinition editorTile = null;
 	private javafx.stage.Stage editorWindowStage = null;
 
+	// Modo Arremesso (jogador seleciona parede/inimigo adjacente com Alt+Botão Direito e arremessa com Alt+Arrastar/Clique)
+	private boolean modoArremesso = false;
+	private Personagem atorArremesso;
+	private Personagem selecionadoParaArremesso;
+	private boolean arrastandoArremesso2D = false;
+	private Label bannerArremesso;
+	private final List<CoordenadaMapa> marcasArremessoAtivas = new ArrayList<>();
+
 	// Helpers (criados em initialize() e em inicializarHelpers())
 	private AoEShapeCalculator aoeCalc;
 	private MapTokenRenderer tokenRenderer;
@@ -179,9 +215,15 @@ public class MapController {
 	private boolean sobreposicaoAguaTempestadeAtiva;
 	private static final String ID_SOBREPOSICAO_AGUA_TEMPESTADE = "tempestade-agua-layer";
 
+	private static final String ID_CAMADA_TERRENO_FX = "terreno-fx-layer";
+	private static final String ID_CAMADA_DOMINIO_ZONA_FX = "dominio-zona-fx-layer";
+	private static final String ID_CAMADA_AURA_FX = "aura-fx-layer";
+	private static final String ID_CAMADA_ALCANCE_FX = "alcance-fx-layer";
+
 	private final String CSS_ALCANCE_MOVIMENTO = "movimento-alcance";
 	private final String CSS_ALCANCE_ATAQUE_MELEE = "ataque-alcance-melee";
 	private final String CSS_ALCANCE_ATAQUE_RANGED = "ataque-alcance-ranged";
+	private final String CSS_ALCANCE_ATAQUE_AOE = "ataque-alcance-aoe";
 
 	// Sistema genérico de domínios
 	private final Map<String, Dominio> dominiosAtivos = new HashMap<>();
@@ -194,6 +236,7 @@ public class MapController {
 	private final Set<String> barreirasDestacadas = new HashSet<>();
 	private String assinaturaDominios2D = "";
 	private Personagem atorTurnoAtual;
+	private Personagem atorTurnoVisual;
 
 	private int cargasSpawnRestantes = 0;
 	private List<Pane> celulasGuardiaoDestacadas = new ArrayList<>();
@@ -282,9 +325,16 @@ public class MapController {
 			}
 		});
 
-		// Drag com botao do meio ou botao esquerdo para pan
+		// Drag com botao do meio ou botao esquerdo para pan (em Modo Arremesso, Alt+Arrastar define direção do arremesso)
 		mapViewport.addEventFilter(MouseEvent.MOUSE_PRESSED, event -> {
             if (visualizacao3D) return;
+			if (modoArremesso && event.isAltDown() && event.isPrimaryButtonDown()) {
+				dragAnchorX = event.getSceneX();
+				dragAnchorY = event.getSceneY();
+				arrastandoArremesso2D = false;
+				dragOcorreu = false;
+				return;
+			}
 			if (event.isMiddleButtonDown() || event.isPrimaryButtonDown()) {
 				dragAnchorX = event.getSceneX();
 				dragAnchorY = event.getSceneY();
@@ -299,6 +349,20 @@ public class MapController {
 
 		mapViewport.addEventFilter(MouseEvent.MOUSE_DRAGGED, event -> {
             if (visualizacao3D) return;
+			if (modoArremesso && event.isAltDown() && event.isPrimaryButtonDown()) {
+				double deltaX = event.getSceneX() - dragAnchorX;
+				double deltaY = event.getSceneY() - dragAnchorY;
+				if (Math.hypot(deltaX, deltaY) > 12) {
+					arrastandoArremesso2D = true;
+					dragOcorreu = true;
+					int[] dir = quantizarDirecao8(deltaX, deltaY);
+					if (dir[0] != 0 || dir[1] != 0) {
+						atualizarPreviewArremessoDirecao(dir[0], dir[1]);
+					}
+					event.consume();
+				}
+				return;
+			}
 			if (event.isMiddleButtonDown() || event.isPrimaryButtonDown()) {
 				double deltaX = event.getSceneX() - dragAnchorX;
 				double deltaY = event.getSceneY() - dragAnchorY;
@@ -309,6 +373,31 @@ public class MapController {
 				
 				mapContent.setTranslateX(dragAnchorHvalue + deltaX);
 				mapContent.setTranslateY(dragAnchorVvalue + deltaY);
+				event.consume();
+			}
+		});
+
+		mapViewport.addEventFilter(MouseEvent.MOUSE_RELEASED, event -> {
+			if (!visualizacao3D && arrastandoArremesso2D) {
+				arrastandoArremesso2D = false;
+				double deltaX = event.getSceneX() - dragAnchorX;
+				double deltaY = event.getSceneY() - dragAnchorY;
+				int[] dir = quantizarDirecao8(deltaX, deltaY);
+				if (dir[0] != 0 || dir[1] != 0) {
+					executarArremessoPorDirecao(dir[0], dir[1]);
+				}
+				event.consume();
+			}
+		});
+
+		mapViewport.addEventFilter(javafx.scene.input.KeyEvent.KEY_PRESSED, event -> {
+			if (modoArremesso && event.getCode() == javafx.scene.input.KeyCode.ESCAPE) {
+				cancelarModoArremessoEReabrirHud();
+				event.consume();
+			} else if (modoSelecaoAlvo && modoSelecaoMultipla && !alvosSelecionadosMulti.isEmpty()
+					&& event.getCode() == javafx.scene.input.KeyCode.ENTER) {
+				confirmarSelecaoMultipla();
+				publicarInteracao();
 				event.consume();
 			}
 		});
@@ -514,6 +603,17 @@ public class MapController {
 		}
 
 		if (modoSelecaoMultiAoE && !areasSelecionadasMultiAoE.isEmpty()) {
+			if (habilidadeAtual != null && habilidadeAtual.getTipoAlvoEfetivo() == TipoAlvo.AREA_CIRCULAR) {
+				double raioArea = (habilidadeAtual.getTamanhoArea() / 2.0) * CELL_SIZE;
+				gc.setFill(Color.rgb(255, 140, 32, 0.24));
+				gc.setStroke(Color.rgb(255, 196, 84, 0.90));
+				for (AcaoMestreInput.AreaSelecionada area : areasSelecionadasMultiAoE) {
+					double cx = area.epicentro().x() * CELL_SIZE + CELL_SIZE / 2.0;
+					double cy = area.epicentro().y() * CELL_SIZE + CELL_SIZE / 2.0;
+					gc.fillOval(cx - raioArea, cy - raioArea, raioArea * 2, raioArea * 2);
+					gc.strokeOval(cx - raioArea, cy - raioArea, raioArea * 2, raioArea * 2);
+				}
+			}
 			gc.setFill(Color.rgb(255, 176, 32, 0.9));
 			gc.setStroke(Color.rgb(255, 225, 150, 1.0));
 			for (AcaoMestreInput.AreaSelecionada area : areasSelecionadasMultiAoE) {
@@ -562,6 +662,8 @@ public class MapController {
 		if (!alvoNoAlcance) {
 			if (modoSelecaoMultiAoE && !areasSelecionadasMultiAoE.isEmpty()) {
 				atualizarPreviewMultiAoE(List.of());
+			} else if (modoSelecaoMultipla) {
+				atualizarPreviewSelecaoMultipla(null);
 			} else {
 				mainController.limparSelecaoDeAlvo();
 				limparDestaquesPeoes();
@@ -587,96 +689,76 @@ public class MapController {
 				if (hoverTarget != null
 						&& (!hoverTarget.equals(atorAtual) || (habilidadeAtual != null && habilidadeAtual.afetaSiMesmo()))
 						&& br.com.dantesrpg.model.combat.DomainManager.podemInteragir(atorAtual, hoverTarget, dominiosAtivos.values())) {
-					List<Personagem> lista = new ArrayList<>();
-					lista.add(hoverTarget);
-					mainController.alvosIdentificadosNoMapa(lista);
-					destacarPeoesAlvo(lista);
+					if (modoSelecaoMultipla) {
+						atualizarPreviewSelecaoMultipla(hoverTarget);
+					} else {
+						List<Personagem> lista = new ArrayList<>();
+						lista.add(hoverTarget);
+						mainController.alvosIdentificadosNoMapa(lista);
+						destacarPeoesAlvo(lista);
+					}
 				} else {
-					mainController.limparSelecaoDeAlvo();
-					limparDestaquesPeoes();
+					if (modoSelecaoMultipla) {
+						atualizarPreviewSelecaoMultipla(null);
+					} else {
+						mainController.limparSelecaoDeAlvo();
+						limparDestaquesPeoes();
+					}
 				}
 				break;
 		}
 	}
 
 	private void desenharAlcanceGuardiao(int centroX, int centroY) {
-		limparDestaqueGuardiao();
-
-		int raio = 3;
-
-		for (int y = centroY - raio; y <= centroY + raio; y++) {
-			for (int x = centroX - raio; x <= centroX + raio; x++) {
-				if (dentroDoGrid(x, y)) {
-					// Opcional: Verificar linha de visão se o guardião não atravessa paredes
-					if (!paredesGrid[x][y] || (x == centroX && y == centroY)) {
-						Pane cell = obterCelula(x,y);
-						cell.getStyleClass().add("alcance-guardiao");
-						celulasGuardiaoDestacadas.add(cell);
-					}
-				}
-			}
-		}
+		desenharAlcanceHover(centroX, centroY, 3, "alcance-guardiao", celulasGuardiaoDestacadas);
 	}
 
 	private void limparDestaqueGuardiao() {
-		if (celulasGuardiaoDestacadas.isEmpty())
-			return;
-		for (Pane cell : celulasGuardiaoDestacadas) {
-			cell.getStyleClass().remove("alcance-guardiao");
-		}
-		celulasGuardiaoDestacadas.clear();
+		limparDestaqueHover("alcance-guardiao", celulasGuardiaoDestacadas);
 	}
 
 	// --- PÁLIDA VIGÍLIA: Alcance de cura em área (raio 5) ---
 	private void desenharAlcanceVigilia(int centroX, int centroY) {
-		limparDestaqueVigilia();
-		int raio = 5;
-		for (int y = centroY - raio; y <= centroY + raio; y++) {
-			for (int x = centroX - raio; x <= centroX + raio; x++) {
-				if (dentroDoGrid(x, y)) {
-					if (!paredesGrid[x][y] || (x == centroX && y == centroY)) {
-						Pane cell = obterCelula(x,y);
-						cell.getStyleClass().add("alcance-vigilia");
-						celulasVigiliaDestacadas.add(cell);
-					}
-				}
-			}
-		}
+		desenharAlcanceHover(centroX, centroY, 5, "alcance-vigilia", celulasVigiliaDestacadas);
 	}
 
 	private void limparDestaqueVigilia() {
-		if (celulasVigiliaDestacadas.isEmpty())
-			return;
-		for (Pane cell : celulasVigiliaDestacadas) {
-			cell.getStyleClass().remove("alcance-vigilia");
-		}
-		celulasVigiliaDestacadas.clear();
+		limparDestaqueHover("alcance-vigilia", celulasVigiliaDestacadas);
 	}
 
 	// --- ANJO CAÍDO V2 (Harmonia Perfeita): Alcance de ataque 360° (raio 2) ---
 	private void desenharAlcanceHarmonia(int centroX, int centroY) {
-		limparDestaqueHarmonia();
-		int raio = 2;
+		desenharAlcanceHover(centroX, centroY, 2, "alcance-harmonia", celulasHarmoniaDestacadas);
+	}
+
+	private void limparDestaqueHarmonia() {
+		limparDestaqueHover("alcance-harmonia", celulasHarmoniaDestacadas);
+	}
+
+	/** Aplica uma classe CSS de alcance ao passar o cursor sem duplicar marcas na célula. */
+	private void desenharAlcanceHover(int centroX, int centroY, int raio, String cssClass, List<Pane> destino) {
+		limparDestaqueHover(cssClass, destino);
 		for (int y = centroY - raio; y <= centroY + raio; y++) {
 			for (int x = centroX - raio; x <= centroX + raio; x++) {
-				if (dentroDoGrid(x, y)) {
-					if (!paredesGrid[x][y] || (x == centroX && y == centroY)) {
-						Pane cell = obterCelula(x,y);
-						cell.getStyleClass().add("alcance-harmonia");
-						celulasHarmoniaDestacadas.add(cell);
+				if (dentroDoGrid(x, y) && (!paredesGrid[x][y] || (x == centroX && y == centroY))) {
+					Pane cell = obterCelula(x, y);
+					if (cell == null) continue;
+					if (!cell.getStyleClass().contains(cssClass)) {
+						cell.getStyleClass().add(cssClass);
 					}
+					destino.add(cell);
 				}
 			}
 		}
 	}
 
-	private void limparDestaqueHarmonia() {
-		if (celulasHarmoniaDestacadas.isEmpty())
+	private void limparDestaqueHover(String cssClass, List<Pane> origem) {
+		if (origem.isEmpty())
 			return;
-		for (Pane cell : celulasHarmoniaDestacadas) {
-			cell.getStyleClass().remove("alcance-harmonia");
+		for (Pane cell : origem) {
+			cell.getStyleClass().remove(cssClass);
 		}
-		celulasHarmoniaDestacadas.clear();
+		origem.clear();
 	}
 
 	private void onGridCellClicked(MouseEvent event, Pane cell, int x, int y) {
@@ -687,6 +769,25 @@ public class MapController {
     private void processarCliqueCelula(MouseEvent event, Pane cell, int x, int y) {
 		if (dragOcorreu) {
 			dragOcorreu = false;
+			event.consume();
+			return;
+		}
+		if (modoArremesso) {
+			if (event.getButton() == javafx.scene.input.MouseButton.SECONDARY && event.isAltDown()) {
+				selecionarAlvoParaArremesso(x, y);
+				event.consume();
+				return;
+			}
+			if (event.getButton() == javafx.scene.input.MouseButton.PRIMARY && event.isAltDown()) {
+				executarArremessoPorAlvo(x, y);
+				event.consume();
+				return;
+			}
+			if (event.getButton() == javafx.scene.input.MouseButton.SECONDARY && !event.isAltDown()) {
+				cancelarModoArremessoEReabrirHud();
+				event.consume();
+				return;
+			}
 			event.consume();
 			return;
 		}
@@ -945,12 +1046,23 @@ public class MapController {
 						return;
 					}
 					if (modoSelecaoMultipla) {
+						boolean permiteRepetir = habilidadeAtual == null || habilidadeAtual.permiteRepetirAlvo();
+						if (!permiteRepetir && alvosSelecionadosMulti.contains(alvo)) {
+							alvosSelecionadosMulti.remove(alvo);
+							alvosRestantes = Math.max(0, maxAlvosMultipla - alvosSelecionadosMulti.size());
+							atualizarTextoContadorSelecao();
+							atualizarBotaoConfirmarAlvosMulti();
+							atualizarPreviewSelecaoMultipla(null);
+							return;
+						}
 						alvosSelecionadosMulti.add(alvo);
-						alvosRestantes--;
+						alvosRestantes = Math.max(0, maxAlvosMultipla - alvosSelecionadosMulti.size());
 						atualizarTextoContadorSelecao();
+						atualizarBotaoConfirmarAlvosMulti();
 						if (alvosRestantes <= 0) {
-							mainController.adicionarAlvosSelecionados(alvosSelecionadosMulti);
-							sairModoSelecao();
+							confirmarSelecaoMultipla();
+						} else {
+							atualizarPreviewSelecaoMultipla(null);
 						}
 					} else {
 						mainController.adicionarAlvoSelecionado(alvo);
@@ -981,7 +1093,10 @@ public class MapController {
 			}
 		}
 		for (CoordenadaMapa c : celulas) {
-			obterCelula(c.x(),c.y()).getStyleClass().add(cssClass);
+			Pane cell = obterCelula(c.x(), c.y());
+			if (cell != null && !cell.getStyleClass().contains(cssClass)) {
+				cell.getStyleClass().add(cssClass);
+			}
 			celulasAlcanceMovimento.add(c);
 		}
 	}
@@ -1016,12 +1131,13 @@ public class MapController {
 		btnPularSquad.setDisable(!mostrar);
 	}
 
-	public void setMainController(CombatController mainController) {
+    public void setMainController(CombatController mainController) {
         estadoMapa.desobservar(ouvinteMapa);
         this.mainController = mainController;
         estadoMapa = mainController.getEstadoMapa();
         estadoMapa.observar(ouvinteMapa);
         if (estadoMapa.getLargura() > 0) sincronizarEstadoMapa(null);
+        sincronizarParedesDestrutiveis();
 		setSobreposicaoAguaTempestadeAtiva(mainController != null
 				&& mainController.isSobreposicaoAguaTempestadeAtiva());
 	}
@@ -1183,7 +1299,9 @@ public class MapController {
         if (c == null) {
             recarregarVisualizacaoDoEstadoMapa(true);
         } else {
-            sincronizarCelula(c.x(),c.y());
+            if (!celulasEmListenerEstilo.contains(c)) {
+                sincronizarCelula(c.x(),c.y());
+            }
             if(renderizador3D!=null)renderizador3D.atualizarCelula(c);
         }
     }
@@ -1193,7 +1311,7 @@ public class MapController {
         gridLargura=estadoMapa.getLargura(); gridAltura=estadoMapa.getAltura();
         paredesGrid=estadoMapa.paredesParaConsulta(); gridTerreno=estadoMapa.terrenosParaConsulta();
         gridEfeitos=estadoMapa.efeitosParaConsulta();
-        celulasAlcanceMovimento.clear(); efeitosDesenhados.clear(); celulasVisuaisDominios.clear();
+        celulasAlcanceMovimento.clear(); efeitosDesenhados.clear(); nosChamaAnimada2D.clear(); timerAnimacaoChamas2D.stop(); celulasVisuaisDominios.clear();
         if (limparDominios) {
             dominiosAtivos.clear();
         }
@@ -1222,12 +1340,14 @@ public class MapController {
         if (!limparDominios) {
             reaplicarVisuaisDominiosNoGrid();
         }
+        sincronizarParedesDestrutiveis();
         desenharPeoes(getCombatentes()); resetZoom();
         atualizarVisualDominiosGrau1();
     }
 
     private Pane obterCelula(int x,int y) {
-        if(!dentroDoGrid(x,y))return null;
+        if(!dentroDoGrid(x,y) || celulasDoGrid==null || x>=celulasDoGrid.length
+                || celulasDoGrid[x]==null || y>=celulasDoGrid[x].length)return null;
         Pane existente=celulasDoGrid[x][y];
         if(existente!=null)return existente;
         Pane cell=new Pane();celulasDoGrid[x][y]=cell;
@@ -1235,9 +1355,17 @@ public class MapController {
         cell.setOnMouseEntered(e -> onGridCellMouseEntered(cell,x,y));
         cell.getStyleClass().addListener((javafx.collections.ListChangeListener<String>) change -> {
             if(sincronizandoCelulas)return;
-            List<String> marcas=new ArrayList<>(cell.getStyleClass());
-            marcas.removeAll(TileRegistry.getInstance().getAllCssClasses());marcas.remove("map-cell");
-            estadoMapa.definirMarcas(x,y,marcas);
+            CoordenadaMapa coord = new CoordenadaMapa(x, y);
+            // Evita re-entrância em cell.getStyleClass() enquanto ListChangeBuilder.commit() ainda está ativo.
+            if(!celulasEmListenerEstilo.add(coord))return;
+            try {
+                List<String> marcas=new ArrayList<>(cell.getStyleClass());
+                marcas.removeAll(TileRegistry.getInstance().getAllCssClasses());marcas.remove("map-cell");
+                estadoMapa.definirMarcas(x,y,marcas);
+                reordenarCamadasCelula2D(cell, CELL_SIZE);
+            } finally {
+                celulasEmListenerEstilo.remove(coord);
+            }
         });
         sincronizarCelula(x,y);
         return cell;
@@ -1256,6 +1384,7 @@ public class MapController {
 
     private void sincronizarCelula(int x,int y) {
         if (!dentroDoGrid(x,y) || celulasDoGrid[x][y]==null) return;
+        if (celulasEmListenerEstilo.contains(new CoordenadaMapa(x, y))) return;
         boolean anterior=sincronizandoCelulas; sincronizandoCelulas=true;
         try {
             Pane cell=celulasDoGrid[x][y];
@@ -1263,10 +1392,121 @@ public class MapController {
             classes.add("map-cell"); classes.add(estadoMapa.getTile(x,y).getCssClass()); classes.addAll(estadoMapa.getMarcas(x,y));
             if (!cell.getStyleClass().equals(classes)) cell.getStyleClass().setAll(classes);
             CoordenadaMapa c=new CoordenadaMapa(x,y);
-            if (efeitosDesenhados.get(c)!=gridEfeitos[x][y]) {
-                efeitosDesenhados.put(c,gridEfeitos[x][y]); atualizarVisualTerreno(x,y);
+            String assinaturaEfeitos = calcularAssinaturaEfeitosCelula(x, y);
+            if (!assinaturaEfeitos.equals(efeitosDesenhados.get(c))) {
+                efeitosDesenhados.put(c, assinaturaEfeitos);
+                atualizarVisualTerreno(x,y);
             }
+            sincronizarVisualFimbulwinterCelula2D(cell, x, y);
+            reordenarCamadasCelula2D(cell, CELL_SIZE);
         } finally { sincronizandoCelulas=anterior; }
+    }
+
+    /**
+     * Garante a ordem estrita de exibição em cada célula 2D:
+     * Chão (base do Pane) -> Overlays -> Domínios -> Auras -> Movimentação/Ataque (topo).
+     */
+    public static void reordenarCamadasCelula2D(Pane cell, double cellSize) {
+        if (cell == null) {
+            return;
+        }
+        List<String> classesDominio = new ArrayList<>();
+        List<String> classesAura = new ArrayList<>();
+        List<String> classesAlcance = new ArrayList<>();
+        for (String cls : cell.getStyleClass()) {
+            if (cls == null) continue;
+            if (cls.startsWith("zona-dominio-") || cls.startsWith("fimbulwinter-")) {
+                classesDominio.add(cls);
+            } else if (cls.startsWith("zona-aura-")) {
+                classesAura.add(cls);
+            } else if (cls.equals("movimento-alcance") || cls.startsWith("ataque-alcance-")
+                    || cls.equals("alcance-guardiao") || cls.equals("alcance-vigilia")
+                    || cls.equals("alvo-parede-destacada") || cls.startsWith("arremesso-")) {
+                classesAlcance.add(cls);
+            }
+        }
+
+        List<Node> camadaOverlays = new ArrayList<>();
+        List<Node> camadaDominioImagens = new ArrayList<>();
+        List<Node> outrosNos = new ArrayList<>();
+        javafx.scene.layout.Region regDominio = null;
+        javafx.scene.layout.Region regAura = null;
+        javafx.scene.layout.Region regAlcance = null;
+
+        for (Node n : cell.getChildren()) {
+            String id = n.getId();
+            if (ID_CAMADA_TERRENO_FX.equals(id) || ID_SOBREPOSICAO_AGUA_TEMPESTADE.equals(id)) {
+                camadaOverlays.add(n);
+            } else if (ID_CAMADA_DOMINIO_ZONA_FX.equals(id) && n instanceof javafx.scene.layout.Region r) {
+                regDominio = r;
+            } else if (ID_CAMADA_AURA_FX.equals(id) && n instanceof javafx.scene.layout.Region r) {
+                regAura = r;
+            } else if (ID_CAMADA_ALCANCE_FX.equals(id) && n instanceof javafx.scene.layout.Region r) {
+                regAlcance = r;
+            } else if (id != null && id.startsWith("dominio-fx-")) {
+                camadaDominioImagens.add(n);
+            } else {
+                outrosNos.add(n);
+            }
+        }
+
+        List<Node> ordenados = new ArrayList<>();
+        ordenados.addAll(camadaOverlays);
+        if (!classesDominio.isEmpty()) {
+            if (regDominio == null) {
+                regDominio = criarCamadaRegiaoCelula(ID_CAMADA_DOMINIO_ZONA_FX, cellSize);
+            }
+            List<String> classesRegDom = new ArrayList<>();
+            classesRegDom.add(ID_CAMADA_DOMINIO_ZONA_FX);
+            classesRegDom.addAll(classesDominio);
+            if (!regDominio.getStyleClass().equals(classesRegDom)) {
+                regDominio.getStyleClass().setAll(classesRegDom);
+            }
+            ordenados.add(regDominio);
+        }
+        ordenados.addAll(camadaDominioImagens);
+        ordenados.addAll(outrosNos);
+
+        if (!classesAura.isEmpty()) {
+            if (regAura == null) {
+                regAura = criarCamadaRegiaoCelula(ID_CAMADA_AURA_FX, cellSize);
+            }
+            List<String> classesRegAura = new ArrayList<>();
+            classesRegAura.add(ID_CAMADA_AURA_FX);
+            classesRegAura.addAll(classesAura);
+            if (!regAura.getStyleClass().equals(classesRegAura)) {
+                regAura.getStyleClass().setAll(classesRegAura);
+            }
+            ordenados.add(regAura);
+        }
+
+        if (!classesAlcance.isEmpty()) {
+            if (regAlcance == null) {
+                regAlcance = criarCamadaRegiaoCelula(ID_CAMADA_ALCANCE_FX, cellSize);
+            }
+            List<String> classesRegAlcance = new ArrayList<>();
+            classesRegAlcance.add(ID_CAMADA_ALCANCE_FX);
+            classesRegAlcance.addAll(classesAlcance);
+            if (!regAlcance.getStyleClass().equals(classesRegAlcance)) {
+                regAlcance.getStyleClass().setAll(classesRegAlcance);
+            }
+            ordenados.add(regAlcance);
+        }
+
+        if (!cell.getChildren().equals(ordenados)) {
+            cell.getChildren().setAll(ordenados);
+        }
+    }
+
+    private static javafx.scene.layout.Region criarCamadaRegiaoCelula(String id, double cellSize) {
+        javafx.scene.layout.Region reg = new javafx.scene.layout.Region();
+        reg.setId(id);
+        reg.setMinSize(cellSize, cellSize);
+        reg.setPrefSize(cellSize, cellSize);
+        reg.setMaxSize(cellSize, cellSize);
+        reg.setMouseTransparent(true);
+        reg.setPickOnBounds(false);
+        return reg;
     }
 
     private void inicializarRenderizadores() {
@@ -1290,9 +1530,18 @@ public class MapController {
                     p -> mainController!=null && mainController.isPlayer(p),
                     () -> mainController != null && mainController.getEstadoCombate() != null
                             ? mainController.getEstadoCombate().getAtorAtual() : null);
+            renderizador3D.configurarArremesso(this::isModoArremesso,
+                    this::atualizarPreviewArremessoDirecao,
+                    this::executarArremessoPorDirecao);
+            renderizador3D.setAoReposicionarLegendas(this::atualizarRosaDosVentosNoMapa);
             mapViewport.getChildren().add(renderizador3D.getNode());
         }
         rosaDosVentosOverlay = new br.com.dantesrpg.controller.map.RosaDosVentosOverlay();
+        rosaDosVentosOverlay.visibleProperty().addListener((o, a, visivel) -> {
+            if (!visivel) {
+                personagemRosaDosVentos = null;
+            }
+        });
         mapViewport.getChildren().add(rosaDosVentosOverlay);
         controlesInferiorDireito = new javafx.scene.layout.HBox(6, alternarHougou, alternar);
         controlesInferiorDireito.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
@@ -1345,8 +1594,15 @@ public class MapController {
 
     public void iniciarTurnoCamera(Personagem ator) {
         this.atorTurnoAtual = ator;
+        this.atorTurnoVisual = ator;
         atualizarVisualDominiosGrau1();
         if (renderizador3D != null) renderizador3D.iniciarTurno(ator);
+    }
+
+    public void encerrarTurnoVisual() {
+        this.atorTurnoVisual = null;
+        if (renderizador3D != null) renderizador3D.encerrarTurnoVisual();
+        atualizarVisualDominiosGrau1();
     }
 
     public void definirVisualizacao3D(boolean valor) {
@@ -1369,7 +1625,7 @@ public class MapController {
         sincronizandoInteracao=true;
         try {
             modoSelecaoAlvo=origem.modoSelecaoAlvo; habilidadeAtual=origem.habilidadeAtual; atorAtual=origem.atorAtual;
-            modoSelecaoMultipla=origem.modoSelecaoMultipla; alvosRestantes=origem.alvosRestantes;
+            modoSelecaoMultipla=origem.modoSelecaoMultipla; maxAlvosMultipla=origem.maxAlvosMultipla; alvosRestantes=origem.alvosRestantes;
             modoSelecaoMultiAoE=origem.modoSelecaoMultiAoE; areasRestantes=origem.areasRestantes;
             alvosSelecionadosMulti.clear();alvosSelecionadosMulti.addAll(origem.alvosSelecionadosMulti);
             areasSelecionadasMultiAoE.clear();areasSelecionadasMultiAoE.addAll(origem.areasSelecionadasMultiAoE);
@@ -1383,6 +1639,7 @@ public class MapController {
             atualizarBotaoPularSquad();
             if(floatingToggleBox!=null){floatingToggleBox.setVisible(modoSelecaoAlvo);floatingToggleBox.setManaged(modoSelecaoAlvo);}
             if(modoSelecaoMultipla || modoSelecaoMultiAoE)criarLabelContador();else removerLabelContador();
+            atualizarBotaoConfirmarAlvosMulti();
             cursorGrade=origem.cursorGrade;
             previewAtual.clear();previewAtual.addAll(origem.previewAtual);
             atualizarPreview3D();
@@ -1428,7 +1685,13 @@ public class MapController {
             limparCanvas();
             exibirAreaAoRedorDoAtor();
             if (modoSelecaoAlvo && !isMoverMode()) {
-                limparDestaquesPeoes();
+                if (modoSelecaoMultipla) {
+                    atualizarPreviewSelecaoMultipla(null);
+                } else if (modoSelecaoMultiAoE && !areasSelecionadasMultiAoE.isEmpty()) {
+                    atualizarPreviewMultiAoE(List.of());
+                } else {
+                    limparDestaquesPeoes();
+                }
             }
             return;
         }
@@ -1448,22 +1711,17 @@ public class MapController {
         if (rosaDosVentosOverlay == null || alvoNaCelula == null || event == null) {
             return;
         }
+        personagemRosaDosVentos = alvoNaCelula;
+        javafx.geometry.Point2D pontoScene = resolverCentroRosaDosVentosEmScene(alvoNaCelula, event);
         javafx.geometry.Point2D pontoLocal = rosaDosVentosOverlay.calcularCentroLocalDeScene(
-                event.getSceneX(), event.getSceneY());
-        Double anguloAtualTela = null;
-        if (alvoNaCelula.isDirecaoDefinida()) {
-            anguloAtualTela = (visualizacao3D && renderizador3D != null)
-                    ? (((alvoNaCelula.getDirecaoMapa() - renderizador3D.getGiroCamera() - 180.0) % 360.0) + 360.0) % 360.0
-                    : (360.0 - alvoNaCelula.getDirecaoMapa()) % 360.0;
-        }
+                pontoScene.getX(), pontoScene.getY());
+        Double anguloAtualTela = calcularAnguloTelaParaPersonagem(alvoNaCelula);
         rosaDosVentosOverlay.abrir(
                 pontoLocal.getX(),
                 pontoLocal.getY(),
                 anguloAtualTela,
                 anguloTela -> {
-                    double direcaoMundo = (visualizacao3D && renderizador3D != null)
-                            ? renderizador3D.getGiroCamera() + 180.0 + anguloTela
-                            : (360.0 - anguloTela) % 360.0;
+                    double direcaoMundo = converterAnguloTelaParaDirecaoMundo(anguloTela);
                     alvoNaCelula.setDirecaoMapa(direcaoMundo);
                     if (mainController != null) {
                         mainController.forEachMap(m -> m.desenharPeoes(mainController.getCombatentes()));
@@ -1477,6 +1735,59 @@ public class MapController {
                     setCombatCursor(javafx.scene.Cursor.CLOSED_HAND);
                 }
         );
+    }
+
+    private javafx.geometry.Point2D resolverCentroRosaDosVentosEmScene(Personagem alvo, MouseEvent event) {
+        if (visualizacao3D && renderizador3D != null && alvo != null) {
+            java.util.Optional<javafx.geometry.Point2D> centroImagem = renderizador3D.getCentroImagemPersonagemEmScene(alvo);
+            if (centroImagem.isPresent()) {
+                return centroImagem.get();
+            }
+        }
+        return new javafx.geometry.Point2D(event.getSceneX(), event.getSceneY());
+    }
+
+    private Double calcularAnguloTelaParaPersonagem(Personagem alvo) {
+        if (alvo == null || !alvo.isDirecaoDefinida()) {
+            return null;
+        }
+        if (visualizacao3D && renderizador3D != null) {
+            double anguloBase = (((alvo.getDirecaoMapa() - renderizador3D.getGiroCamera() - 180.0) % 360.0) + 360.0) % 360.0;
+            if (renderizador3D.isCameraInvertidaNoPlanoXZ()) {
+                return (((180.0 - anguloBase) % 360.0) + 360.0) % 360.0;
+            }
+            return anguloBase;
+        }
+        return (360.0 - alvo.getDirecaoMapa()) % 360.0;
+    }
+
+    private double converterAnguloTelaParaDirecaoMundo(double anguloTela) {
+        if (visualizacao3D && renderizador3D != null) {
+            double anguloPlano = renderizador3D.isCameraInvertidaNoPlanoXZ()
+                    ? (180.0 - anguloTela)
+                    : anguloTela;
+            return renderizador3D.getGiroCamera() + 180.0 + anguloPlano;
+        }
+        return (360.0 - anguloTela) % 360.0;
+    }
+
+    private void atualizarRosaDosVentosNoMapa() {
+        if (rosaDosVentosOverlay == null || !rosaDosVentosOverlay.isVisible()
+                || personagemRosaDosVentos == null || !visualizacao3D || renderizador3D == null) {
+            return;
+        }
+        java.util.Optional<javafx.geometry.Point2D> centroImagem =
+                renderizador3D.getCentroImagemPersonagemEmScene(personagemRosaDosVentos);
+        if (centroImagem.isEmpty()) {
+            rosaDosVentosOverlay.fechar();
+            return;
+        }
+        javafx.geometry.Point2D pontoLocal = rosaDosVentosOverlay.calcularCentroLocalDeScene(
+                centroImagem.get().getX(), centroImagem.get().getY());
+        rosaDosVentosOverlay.reposicionar(
+                pontoLocal.getX(),
+                pontoLocal.getY(),
+                calcularAnguloTelaParaPersonagem(personagemRosaDosVentos));
     }
 
     private void atualizarPreview3D() {
@@ -1570,20 +1881,32 @@ public class MapController {
 		if (tile == null || !dentroDoGrid(x, y))
 			return;
 
+		if (tile.resolverCategoriaTerreno() == CategoriaTerreno.SOBREPOSICAO) {
+			aplicarTileSomenteVisual(tile, x, y);
+			System.out.println("EDITOR SOBREPOSIÇÃO: (" + x + "," + y + ") + " + tile.getName());
+			return;
+		}
+
 		if (mainController != null) {
-			// Ações lógicas de criação/remoção de objetos, executadas 1 vez apenas
-			if (gridTerreno[x][y] == TipoTerreno.OBJETO) {
+			// Ações lógicas de criação/remoção de paredes/objetos unificados, executadas 1 vez apenas
+			if (estadoMapa.isParede(x, y)) {
 				mainController.removerObjetoNoMapa(x, y);
 			}
-			if ("OBJETO".equals(tile.getTerrainType())) {
-				mainController.criarObjetoNoMapa(x, y);
+			if ("floor".equals(tile.getId())) {
+				estadoMapa.limparSobreposicoes(x, y);
 			}
 
 			System.out.println("EDITOR GLOBAL: (" + x + "," + y + ") -> " + tile.getName() + " [" + tile.getId() + "]");
 
-			// Atualiza a visualização e arrays internos de TODOS os mapas abertos
+			// Atualiza a visualização e arrays internos do tabuleiro
 			aplicarTileSomenteVisual(tile, x, y);
+			if (tile.isParedeTile()) {
+				mainController.criarObjetoNoMapa(x, y, Math.max(1, tile.getHp()), tile.getName(), tile.getId());
+			}
 		} else {
+			if ("floor".equals(tile.getId())) {
+				estadoMapa.limparSobreposicoes(x, y);
+			}
 			aplicarTileSomenteVisual(tile, x, y);
 			System.out.println("EDITOR LOCAL: (" + x + "," + y + ") -> " + tile.getName() + " [" + tile.getId() + "]");
 		}
@@ -1643,6 +1966,175 @@ public class MapController {
 		}
 	}
 
+	/**
+	 * Retorna todas as coordenadas válidas dentro de uma área circular (Manhattan) de diâmetro {@code tamanhoArea}.
+	 */
+	public List<CoordenadaMapa> obterCelulasAreaCircular(int centroX, int centroY, int tamanhoArea) {
+		int raio = Math.max(0, tamanhoArea / 2);
+		List<CoordenadaMapa> celulas = new ArrayList<>();
+		for (int y = centroY - raio; y <= centroY + raio; y++) {
+			for (int x = centroX - raio; x <= centroX + raio; x++) {
+				if (dentroDoGrid(x, y) && Math.abs(x - centroX) + Math.abs(y - centroY) <= raio) {
+					celulas.add(new CoordenadaMapa(x, y));
+				}
+			}
+		}
+		return celulas;
+	}
+
+	/**
+	 * Converte todas as tiles transitáveis de uma área circular em carvão queimado ativo
+	 * ({@link TipoTerreno#CARVAO} + {@link TipoEfeitoSolo#FOGO} permanente) no 2D e no 3D.
+	 */
+	public void converterAreaCircularEmCarvaoQueimado(int centroX, int centroY, int tamanhoArea,
+			int danoFogo, Personagem criador) {
+		converterCelulasEmCarvaoQueimado(obterCelulasAreaCircular(centroX, centroY, tamanhoArea), danoFogo, criador);
+	}
+
+	/**
+	 * Converte a coleção de células transitáveis em carvão queimado ativo
+	 * ({@link TipoTerreno#CARVAO} + {@link TipoEfeitoSolo#FOGO} permanente) no 2D e no 3D.
+	 */
+	public void converterCelulasEmCarvaoQueimado(Collection<CoordenadaMapa> celulas,
+			int danoFogo, Personagem criador) {
+		if (celulas == null || celulas.isEmpty()) {
+			return;
+		}
+		TileDefinition carvao = TileRegistry.getInstance().getById("coal");
+		if (carvao == null) {
+			System.err.println("MAPA: Tile 'coal' não encontrado para conversão em carvão queimado.");
+			return;
+		}
+
+		List<CoordenadaMapa> validas = new ArrayList<>();
+		for (CoordenadaMapa coord : celulas) {
+			if (coord == null || !dentroDoGrid(coord.x(), coord.y())) {
+				continue;
+			}
+			if (paredesGrid != null && paredesGrid[coord.x()][coord.y()]) {
+				continue;
+			}
+			aplicarTileSomenteVisual(carvao, coord.x(), coord.y());
+			validas.add(coord);
+		}
+
+		int dano = Math.max(0, danoFogo);
+		for (CoordenadaMapa coord : validas) {
+			EfeitoInstance fogo = new EfeitoInstance(TipoEfeitoSolo.FOGO, 0, dano, criador);
+			fogo.setPermanente(true);
+			aplicarEfeitoNoSolo(coord.x(), coord.y(), fogo);
+		}
+	}
+
+	/**
+	 * Verifica se o footprint completo do personagem pode ocupar {@code (destinoX, destinoY)}
+	 * sem colidir com limites do grid, paredes ou outros ocupantes ativos.
+	 */
+	public boolean podeTeleportarPersonagemPara(Personagem personagem, int destinoX, int destinoY) {
+		return podeTeleportarPersonagemPara(personagem, destinoX, destinoY, Set.of());
+	}
+
+	/**
+	 * Verifica se o footprint completo do personagem pode ocupar {@code (destinoX, destinoY)},
+	 * ignorando ocupantes que estejam sendo realocados simultaneamente em lote.
+	 */
+	public boolean podeTeleportarPersonagemPara(Personagem personagem, int destinoX, int destinoY,
+			Collection<Personagem> ignorarOcupantes) {
+		if (personagem == null || !dentroDoGrid(destinoX, destinoY)) {
+			return false;
+		}
+		int tx = Math.max(1, personagem.getTamanhoX());
+		int ty = Math.max(1, personagem.getTamanhoY());
+		for (int x = destinoX; x < destinoX + tx; x++) {
+			for (int y = destinoY; y < destinoY + ty; y++) {
+				if (!dentroDoGrid(x, y) || (paredesGrid != null && paredesGrid[x][y])) {
+					return false;
+				}
+				Personagem ocupante = getPersonagemNaCelula(x, y);
+				if (ocupante != null && ocupante != personagem
+						&& !(ocupante instanceof br.com.dantesrpg.model.elementos.BarreiraDominio)
+						&& (ignorarOcupantes == null || !ignorarOcupantes.contains(ocupante))) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	/**
+	 * Teletransporta um personagem para {@code (destinoX, destinoY)} respeitando limites, paredes e ocupação,
+	 * disparando hooks de saída de domínio/terreno e redesenhando os peões no 2D e no 3D.
+	 */
+	public boolean teleportarPersonagemPara(Personagem personagem, int destinoX, int destinoY) {
+		if (!podeTeleportarPersonagemPara(personagem, destinoX, destinoY)) {
+			return false;
+		}
+
+		int origemX = personagem.getPosX();
+		int origemY = personagem.getPosY();
+		if (origemX != destinoX || origemY != destinoY) {
+			personagem.setPosX(destinoX);
+			personagem.setPosY(destinoY);
+			notificarMovimentoConcluidoNoMapa(personagem, origemX, origemY, destinoX, destinoY);
+			if (mainController != null) {
+				mainController.verificarInteracaoTerreno(personagem);
+			}
+		}
+		desenharPeoes(getCombatentes());
+		return true;
+	}
+
+	/**
+	 * Aplica um conjunto de teleportes simultâneos de forma atômica, validando ausência de sobreposição
+	 * entre os destinos e disparando hooks de domínio/terreno após mover todo o grupo.
+	 */
+	public boolean aplicarTeleportesEmLote(Map<Personagem, CoordenadaMapa> destinos) {
+		if (destinos == null || destinos.isEmpty()) {
+			return false;
+		}
+		Set<String> celulasReservadas = new HashSet<>();
+		Set<Personagem> movendo = destinos.keySet();
+		for (Map.Entry<Personagem, CoordenadaMapa> entry : destinos.entrySet()) {
+			Personagem p = entry.getKey();
+			CoordenadaMapa dest = entry.getValue();
+			if (p == null || dest == null || !podeTeleportarPersonagemPara(p, dest.x(), dest.y(), movendo)) {
+				return false;
+			}
+			int tx = Math.max(1, p.getTamanhoX());
+			int ty = Math.max(1, p.getTamanhoY());
+			for (int x = dest.x(); x < dest.x() + tx; x++) {
+				for (int y = dest.y(); y < dest.y() + ty; y++) {
+					if (!celulasReservadas.add(x + "," + y)) {
+						return false;
+					}
+				}
+			}
+		}
+
+		record MudancaPosicao(Personagem p, int origX, int origY, int destX, int destY) {
+		}
+		List<MudancaPosicao> mudancas = new ArrayList<>();
+		for (Map.Entry<Personagem, CoordenadaMapa> entry : destinos.entrySet()) {
+			Personagem p = entry.getKey();
+			CoordenadaMapa dest = entry.getValue();
+			int origX = p.getPosX();
+			int origY = p.getPosY();
+			if (origX != dest.x() || origY != dest.y()) {
+				mudancas.add(new MudancaPosicao(p, origX, origY, dest.x(), dest.y()));
+				p.setPosX(dest.x());
+				p.setPosY(dest.y());
+			}
+		}
+		for (MudancaPosicao m : mudancas) {
+			notificarMovimentoConcluidoNoMapa(m.p(), m.origX(), m.origY(), m.destX(), m.destY());
+			if (mainController != null) {
+				mainController.verificarInteracaoTerreno(m.p());
+			}
+		}
+		desenharPeoes(getCombatentes());
+		return true;
+	}
+
 	public void criarAreaDeFogoAmaldicoado(int centroX, int centroY, int raio, int duracaoTU, Personagem criador) {
 		System.out.println("MAPA: Criando fogo amaldiçoado centrado em (" + centroX + "," + centroY + ")");
 		for (int y = centroY - raio; y <= centroY + raio; y++) {
@@ -1656,70 +2148,39 @@ public class MapController {
 	}
 
 	public void avancarTempoTerreno(int tempoDecorrido) {
-		boolean visualMudou = false;
-
 		for (int x = 0; x < gridLargura; x++) {
 			for (int y = 0; y < gridAltura; y++) {
-				TerrainData.EfeitoInstance efeito = gridEfeitos[x][y];
-
-				if (efeito != null && !efeito.isPermanente()) {
-					efeito.reduzirDuracao(tempoDecorrido);
-
-					if (efeito.expirou()) {
-						System.out.println("MAPA: Efeito em (" + x + "," + y + ") expirou.");
-						estadoMapa.definirEfeito(x,y,null); // Remove o efeito
-						atualizarVisualTerreno(x, y); // Atualiza CSS
-						visualMudou = true;
-					}
+				if (estadoMapa.avancarTempoSobreposicoes(x, y, tempoDecorrido)) {
+					System.out.println("MAPA: Sobreposição em (" + x + "," + y + ") expirou.");
 				}
 			}
 		}
 	}
 
 	public void aplicarEfeitoNoSolo(int x, int y, EfeitoInstance novoEfeito) {
-		if (!dentroDoGrid(x, y))
+		if (!dentroDoGrid(x, y) || novoEfeito == null)
 			return;
 
 		TipoTerreno terrenoAtual = gridTerreno[x][y];
 
-		// Regra 1: Paredes e Saídas geralmente ignoram efeitos de chão
-		if (terrenoAtual == TipoTerreno.PAREDE || terrenoAtual == TipoTerreno.SAIDA)
+		// Regra 1: Paredes e Saídas ignoram efeitos de chão
+		if (estadoMapa.isParede(x, y) || terrenoAtual == TipoTerreno.SAIDA)
 			return;
 
 		// --- LÓGICA DO FOGO ---
-		if (novoEfeito.getTipo() == TipoEfeitoSolo.FOGO) {
-
-			// CASO A: Atingiu Carvão
-			if (terrenoAtual == TipoTerreno.CARVAO) {
-				// Se já estiver pegando fogo permanentemente, ignora para evitar loop infinito
-				EfeitoInstance efeitoAtual = gridEfeitos[x][y];
-				if (efeitoAtual != null && efeitoAtual.getTipo() == TipoEfeitoSolo.FOGO && efeitoAtual.isPermanente()) {
-					return;
-				}
-
-				// Transforma em Fogo Permanente
-				novoEfeito.setPermanente(true);
-				estadoMapa.definirEfeito(x,y,novoEfeito);
-
-				System.out.println("TERRENO: Carvão aceso em (" + x + "," + y + ")!");
-				atualizarVisualTerreno(x, y);
-
-				// Reação em Cadeia (Flood Fill)
-				espalharFogoRecursivo(x, y, novoEfeito);
+		if (novoEfeito.getTipo() == TipoEfeitoSolo.FOGO && terrenoAtual == TipoTerreno.CARVAO) {
+			if (estadoMapa.isCarvaoAceso(x, y)) {
+				return;
 			}
-			// CASO B: Chão Comum (ou Objeto)
-			else {
-				// Apenas aplica o efeito temporário
-				estadoMapa.definirEfeito(x,y,novoEfeito);
-				atualizarVisualTerreno(x, y);
-			}
+			novoEfeito.setPermanente(true);
+			estadoMapa.adicionarSobreposicao(x, y, novoEfeito);
+			System.out.println("TERRENO: Carvão aceso em (" + x + "," + y + ")!");
+			espalharFogoRecursivo(x, y, novoEfeito);
+			return;
 		}
-		// --- OUTROS EFEITOS Proximos andares rs---
-		else {
-			// Lógica padrão para ácido, gás, etc.
-			estadoMapa.definirEfeito(x,y,novoEfeito);
-			atualizarVisualTerreno(x, y);
-		}
+
+		// Demais sobreposições empilham sobre o chão comum ou especial
+		estadoMapa.adicionarSobreposicao(x, y, novoEfeito);
 	}
 
 	/**
@@ -1734,98 +2195,135 @@ public class MapController {
 			int ny = y + dy[i];
 
 			if (dentroDoGrid(nx, ny)) {
-				if (gridTerreno[nx][ny] == TipoTerreno.CARVAO) {
-					// Cria uma cópia ou reutiliza a referência (aqui reutilizamos pois é
-					// permanente)
-					aplicarEfeitoNoSolo(nx, ny, efeitoOriginal);
+				if (gridTerreno[nx][ny] == TipoTerreno.CARVAO && !estadoMapa.isCarvaoAceso(nx, ny)) {
+					aplicarEfeitoNoSolo(nx, ny, efeitoOriginal.copiar());
 				}
 			}
 		}
+	}
+
+	private String calcularAssinaturaEfeitosCelula(int x, int y) {
+		if (!dentroDoGrid(x, y)) return "";
+		StringBuilder sb = new StringBuilder();
+		sb.append(estadoMapa.isCarvaoAceso(x, y) ? "CARVAO_ACESO|" : "");
+		for (EfeitoInstance e : estadoMapa.getEfeitosBase(x, y)) {
+			if (e != null) sb.append("B:").append(e.getTipo().name()).append(',');
+		}
+		for (EfeitoInstance e : estadoMapa.getSobreposicoes(x, y)) {
+			if (e != null) sb.append("S:").append(e.getTipo().name()).append(',');
+		}
+		return sb.toString();
 	}
 
 	private void atualizarVisualTerreno(int x, int y) {
 		if (!dentroDoGrid(x, y))
 			return;
 
-		Pane cell = obterCelula(x,y);
-		EfeitoInstance efeito = gridEfeitos[x][y];
+		Pane cell = obterCelula(x, y);
+		if (cell == null) return;
+		CoordenadaMapa coord = new CoordenadaMapa(x, y);
 		TipoTerreno terreno = gridTerreno[x][y];
 
-		// LIMPEZA: Remove qualquer imagem de efeito anterior (preservando o fundo/css
-		// base)
-		// Removem tudo que for ImageView e tiver a ID de efeito
+		// Limpa camada anterior de sobreposições e chamas animadas desta célula
 		cell.getChildren().removeIf(node -> node.getId() != null && node.getId().equals("terreno-fx-layer"));
+		nosChamaAnimada2D.remove(coord);
+		cell.getStyleClass().removeAll("map-coal-burning", "effect-fire", "effect-portal", "effect-veneno", "effect-neve");
 
-		// Se não tem efeito, remove classes de brilho e sai
-		if (efeito == null) {
-			cell.getStyleClass().remove("map-coal-burning"); // Remove brilho extra se houver
-			return;
-		}
+		List<Node> chamasDaCelula = new ArrayList<>();
+		boolean temCarvaoAceso = estadoMapa.isCarvaoAceso(x, y)
+				|| (terreno == TipoTerreno.CARVAO && estadoMapa.getEfeitosBase(x, y).stream()
+						.anyMatch(e -> e != null && e.getTipo() == TipoEfeitoSolo.FOGO && e.isPermanente()));
 
-		// APLICAÇÃO DE VISUAL NOVO
-		String imagemParaCarregar = null;
-		boolean aplicarBrilhoCss = false;
-
-		if (efeito.getTipo() == TipoEfeitoSolo.FOGO) {
-			if (terreno == TipoTerreno.CARVAO && efeito.isPermanente()) {
-				// CASO 1: CARVÃO ACESO (Sprite de "PNJ" em chamas)
-				imagemParaCarregar = "/effects/fire_column.png"; // Coloque sua imagem aqui
-				aplicarBrilhoCss = true; // Mantém um brilho vermelho no fundo
-			} else {
-				// CASO 2: FOGO NORMAL (Overlay de chão)
-				imagemParaCarregar = "/effects/fire_ground_overlay.png";
-			}
-		} else if (efeito.getTipo() == TipoEfeitoSolo.FOGO_AMALDICOADO) {
-			imagemParaCarregar = "/effects/cusedFireOverlay.png";
-		} else if (efeito.getTipo() == TipoEfeitoSolo.ACIDO) {
-			imagemParaCarregar = "/effects/acid_pool.png";
-		} else if (efeito.getTipo() == TipoEfeitoSolo.GAS) {
-			imagemParaCarregar = "/effects/gas_cloud.png";
-
-		} else if (efeito.getTipo() == TipoEfeitoSolo.PORTAL) {
-			// Se tiver sprite de portal, carrega aqui. Se não, usa CSS.
-			if (!cell.getStyleClass().contains("effect-portal"))
-				cell.getStyleClass().add("effect-portal");
-			imagemParaCarregar = "/effects/portal_vergil.png";
-		}
-
-		// RENDERIZAÇÃO
-		if (imagemParaCarregar != null) {
-			try {
-				// Tenta carregar com cache e downsampling
-				Image img = ImageCache.get(imagemParaCarregar, CELL_SIZE, CELL_SIZE);
-				if (img != null && !img.isError()) {
-					ImageView fxView = new ImageView(img);
-					fxView.setSmooth(false);
-					fxView.setFitWidth(CELL_SIZE);
-					fxView.setFitHeight(CELL_SIZE);
-					fxView.setPreserveRatio(true);
-					fxView.setMouseTransparent(true); // O mouse deve passar direto para clicar no chão
-					fxView.setId("terreno-fx-layer"); // Marca para remoção futura
-
-					if (!aplicarBrilhoCss) {
-						fxView.setOpacity(0.6);
-					}
-
-					cell.getChildren().add(fxView);
-				}
-			} catch (Exception e) {
-				// Fallback silencioso: Se não achar a imagem, usa borda colorida via CSS
-				if (efeito.getTipo() == TipoEfeitoSolo.FOGO) {
-					if (!cell.getStyleClass().contains("effect-fire"))
-						cell.getStyleClass().add("effect-fire");
-				}
-			}
-		}
-		if (efeito == null || efeito.getTipo() != TipoEfeitoSolo.PORTAL) {
-			cell.getStyleClass().remove("effect-portal");
-		}
-		// CSS Adicional
-		if (aplicarBrilhoCss) {
-			if (!cell.getStyleClass().contains("map-coal-burning"))
+		if (temCarvaoAceso) {
+			adicionarCamadaEfeito2D(cell, "/effects/fire_column.png", 0.95, true, chamasDaCelula);
+			if (!cell.getStyleClass().contains("map-coal-burning")) {
 				cell.getStyleClass().add("map-coal-burning");
-		} else {
-			cell.getStyleClass().remove("map-coal-burning");
+			}
+		}
+
+		// Empilha visualmente todas as sobreposições na ordem em que foram aplicadas
+		List<EfeitoInstance> sobreposicoes = estadoMapa.getSobreposicoes(x, y);
+		for (EfeitoInstance efeito : sobreposicoes) {
+			if (efeito == null) continue;
+			switch (efeito.getTipo()) {
+			case FOGO -> {
+				adicionarCamadaEfeito2D(cell, "/effects/fire_ground_overlay.png", 0.72, true, chamasDaCelula);
+				if (!cell.getStyleClass().contains("effect-fire")) {
+					cell.getStyleClass().add("effect-fire");
+				}
+			}
+			case FOGO_AMALDICOADO -> adicionarCamadaEfeito2D(cell, "/effects/cusedFireOverlay.png", 0.78, true, chamasDaCelula);
+			case ACIDO -> adicionarCamadaEfeito2D(cell, "/effects/acid_pool.png", 0.65, false, chamasDaCelula);
+			case GAS -> adicionarCamadaEfeito2D(cell, "/effects/gas_cloud.png", 0.65, false, chamasDaCelula);
+			case VENENO -> {
+				adicionarCamadaEfeito2D(cell, "/effects/veneno.png", 0.65, false, chamasDaCelula);
+				if (!cell.getStyleClass().contains("effect-veneno")) {
+					cell.getStyleClass().add("effect-veneno");
+				}
+			}
+			case NEVE -> {
+				adicionarCamadaEfeito2D(cell, "/effects/neve_overlay.png", 0.72, false, chamasDaCelula);
+				if (!cell.getStyleClass().contains("effect-neve")) {
+					cell.getStyleClass().add("effect-neve");
+				}
+			}
+			case ELETRICIDADE -> adicionarCamadaEfeito2D(cell, "/effects/choque.png", 0.65, false, chamasDaCelula);
+			case SANGUE -> adicionarCamadaEfeito2D(cell, "/effects/sangue_negro.png", 0.58, false, chamasDaCelula);
+			case PORTAL -> {
+				adicionarCamadaEfeito2D(cell, "/effects/portal_vergil.png", 0.80, false, chamasDaCelula);
+				if (!cell.getStyleClass().contains("effect-portal")) {
+					cell.getStyleClass().add("effect-portal");
+				}
+			}
+			default -> {
+			}
+			}
+		}
+
+		if (!chamasDaCelula.isEmpty()) {
+			nosChamaAnimada2D.put(coord, chamasDaCelula);
+			timerAnimacaoChamas2D.start();
+		} else if (nosChamaAnimada2D.isEmpty()) {
+			timerAnimacaoChamas2D.stop();
+		}
+		reordenarCamadasCelula2D(cell, CELL_SIZE);
+	}
+
+	private void adicionarCamadaEfeito2D(Pane cell, String caminhoImagem, double opacidade,
+			boolean animarChama, List<Node> chamasDaCelula) {
+		try {
+			Image img = ImageCache.get(caminhoImagem, CELL_SIZE, CELL_SIZE);
+			if (img != null && !img.isError()) {
+				ImageView fxView = new ImageView(img);
+				fxView.setSmooth(false);
+				fxView.setFitWidth(CELL_SIZE);
+				fxView.setFitHeight(CELL_SIZE);
+				fxView.setPreserveRatio(true);
+				fxView.setMouseTransparent(true);
+				fxView.setId("terreno-fx-layer");
+				fxView.setOpacity(opacidade);
+				cell.getChildren().add(fxView);
+				if (animarChama) {
+					chamasDaCelula.add(fxView);
+					// Segunda língua de chama levemente deslocada para efeito animado vivo
+					Image flameImg = ImageCache.get("/effects/fire_column.png", CELL_SIZE, CELL_SIZE);
+					if (flameImg != null && !flameImg.isError() && !"/effects/fire_column.png".equals(caminhoImagem)) {
+						ImageView lingua = new ImageView(flameImg);
+						lingua.setSmooth(false);
+						lingua.setFitWidth(CELL_SIZE * 0.82);
+						lingua.setFitHeight(CELL_SIZE * 0.82);
+						lingua.setLayoutX(CELL_SIZE * 0.09);
+						lingua.setLayoutY(CELL_SIZE * 0.04);
+						lingua.setPreserveRatio(true);
+						lingua.setMouseTransparent(true);
+						lingua.setId("terreno-fx-layer");
+						lingua.setOpacity(0.85);
+						cell.getChildren().add(lingua);
+						chamasDaCelula.add(lingua);
+					}
+				}
+			}
+		} catch (Exception ignored) {
 		}
 	}
 
@@ -1924,7 +2422,8 @@ public class MapController {
 		if (!novasBarreiras.equals(barreirasDestacadas)) {
 			barreirasDestacadas.clear();
 			barreirasDestacadas.addAll(novasBarreiras);
-			atualizarOverlayDominios2D(getDominiosGrau1Ativos(), getDominioGrau1PerspectivaAtual());
+			atualizarOverlayDominios2D(getDominiosGrau1Ativos(), getDominiosIrrestritosAtivos(),
+					getDominioGrau1PerspectivaAtual());
 		}
 		if(renderizador2D!=null)renderizador2D.destacar(alvos);
         if(renderizador3D!=null)renderizador3D.destacar(alvos);
@@ -2035,7 +2534,9 @@ public class MapController {
 				Pane celula = obterCelula(x,y);
 				if (celula == null) continue;
 				estadoMapa.definirBloqueio(x,y,true);
-				celula.getStyleClass().add("map-escombros");
+				if (!celula.getStyleClass().contains("map-escombros")) {
+					celula.getStyleClass().add("map-escombros");
+				}
 			}
 		}
 	}
@@ -2202,6 +2703,9 @@ public class MapController {
 	}
 
     public void atualizarCelulaParaChao(int x, int y) {
+        if (mainController != null) {
+            mainController.removerObjetoNoMapa(x, y);
+        }
         estadoMapa.aplicarTile(x,y,TileRegistry.getInstance().getById("floor"));
     }
 
@@ -2231,6 +2735,7 @@ public class MapController {
 		this.atorAtual = ator;
 		this.modoSelecaoMultipla = false;
 		this.modoSelecaoMultiAoE = false;
+		this.maxAlvosMultipla = 0;
 		this.alvosRestantes = 0;
 		this.areasRestantes = 0;
 		this.alvosSelecionadosMulti.clear();
@@ -2259,16 +2764,20 @@ public class MapController {
 			calcularEExibirAtaqueRange(ator, habilidade);
 		} else if (habilidade != null && habilidade.getTipoAlvo() == TipoAlvo.MULTIPLOS) {
 			this.modoSelecaoMultipla = true;
-			this.alvosRestantes = habilidade.getNumeroDeAlvos();
+			this.maxAlvosMultipla = Math.max(1, habilidade.getNumeroDeAlvos());
+			this.alvosRestantes = this.maxAlvosMultipla;
 
-			criarLabelContador(); // (Vamos criar este método)
-			calcularEExibirAtaqueRange(ator, habilidade); // Mostra o alcance
+			setMoverMode(false);
+			criarLabelContador();
+			calcularEExibirAtaqueRange(ator, habilidade);
 			System.out.println("MAPA: Modo Seleção Múltipla ativado. Alvos restantes: " + alvosRestantes);
 
 		} else {
 			setMoverMode(true);
 			calcularEExibirMovimento(ator);
 		}
+
+		atualizarBotaoConfirmarAlvosMulti();
 
 		if (floatingToggleBox != null) {
 			floatingToggleBox.setVisible(true);
@@ -2283,10 +2792,11 @@ public class MapController {
 
 	private void limparDestaquesGridAtaque() {
 		for (CoordenadaMapa c : celulasAlcanceMovimento) {
-			Pane cell = obterCelula(c.x(),c.y()); // Assumindo que celulasAlcanceMovimento inclui as células que
-													// poderiam ser alvo
+			Pane cell = obterCelula(c.x(),c.y());
+			if (cell == null) continue;
 			cell.getStyleClass().remove(CSS_ALCANCE_ATAQUE_MELEE);
 			cell.getStyleClass().remove(CSS_ALCANCE_ATAQUE_RANGED);
+			cell.getStyleClass().remove(CSS_ALCANCE_ATAQUE_AOE);
 		}
 	}
 
@@ -2294,6 +2804,7 @@ public class MapController {
 		if (labelContadorAlvos == null) {
 			labelContadorAlvos = new Label();
 			labelContadorAlvos.getStyleClass().add("mapa3d-mensagem");
+			labelContadorAlvos.setMouseTransparent(true);
 		}
 		atualizarTextoContadorSelecao();
 
@@ -2303,22 +2814,74 @@ public class MapController {
 			topToolbar.getItems().add(labelContadorAlvos);
         } else if(topToolbar==null && !mapViewport.getChildren().contains(labelContadorAlvos)) {
             mapViewport.getChildren().add(labelContadorAlvos);
-            StackPane.setAlignment(labelContadorAlvos,javafx.geometry.Pos.TOP_LEFT);
-            StackPane.setMargin(labelContadorAlvos,new javafx.geometry.Insets(8));
+            StackPane.setAlignment(labelContadorAlvos,javafx.geometry.Pos.TOP_CENTER);
+            StackPane.setMargin(labelContadorAlvos,new javafx.geometry.Insets(52, 0, 0, 0));
         }
+	}
+
+	@FXML
+	private void onConfirmarAlvosMultiClick() {
+		confirmarSelecaoMultipla();
+		publicarInteracao();
+	}
+
+	private void confirmarSelecaoMultipla() {
+		if (!modoSelecaoMultipla || alvosSelecionadosMulti.isEmpty() || mainController == null) {
+			return;
+		}
+		List<Personagem> selecionados = new ArrayList<>(alvosSelecionadosMulti);
+		mainController.adicionarAlvosSelecionados(selecionados);
+		sairModoSelecao();
+	}
+
+	private void atualizarBotaoConfirmarAlvosMulti() {
+		if (btnConfirmarAlvosMulti == null) {
+			return;
+		}
+		boolean mostrar = modoSelecaoAlvo && modoSelecaoMultipla;
+		btnConfirmarAlvosMulti.setVisible(mostrar);
+		btnConfirmarAlvosMulti.setManaged(mostrar);
+		if (mostrar) {
+			int max = Math.max(1, maxAlvosMultipla);
+			btnConfirmarAlvosMulti.setText("Confirmar (" + alvosSelecionadosMulti.size() + "/" + max + ")");
+			btnConfirmarAlvosMulti.setDisable(alvosSelecionadosMulti.isEmpty());
+		}
+	}
+
+	private void atualizarPreviewSelecaoMultipla(Personagem hoverTarget) {
+		List<Personagem> preview = new ArrayList<>(alvosSelecionadosMulti);
+		if (hoverTarget != null) {
+			boolean permiteRepetir = habilidadeAtual == null || habilidadeAtual.permiteRepetirAlvo();
+			if (permiteRepetir || !preview.contains(hoverTarget)) {
+				preview.add(hoverTarget);
+			}
+		}
+		if (preview.isEmpty()) {
+			limparDestaquesPeoes();
+		} else {
+			destacarPeoesAlvo(new ArrayList<>(new LinkedHashSet<>(preview)));
+		}
 	}
 
 	/** Aplica uma parede ou chão neste mapa; o chamador sincroniza mapas abertos. */
 	public void aplicarParedeDaArteDoCaos(int x, int y, boolean criar) {
 		if (!dentroDoGrid(x, y)) return;
 		if (obterCelula(x,y) == null) return;
+		if (mainController != null) {
+			mainController.removerObjetoNoMapa(x, y);
+		}
 		Pane cell = obterCelula(x,y);
 		cell.getStyleClass().removeAll(TileRegistry.getInstance().getAllCssClasses());
 		TileDefinition tile = TileRegistry.getInstance().getById(criar ? "wall" : "floor");
 		if (tile == null) tile = TileRegistry.getInstance().getDefault();
 		aplicarTileNaCelula(cell, tile, x, y);
-		cell.getStyleClass().add("map-cell");
+		if (!cell.getStyleClass().contains("map-cell")) {
+			cell.getStyleClass().add("map-cell");
+		}
 		estadoMapa.definirEfeito(x,y,null);
+		if (criar && mainController != null && tile != null) {
+			mainController.criarObjetoNoMapa(x, y, Math.max(1, tile.getHp()), tile.getName(), tile.getId());
+		}
 	}
 
 	private void atualizarTextoContadorSelecao() {
@@ -2328,7 +2891,9 @@ public class MapController {
 		if (modoSelecaoMultiAoE) {
 			labelContadorAlvos.setText("Áreas restantes: " + areasRestantes);
 		} else {
-			labelContadorAlvos.setText("Alvos restantes: " + alvosRestantes);
+			int max = Math.max(1, maxAlvosMultipla);
+			labelContadorAlvos.setText("Alvos: " + alvosSelecionadosMulti.size() + "/" + max
+					+ " (restam " + alvosRestantes + ")");
 		}
 	}
 
@@ -2342,9 +2907,11 @@ public class MapController {
 	public void limparDestaquesAlcance() {
 		for (CoordenadaMapa c : celulasAlcanceMovimento) {
 			Pane cell = obterCelula(c.x(),c.y());
+			if (cell == null) continue;
 			cell.getStyleClass().remove(CSS_ALCANCE_MOVIMENTO);
 			cell.getStyleClass().remove(CSS_ALCANCE_ATAQUE_MELEE);
 			cell.getStyleClass().remove(CSS_ALCANCE_ATAQUE_RANGED);
+			cell.getStyleClass().remove(CSS_ALCANCE_ATAQUE_AOE);
 		}
 		celulasAlcanceMovimento.clear();
 	}
@@ -2479,6 +3046,7 @@ public class MapController {
 		this.atorAtual = null;
 		this.modoSelecaoMultipla = false;
 		this.modoSelecaoMultiAoE = false;
+		this.maxAlvosMultipla = 0;
 		this.alvosRestantes = 0;
 		this.areasRestantes = 0;
 		this.alvosSelecionadosMulti.clear();
@@ -2494,6 +3062,7 @@ public class MapController {
 			floatingToggleBox.setVisible(false);
 			floatingToggleBox.setManaged(false);
 		}
+		atualizarBotaoConfirmarAlvosMulti();
 
 		if (mapGrid.getScene() != null) {
 			mapGrid.getScene().setCursor(javafx.scene.Cursor.DEFAULT);
@@ -2594,6 +3163,7 @@ public class MapController {
 		}
 
 		String fxId = "dominio-fx-" + dominio.getId();
+		boolean fimbulIrrestrito = isFimbulwinterIrrestrito(dominio);
 
 		// Itera pelas coordenadas reais do domínio (suporta formas irregulares/fusões)
 		for (long coordKey : dominio.getCoordenadas()) {
@@ -2605,6 +3175,10 @@ public class MapController {
 					if(!celulaDoGrid.getStyleClass().contains(dominio.getCssClass()))
                         celulaDoGrid.getStyleClass().add(dominio.getCssClass());
 					celulasVisuais.add(celulaDoGrid);
+
+					if (fimbulIrrestrito) {
+						aplicarEstiloCelulaFimbulwinterIrrestrito(celulaDoGrid, dominio, x, y, fxId);
+					}
 
 					// Adiciona sprite overlay (ImageView) se disponível
 					if (spriteOverlay != null) {
@@ -2618,6 +3192,7 @@ public class MapController {
 						fxView.setId(fxId);
 						celulaDoGrid.getChildren().add(fxView);
 					}
+					reordenarCamadasCelula2D(celulaDoGrid, CELL_SIZE);
 				}
 			}
 		}
@@ -2630,17 +3205,29 @@ public class MapController {
         celulasVisuaisDominios.remove(dominioId);
         if(removido==null)return;
         boolean visaoHougou = isVisualizandoHougou();
+        boolean fimbulIrrestrito = isFimbulwinterIrrestrito(removido);
         if (removido.isHougou() == visaoHougou) {
             String fxId="dominio-fx-"+dominioId;
             for(long chave:removido.getCoordenadas()) {
                 int x=(int)(chave>>32),y=(int)chave;
                 if(!dentroDoGrid(x,y))continue;
                 Pane cell=obterCelula(x,y);
+                if(cell==null)continue;
                 boolean outraFonte=dominiosAtivos.values().stream().anyMatch(d ->
                         d.isHougou() == visaoHougou
                         && java.util.Objects.equals(d.getCssClass(),removido.getCssClass()) && d.contemCoordenada(x,y));
                 if(!outraFonte)cell.getStyleClass().removeIf(c -> java.util.Objects.equals(c,removido.getCssClass()));
-                cell.getChildren().removeIf(n -> fxId.equals(n.getId()));
+                if (fimbulIrrestrito) {
+                    boolean outraFonteFimbul = dominiosAtivos.values().stream().anyMatch(d ->
+                            d.isHougou() == visaoHougou && isFimbulwinterIrrestrito(d) && d.contemCoordenada(x, y));
+                    if (!outraFonteFimbul) {
+                        cell.getStyleClass().removeAll(
+                                CSS_FIMBULWINTER_NEVE_CHAO,
+                                CSS_FIMBULWINTER_PAREDE_GELO,
+                                CSS_FIMBULWINTER_BORDA_GELEIRA);
+                    }
+                }
+                cell.getChildren().removeIf(n -> fxId.equals(n.getId()) || (fxId + "-gelo").equals(n.getId()));
             }
         } else if (!removido.isHougou()) {
             String css = removido.getCssClass();
@@ -2650,9 +3237,19 @@ public class MapController {
                     if (!estadoMapaPrincipal.contem(x, y)) continue;
                     boolean outraFonte = dominiosAtivos.values().stream().anyMatch(d ->
                             !d.isHougou() && java.util.Objects.equals(css, d.getCssClass()) && d.contemCoordenada(x, y));
-                    if (!outraFonte) {
+                    if (!outraFonte || fimbulIrrestrito) {
                         List<String> marcas = new ArrayList<>(estadoMapaPrincipal.getMarcas(x, y));
-                        if (marcas.remove(css)) {
+                        boolean mudou = !outraFonte && marcas.remove(css);
+                        if (fimbulIrrestrito) {
+                            boolean outraFonteFimbul = dominiosAtivos.values().stream().anyMatch(d ->
+                                    !d.isHougou() && isFimbulwinterIrrestrito(d) && d.contemCoordenada(x, y));
+                            if (!outraFonteFimbul) {
+                                mudou |= marcas.remove(CSS_FIMBULWINTER_NEVE_CHAO);
+                                mudou |= marcas.remove(CSS_FIMBULWINTER_PAREDE_GELO);
+                                mudou |= marcas.remove(CSS_FIMBULWINTER_BORDA_GELEIRA);
+                            }
+                        }
+                        if (mudou) {
                             estadoMapaPrincipal.definirMarcas(x, y, marcas);
                         }
                     }
@@ -2707,6 +3304,19 @@ public class MapController {
 		return lista;
 	}
 
+	private List<Dominio> getDominiosIrrestritosAtivos() {
+		if (isVisualizandoHougou() || dominiosAtivos.isEmpty()) {
+			return List.of();
+		}
+		List<Dominio> lista = new ArrayList<>();
+		for (Dominio dom : dominiosAtivos.values()) {
+			if (dom != null && dom.isIrrestrito()) {
+				lista.add(dom);
+			}
+		}
+		return lista;
+	}
+
 	private List<Dominio> getDominiosAtivosParaVisao3D() {
 		if (isVisualizandoHougou() || dominiosAtivos.isEmpty()) {
 			return List.of();
@@ -2730,6 +3340,103 @@ public class MapController {
 			}
 		}
 		paredesOriginaisSuspensasPorDominio.clear();
+	}
+
+	private static final String CSS_FIMBULWINTER_NEVE_CHAO = "fimbulwinter-neve-chao";
+	private static final String CSS_FIMBULWINTER_PAREDE_GELO = "fimbulwinter-parede-gelo";
+	private static final String CSS_FIMBULWINTER_BORDA_GELEIRA = "fimbulwinter-borda-geleira";
+	private static WritableImage imagemParedeGelo2D;
+
+	private boolean isFimbulwinterIrrestrito(Dominio dom) {
+		return dom != null && dom.isIrrestrito()
+				&& br.com.dantesrpg.controller.map.dominios.RegistroCenariosDominio3D.isFimbulwinter(dom);
+	}
+
+	private boolean dominioSuprimeParedesOriginais(Dominio dom) {
+		return dom != null && !isFimbulwinterIrrestrito(dom);
+	}
+
+	private void aplicarEstiloCelulaFimbulwinterIrrestrito(Pane cell, Dominio dominio, int x, int y, String fxId) {
+		if (cell == null || dominio == null) {
+			return;
+		}
+		boolean parede = estadoMapa != null && estadoMapa.contem(x, y)
+				&& estadoMapa.isParede(x, y) && estadoMapa.getTerreno(x, y) != TipoTerreno.OBJETO;
+		String idGelo = fxId + "-gelo";
+		cell.getChildren().removeIf(n -> idGelo.equals(n.getId()));
+		if (parede) {
+			cell.getStyleClass().remove(CSS_FIMBULWINTER_NEVE_CHAO);
+			if (!cell.getStyleClass().contains(CSS_FIMBULWINTER_PAREDE_GELO)) {
+				cell.getStyleClass().add(CSS_FIMBULWINTER_PAREDE_GELO);
+			}
+			ImageView blocoGelo = new ImageView(obterImagemParedeGelo2D());
+			blocoGelo.setId(idGelo);
+			blocoGelo.setFitWidth(CELL_SIZE);
+			blocoGelo.setFitHeight(CELL_SIZE);
+			blocoGelo.setPreserveRatio(false);
+			blocoGelo.setMouseTransparent(true);
+			int variante = br.com.dantesrpg.controller.map.dominios.CenarioFimbulwinter3D
+					.varianteRotacaoPorCoordenada(x, y);
+			blocoGelo.setRotate(variante * 90.0);
+			cell.getChildren().add(blocoGelo);
+		} else {
+			cell.getStyleClass().remove(CSS_FIMBULWINTER_PAREDE_GELO);
+			if (!cell.getStyleClass().contains(CSS_FIMBULWINTER_NEVE_CHAO)) {
+				cell.getStyleClass().add(CSS_FIMBULWINTER_NEVE_CHAO);
+			}
+		}
+		if (dominio.isCelulaPerimetroInterno(x, y)) {
+			if (!cell.getStyleClass().contains(CSS_FIMBULWINTER_BORDA_GELEIRA)) {
+				cell.getStyleClass().add(CSS_FIMBULWINTER_BORDA_GELEIRA);
+			}
+		} else {
+			cell.getStyleClass().remove(CSS_FIMBULWINTER_BORDA_GELEIRA);
+		}
+	}
+
+	private void sincronizarVisualFimbulwinterCelula2D(Pane cell, int x, int y) {
+		if (cell == null || dominiosAtivos.isEmpty()) {
+			return;
+		}
+		boolean visaoHougou = isVisualizandoHougou();
+		for (Dominio dom : dominiosAtivos.values()) {
+			if (dom != null && dom.isHougou() == visaoHougou
+					&& isFimbulwinterIrrestrito(dom) && dom.contemCoordenada(x, y)) {
+				aplicarEstiloCelulaFimbulwinterIrrestrito(cell, dom, x, y, "dominio-fx-" + dom.getId());
+				break;
+			}
+		}
+	}
+
+	private static Image obterImagemParedeGelo2D() {
+		if (imagemParedeGelo2D != null) {
+			return imagemParedeGelo2D;
+		}
+		imagemParedeGelo2D = br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.criarTexturaProcedural(
+				48, 48, (px, py, w, h) -> {
+					double u = (px / (double) w) - 0.5;
+					double v = (py / (double) h) - 0.5;
+					// Ponta principal inclinada para o topo (-V) e deslocada levemente para evidenciar 4 rotações
+					double distCentro = Math.hypot(u * 1.15, (v + 0.08) * 0.95);
+					double distSecundaria = Math.hypot((u - 0.22) * 1.65, (v - 0.14) * 1.45);
+					boolean dentroPonta = Math.abs(u) * 1.55 + Math.max(0.0, v + 0.38) * 0.85 < 0.58;
+					if (!dentroPonta && distCentro > 0.42 && distSecundaria > 0.28) {
+						return Color.TRANSPARENT;
+					}
+					double faceta = u < 0.02 ? 0.92 : 0.62;
+					if (distSecundaria < 0.24 && distCentro > 0.22) {
+						faceta = 0.78;
+					}
+					double crista = Math.abs(u + (v + 0.30) * 0.18) < 0.055 ? 0.20 : 0.0;
+					double r = br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.clamp(
+							0.32 + faceta * 0.50 + crista, 0.22, 0.98);
+					double g = br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.clamp(
+							0.64 + faceta * 0.30 + crista, 0.48, 0.99);
+					double b = br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.clamp(
+							0.86 + faceta * 0.12 + crista, 0.74, 1.0);
+					return Color.color(r, g, b, 0.94);
+				});
+		return imagemParedeGelo2D;
 	}
 
 	private boolean dominioGeraPilaresGrade5(Dominio dom) {
@@ -2768,6 +3475,9 @@ public class MapController {
 		Set<CoordenadaMapa> cobertas = new HashSet<>();
 		Set<CoordenadaMapa> pilaresProprios = new HashSet<>();
 		for (Dominio dom : ativos) {
+			if (!dominioSuprimeParedesOriginais(dom)) {
+				continue;
+			}
 			for (long key : dom.getCoordenadas()) {
 				int x = (int) (key >> 32);
 				int y = (int) key;
@@ -2803,17 +3513,21 @@ public class MapController {
 		sincronizarParedesDominiosAtivos();
 		List<Dominio> todosDominios = getDominiosAtivosParaVisao3D();
 		List<Dominio> dominiosGrau1 = getDominiosGrau1Ativos();
+		List<Dominio> dominiosIrrestritos = todosDominios.stream()
+				.filter(d -> d != null && d.isIrrestrito())
+				.toList();
 		Dominio focoInterior = getDominioGrau1PerspectivaAtual();
-		atualizarOverlayDominios2D(dominiosGrau1, focoInterior);
+		atualizarOverlayDominios2D(dominiosGrau1, dominiosIrrestritos, focoInterior);
 		if (tokenRenderer != null) {
-			tokenRenderer.atualizarVisibilidadeDominios(todosDominios, dominiosGrau1, focoInterior);
+			tokenRenderer.atualizarVisibilidadeDominios(todosDominios, dominiosGrau1, focoInterior, atorTurnoVisual);
 		}
 		if (renderizador3D != null) {
 			renderizador3D.atualizarDominios(todosDominios, focoInterior);
 		}
 	}
 
-	private void atualizarOverlayDominios2D(List<Dominio> dominiosGrau1, Dominio focoInterior) {
+	private void atualizarOverlayDominios2D(List<Dominio> dominiosGrau1, List<Dominio> dominiosIrrestritos,
+			Dominio focoInterior) {
 		StringBuilder sb = new StringBuilder();
 		sb.append(gridLargura).append('x').append(gridAltura).append('|')
 				.append(focoInterior != null ? focoInterior.getId() : "EXT").append('#');
@@ -2823,6 +3537,11 @@ public class MapController {
 					.append(dom.getEstadoRachaduraBarreira()).append(',')
 					.append(barreirasDestacadas.contains(dom.getId())).append(';');
 		}
+		for (Dominio dom : dominiosIrrestritos) {
+			sb.append("G2:").append(dom.getId()).append(':').append(dom.getCentroX()).append(',')
+					.append(dom.getCentroY()).append(',').append(dom.getArea()).append(',')
+					.append(dom.getCssClass()).append(';');
+		}
 		String novaAssinatura = sb.toString();
 		if (novaAssinatura.equals(assinaturaDominios2D)) {
 			return;
@@ -2830,7 +3549,7 @@ public class MapController {
 		assinaturaDominios2D = novaAssinatura;
 		dominio2DOverlay.getChildren().clear();
 
-		if (gridLargura <= 0 || gridAltura <= 0 || dominiosGrau1.isEmpty()) {
+		if (gridLargura <= 0 || gridAltura <= 0 || (dominiosGrau1.isEmpty() && dominiosIrrestritos.isEmpty())) {
 			return;
 		}
 
@@ -2900,7 +3619,86 @@ public class MapController {
 					dominio2DOverlay.getChildren().add(grupoRachaduras);
 				}
 			}
+			for (Dominio dom : dominiosIrrestritos) {
+				if (isFimbulwinterIrrestrito(dom)) {
+					desenharBordasGeleiras2D(dom);
+				}
+			}
 		}
+	}
+
+	private void desenharBordasGeleiras2D(Dominio dominio) {
+		List<CoordenadaMapa> celulas = new ArrayList<>();
+		Set<Long> chaves = new HashSet<>();
+		for (long key : dominio.getCoordenadas()) {
+			int x = (int) (key >> 32);
+			int y = (int) key;
+			if (dentroDoGrid(x, y)) {
+				celulas.add(new CoordenadaMapa(x, y));
+				chaves.add(key);
+			}
+		}
+		if (celulas.isEmpty()) {
+			return;
+		}
+
+		List<br.com.dantesrpg.controller.map.dominios.ContextoDominio3D.SegmentoBorda> segmentos =
+				br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.mesclarSegmentosBorda(
+						br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.calcularSegmentosBorda(celulas, chaves));
+
+		javafx.scene.Group grupoGeleira = new javafx.scene.Group();
+		grupoGeleira.setMouseTransparent(true);
+		grupoGeleira.getStyleClass().add("fimbulwinter-2d-borda-geleira");
+		grupoGeleira.setEffect(new javafx.scene.effect.DropShadow(
+				javafx.scene.effect.BlurType.GAUSSIAN, Color.rgb(64, 208, 255, 0.72), 10.0, 0.35, 0, 0));
+
+		for (var seg : segmentos) {
+			double x1 = seg.x1() * CELL_SIZE;
+			double y1 = seg.z1() * CELL_SIZE;
+			double x2 = seg.x2() * CELL_SIZE;
+			double y2 = seg.z2() * CELL_SIZE;
+			double nx = seg.normalX();
+			double ny = seg.normalZ();
+
+			javafx.scene.shape.Line linhaExterna = new javafx.scene.shape.Line(
+					x1 + nx * 1.5, y1 + ny * 1.5, x2 + nx * 1.5, y2 + ny * 1.5);
+			linhaExterna.setStroke(Color.rgb(218, 248, 255, 0.96));
+			linhaExterna.setStrokeWidth(3.2);
+			linhaExterna.setMouseTransparent(true);
+
+			javafx.scene.shape.Line linhaInterna = new javafx.scene.shape.Line(
+					x1 - nx * 1.5, y1 - ny * 1.5, x2 - nx * 1.5, y2 - ny * 1.5);
+			linhaInterna.setStroke(Color.rgb(58, 178, 232, 0.88));
+			linhaInterna.setStrokeWidth(1.8);
+			linhaInterna.setMouseTransparent(true);
+
+			grupoGeleira.getChildren().addAll(linhaExterna, linhaInterna);
+
+			double comp = seg.comprimento();
+			int picos = Math.max(1, (int) Math.round(comp));
+			double dx = (x2 - x1) / picos;
+			double dy = (y2 - y1) / picos;
+			for (int i = 0; i < picos; i++) {
+				double mx = x1 + dx * (i + 0.5);
+				double my = y1 + dy * (i + 0.5);
+				double baseMeio = Math.max(3.5, CELL_SIZE * 0.22);
+				double tx = (dx / Math.max(1.0, Math.hypot(dx, dy))) * baseMeio;
+				double ty = (dy / Math.max(1.0, Math.hypot(dx, dy))) * baseMeio;
+				double alt = 4.5 + ((i & 1) == 0 ? 3.5 : 1.5);
+
+				javafx.scene.shape.Polygon cristal = new javafx.scene.shape.Polygon(
+						mx - tx, my - ty,
+						mx + tx, my + ty,
+						mx + nx * alt, my + ny * alt);
+				cristal.setFill((i & 1) == 0 ? Color.rgb(190, 240, 255, 0.92) : Color.rgb(104, 202, 245, 0.90));
+				cristal.setStroke(Color.rgb(240, 252, 255, 0.95));
+				cristal.setStrokeWidth(0.9);
+				cristal.setMouseTransparent(true);
+				grupoGeleira.getChildren().add(cristal);
+			}
+		}
+
+		dominio2DOverlay.getChildren().add(grupoGeleira);
 	}
 
 	/** Dispara animação visual de quebra da barreira (como vidro) na vista ativa (3D e/ou 2D). */
@@ -3146,7 +3944,10 @@ public class MapController {
 	}
 
 	private int obterAlcanceEfetivo(Personagem ator, Habilidade habilidade) {
-		Arma arma = ator.getArmaEquipada();
+		Arma arma = ator != null ? ator.getArmaEquipada() : null;
+		if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado && ator != null) {
+			machado.vincularPortador(ator);
+		}
 		int alcanceArma = (arma != null) ? arma.getAlcance() : 1;
 		int alcanceFinal = alcanceArma;
 		if (habilidade != null) {
@@ -3219,13 +4020,15 @@ public class MapController {
 			for (int y = 0; y < gridAltura; y++) {
 				meta.adicionarTile(x,y,estadoMapa.getTile(x,y).getId());
 				if (estadoMapa.getTerreno(x,y)==TipoTerreno.PAREDE) {
-					meta.getParedes().add(new br.com.dantesrpg.model.map.MapMetadata.Ponto(x, y));
+					int hpParede = getPersonagemNaCelula(x,y) instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel obj
+							? (int) Math.ceil(obj.getVidaAtual())
+							: Math.max(1, estadoMapa.getParedeHp(x, y));
+					meta.getParedes().add(new br.com.dantesrpg.model.map.MapMetadata.Ponto(x, y, hpParede));
 				} else if (estadoMapa.getTerreno(x,y)==TipoTerreno.SAIDA) {
 					meta.getSaidas().add(new br.com.dantesrpg.model.map.MapMetadata.Ponto(x, y));
 				} else if (estadoMapa.getTerreno(x,y)==TipoTerreno.OBJETO) {
-					// Salva a posição do objeto (HP padrão por enquanto)
 					meta.getObjetos().add(new br.com.dantesrpg.model.map.MapMetadata.ObjetoData(x, y,
-                            getPersonagemNaCelula(x,y) instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel objeto ? (int)Math.ceil(objeto.getVidaAtual()) : 50));
+                            getPersonagemNaCelula(x,y) instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel objeto ? (int)Math.ceil(objeto.getVidaAtual()) : Math.max(1, estadoMapa.getParedeHp(x, y))));
 				}
 			}
 		}
@@ -3323,14 +4126,28 @@ public class MapController {
             if(tile==null)throw new IllegalArgumentException("Tile desconhecido nos metadados: "+p.id());
             estadoMapa.aplicarTile(p.x(),p.y(),tile);
         }
-        for(var p:meta.getParedes()) estadoMapa.aplicarTile(p.x,p.y,registro.getById("wall"));
+        for(var p:meta.getParedes()) {
+            if (!estadoMapa.isParede(p.x, p.y)) {
+                estadoMapa.aplicarTile(p.x,p.y,registro.getById("wall"));
+            }
+            if (p.hp != null && p.hp > 0) {
+                estadoMapa.definirParedeHp(p.x, p.y, p.hp);
+            }
+        }
         for(var p:meta.getSaidas()) estadoMapa.aplicarTile(p.x,p.y,tileDoTipo(TipoTerreno.SAIDA));
         for(var p:meta.getObjetos()) if(dentroDoGrid(p.x,p.y)) {
             estadoMapa.aplicarTile(p.x,p.y,tileDoTipo(TipoTerreno.OBJETO));
+            if (p.hp > 0) {
+                estadoMapa.definirParedeHp(p.x, p.y, p.hp);
+            }
             if(mainController!=null) {
-                mainController.criarObjetoNoMapa(p.x,p.y,Math.max(1,p.hp));
+                TileDefinition tileObj = estadoMapa.getTile(p.x, p.y);
+                mainController.criarObjetoNoMapa(p.x, p.y, Math.max(1, p.hp),
+                        tileObj != null ? tileObj.getName() : "Barricada / Parede Frágil",
+                        tileObj != null ? tileObj.getId() : "object");
             }
         }
+        sincronizarParedesDestrutiveis();
         if(mainController!=null)for(var p:meta.getInimigos())if(dentroDoGrid(p.x,p.y))mainController.spawnarMonstro(p.idMonstro,p.x,p.y);
         desenharPeoes(getCombatentes());
     }
@@ -3341,7 +4158,10 @@ public class MapController {
     }
 
 	private boolean dentroDoGrid(int x, int y) {
-		return x >= 0 && x < gridLargura && y >= 0 && y < gridAltura;
+		if (gridLargura > 0 && gridAltura > 0) {
+			return x >= 0 && x < gridLargura && y >= 0 && y < gridAltura;
+		}
+		return estadoMapa != null && estadoMapa.contem(x, y);
 	}
 
 	public br.com.dantesrpg.model.map.TerrainData.EfeitoInstance getEfeitoNoSolo(int x, int y) {
@@ -3352,12 +4172,689 @@ public class MapController {
 		return gridEfeitos[x][y];
 	}
 
+	public List<EfeitoInstance> getTodosEfeitosNoSolo(int x, int y) {
+		if (!dentroDoGrid(x, y)) {
+			return List.of();
+		}
+		return estadoMapa.getTodosEfeitos(x, y);
+	}
+
 	public boolean estaEmAguaProfunda(Personagem personagem) {
 		if (personagem == null) {
 			return false;
 		}
-		EfeitoInstance efeito = getEfeitoNoSolo(personagem.getPosX(), personagem.getPosY());
-		return efeito != null && efeito.getTipo() == TipoEfeitoSolo.AGUA_PROFUNDA;
+		return getTodosEfeitosNoSolo(personagem.getPosX(), personagem.getPosY()).stream()
+				.anyMatch(e -> e != null && e.getTipo() == TipoEfeitoSolo.AGUA_PROFUNDA);
+	}
+
+	/** Garante que toda parede no EstadoMapa possua um ObjetoDestrutivel correspondente com o HP do JSON. */
+	public void sincronizarParedesDestrutiveis() {
+		if (mainController == null || mainController.getEstadoCombate() == null
+				|| mainController.getCombatentes() == null) {
+			return;
+		}
+		for (int x = 0; x < gridLargura; x++) {
+			for (int y = 0; y < gridAltura; y++) {
+				if (!estadoMapa.isParede(x, y)) {
+					continue;
+				}
+				Personagem existente = getPersonagemNaCelula(x, y);
+				if (existente instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel obj && obj.isIntacto()) {
+					obj.setParedeDeMapa(true);
+					if (obj.getTileId() == null && estadoMapa.getTile(x, y) != null) {
+						obj.setTileId(estadoMapa.getTile(x, y).getId());
+					}
+					obj.setBlocoDeGelo("bloco_gelo".equalsIgnoreCase(obj.getTileId())
+							|| isCelulaEmFimbulwinterIrrestrito(x, y));
+					continue;
+				}
+				TileDefinition tile = estadoMapa.getTile(x, y);
+				int hp = estadoMapa.getParedeHp(x, y) > 0
+						? estadoMapa.getParedeHp(x, y)
+						: (tile != null ? Math.max(1, tile.getHp()) : 50);
+				String nome = tile != null ? tile.getName() : "Parede";
+				String tileId = tile != null ? tile.getId() : "wall";
+				br.com.dantesrpg.model.elementos.ObjetoDestrutivel criado = mainController.criarObjetoNoMapa(x, y, hp, nome, tileId);
+				if (criado != null) {
+					criado.setBlocoDeGelo("bloco_gelo".equalsIgnoreCase(tileId)
+							|| isCelulaEmFimbulwinterIrrestrito(x, y));
+				}
+			}
+		}
+	}
+
+	// ========== ARREMESSO DE PAREDES E INIMIGOS ==========
+
+	public boolean isModoArremesso() {
+		return modoArremesso;
+	}
+
+	public boolean temAlvoAdjacenteParaArremesso(Personagem ator) {
+		if (ator == null) return false;
+		int minX = ator.getPosX() - 1;
+		int minY = ator.getPosY() - 1;
+		int maxX = ator.getPosX() + Math.max(1, ator.getTamanhoX());
+		int maxY = ator.getPosY() + Math.max(1, ator.getTamanhoY());
+		for (int x = minX; x <= maxX; x++) {
+			for (int y = minY; y <= maxY; y++) {
+				if (!dentroDoGrid(x, y) || ator.ocupa(x, y)) continue;
+				if (estadoMapa.isParede(x, y)) return true;
+				Personagem p = getPersonagemNaCelula(x, y);
+				if (p != null && p != ator && !(p instanceof br.com.dantesrpg.model.elementos.BarreiraDominio)
+						&& p.getPesoEntidade() != br.com.dantesrpg.model.enums.PesoEntidade.IMOVEL) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	public void entrarModoArremesso(Personagem ator) {
+		if (ator == null) return;
+		sairModoSelecao();
+		cancelarModoArremesso();
+		this.modoArremesso = true;
+		this.atorArremesso = ator;
+		this.selecionadoParaArremesso = null;
+		this.arrastandoArremesso2D = false;
+
+		marcarCelulasAdjacentesArremesso(ator);
+		mostrarBannerArremesso("ARREMESSO: Alt + Botão Direito em parede ou inimigo adjacente para selecionar (Botão Direito s/ Alt ou ESC cancela)");
+		if (mapViewport != null) {
+			mapViewport.requestFocus();
+		}
+		if (mapGrid != null && mapGrid.getScene() != null) {
+			mapGrid.getScene().setCursor(javafx.scene.Cursor.CROSSHAIR);
+		}
+	}
+
+	public void cancelarModoArremesso() {
+		this.modoArremesso = false;
+		this.atorArremesso = null;
+		this.selecionadoParaArremesso = null;
+		this.arrastandoArremesso2D = false;
+		limparMarcasArremesso();
+		limparCanvas();
+		ocultarBannerArremesso();
+		if (mapGrid != null && mapGrid.getScene() != null) {
+			mapGrid.getScene().setCursor(javafx.scene.Cursor.DEFAULT);
+		}
+	}
+
+	public void cancelarModoArremessoEReabrirHud() {
+		Personagem ator = this.atorArremesso;
+		cancelarModoArremesso();
+		if (mainController != null && ator != null) {
+			mainController.reabrirHudParaAtorPublico(ator);
+		}
+	}
+
+	private void marcarCelulasAdjacentesArremesso(Personagem ator) {
+		limparMarcasArremesso();
+		if (ator == null) return;
+		int minX = ator.getPosX() - 1;
+		int minY = ator.getPosY() - 1;
+		int maxX = ator.getPosX() + Math.max(1, ator.getTamanhoX());
+		int maxY = ator.getPosY() + Math.max(1, ator.getTamanhoY());
+		for (int x = minX; x <= maxX; x++) {
+			for (int y = minY; y <= maxY; y++) {
+				if (!dentroDoGrid(x, y) || ator.ocupa(x, y)) continue;
+				boolean temAlvo = estadoMapa.isParede(x, y);
+				if (!temAlvo) {
+					Personagem p = getPersonagemNaCelula(x, y);
+					temAlvo = p != null && p != ator && !(p instanceof br.com.dantesrpg.model.elementos.BarreiraDominio)
+							&& p.getPesoEntidade() != br.com.dantesrpg.model.enums.PesoEntidade.IMOVEL;
+				}
+				if (temAlvo) {
+					adicionarMarcaCelula(x, y, "arremesso-adjacente");
+				}
+			}
+		}
+	}
+
+	private void adicionarMarcaCelula(int x, int y, String marca) {
+		if (!dentroDoGrid(x, y)) return;
+		List<String> marcas = new ArrayList<>(estadoMapa.getMarcas(x, y));
+		if (!marcas.contains(marca)) {
+			marcas.add(marca);
+			estadoMapa.definirMarcas(x, y, marcas);
+		}
+		marcasArremessoAtivas.add(new CoordenadaMapa(x, y));
+	}
+
+	private void limparMarcasArremesso() {
+		for (CoordenadaMapa c : new ArrayList<>(marcasArremessoAtivas)) {
+			if (!dentroDoGrid(c.x(), c.y())) continue;
+			List<String> marcas = new ArrayList<>(estadoMapa.getMarcas(c.x(), c.y()));
+			marcas.remove("arremesso-adjacente");
+			marcas.remove("arremesso-selecionado");
+			estadoMapa.definirMarcas(c.x(), c.y(), marcas);
+		}
+		marcasArremessoAtivas.clear();
+	}
+
+	private void mostrarBannerArremesso(String texto) {
+		if (mapViewport == null) return;
+		if (bannerArremesso == null) {
+			bannerArremesso = new Label();
+			bannerArremesso.getStyleClass().add("hud-arremesso-banner");
+			bannerArremesso.setMouseTransparent(true);
+			bannerArremesso.setWrapText(true);
+		}
+		bannerArremesso.setText(texto);
+		if (!mapViewport.getChildren().contains(bannerArremesso)) {
+			mapViewport.getChildren().add(bannerArremesso);
+			StackPane.setAlignment(bannerArremesso, javafx.geometry.Pos.TOP_CENTER);
+			StackPane.setMargin(bannerArremesso, new javafx.geometry.Insets(10, 16, 0, 16));
+		}
+		bannerArremesso.toFront();
+		bannerArremesso.setVisible(true);
+	}
+
+	private void ocultarBannerArremesso() {
+		if (bannerArremesso != null && mapViewport != null) {
+			mapViewport.getChildren().remove(bannerArremesso);
+		}
+	}
+
+	public boolean isAdjacenteParaArremesso(Personagem ator, int x, int y) {
+		if (ator == null || !dentroDoGrid(x, y) || ator.ocupa(x, y)) return false;
+		int dx = Math.max(0, Math.max(ator.getPosX() - x, x - (ator.getPosX() + Math.max(1, ator.getTamanhoX()) - 1)));
+		int dy = Math.max(0, Math.max(ator.getPosY() - y, y - (ator.getPosY() + Math.max(1, ator.getTamanhoY()) - 1)));
+		return Math.max(dx, dy) == 1;
+	}
+
+	public boolean isAdjacenteParaArremesso(Personagem ator, Personagem alvo) {
+		if (ator == null || alvo == null || ator == alvo) return false;
+		int tx = Math.max(1, alvo.getTamanhoX());
+		int ty = Math.max(1, alvo.getTamanhoY());
+		for (int x = alvo.getPosX(); x < alvo.getPosX() + tx; x++) {
+			for (int y = alvo.getPosY(); y < alvo.getPosY() + ty; y++) {
+				if (isAdjacenteParaArremesso(ator, x, y)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	public void selecionarAlvoParaArremesso(int x, int y) {
+		if (!modoArremesso || atorArremesso == null || !dentroDoGrid(x, y)) return;
+
+		Personagem candidato = getPersonagemNaCelula(x, y);
+		if (candidato == null && estadoMapa.isParede(x, y)) {
+			sincronizarParedesDestrutiveis();
+			candidato = getPersonagemNaCelula(x, y);
+		}
+
+		if (candidato == null || candidato == atorArremesso
+				|| candidato instanceof br.com.dantesrpg.model.elementos.BarreiraDominio) {
+			mostrarBannerArremesso("Nenhuma parede ou inimigo arremessável em (" + x + "," + y + ").");
+			return;
+		}
+		if (!isAdjacenteParaArremesso(atorArremesso, candidato)) {
+			mostrarBannerArremesso("ARREMESSO: " + candidato.getNome() + " não está adjacente (8 quadrados ao redor).");
+			return;
+		}
+		if (!(candidato instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel)
+				&& candidato.getPesoEntidade() == br.com.dantesrpg.model.enums.PesoEntidade.IMOVEL) {
+			mostrarBannerArremesso(candidato.getNome() + " é IMÓVEL e não pode ser arremessado.");
+			return;
+		}
+
+		this.selecionadoParaArremesso = candidato;
+		marcarCelulasAdjacentesArremesso(atorArremesso);
+		int cw = Math.max(1, candidato.getTamanhoX());
+		int ch = Math.max(1, candidato.getTamanhoY());
+		for (int cx = candidato.getPosX(); cx < candidato.getPosX() + cw; cx++) {
+			for (int cy = candidato.getPosY(); cy < candidato.getPosY() + ch; cy++) {
+				adicionarMarcaCelula(cx, cy, "arremesso-selecionado");
+			}
+		}
+
+		String tipoDesc;
+		if (candidato instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
+			boolean ehBlocoGelo = isObjetoBlocoDeGelo(candidato, candidato.getPosX(), candidato.getPosY());
+			tipoDesc = (ehBlocoGelo ? "Bloco de Gelo" : "Parede")
+					+ " (Dano base: " + (int) Math.ceil(candidato.getVidaAtual())
+					+ (ehBlocoGelo ? " + Congelamento" : "") + ")";
+		} else {
+			tipoDesc = "Ser Vivo (Dano base: " + String.format("%.1f", candidato.getVidaAtual() / 25.0) + ")";
+		}
+		mostrarBannerArremesso("SELECIONADO: " + candidato.getNome() + " [" + tipoDesc + "] — Alt + Arrastar (8 direções) ou Alt + Clique no alvo");
+	}
+
+	private int[] quantizarDirecao8(double dx, double dy) {
+		if (Math.abs(dx) < 1e-6 && Math.abs(dy) < 1e-6) return new int[] { 0, 0 };
+		double angulo = Math.atan2(dy, dx);
+		int setor = (int) Math.round(angulo / (Math.PI / 4.0));
+		int dirX = (int) Math.round(Math.cos(setor * Math.PI / 4.0));
+		int dirY = (int) Math.round(Math.sin(setor * Math.PI / 4.0));
+		return new int[] { dirX, dirY };
+	}
+
+	private int calcularDistanciaMaximaArremesso(Personagem ator, Personagem objeto) {
+		if (ator == null || objeto == null) return 0;
+		int forca = ator.getAtributosFinais().getOrDefault(br.com.dantesrpg.model.enums.Atributo.FORCA, 1);
+		if (objeto instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
+			return Math.max(4, 3 + (forca / 2));
+		}
+		if (objeto.getPesoEntidade() == br.com.dantesrpg.model.enums.PesoEntidade.IMOVEL) {
+			return 0;
+		}
+		return Math.max(1, (int) Math.round(Math.max(6, forca + 6) / objeto.getPesoEntidade().getFatorResistencia()));
+	}
+
+	public record TrajetoriaArremesso(
+			List<CoordenadaMapa> caminhoLivre,
+			int destinoX,
+			int destinoY,
+			boolean colidiu,
+			CoordenadaMapa celulaColisao,
+			Personagem alvoImpactado
+	) {}
+
+	public TrajetoriaArremesso calcularTrajetoriaArremessoPorDirecao(Personagem objeto, int dirX, int dirY, int distanciaMax) {
+		List<CoordenadaMapa> passos = new ArrayList<>();
+		if (objeto == null || (dirX == 0 && dirY == 0) || distanciaMax <= 0) {
+			return new TrajetoriaArremesso(passos, objeto != null ? objeto.getPosX() : 0, objeto != null ? objeto.getPosY() : 0, false, null, null);
+		}
+		for (int i = 1; i <= distanciaMax; i++) {
+			passos.add(new CoordenadaMapa(objeto.getPosX() + dirX * i, objeto.getPosY() + dirY * i));
+		}
+		return rastrearTrajetoriaArremesso(objeto, passos);
+	}
+
+	public TrajetoriaArremesso calcularTrajetoriaArremessoParaAlvo(Personagem objeto, int alvoX, int alvoY, int distanciaMax) {
+		if (objeto == null || distanciaMax <= 0) {
+			return new TrajetoriaArremesso(List.of(), objeto != null ? objeto.getPosX() : 0, objeto != null ? objeto.getPosY() : 0, false, null, null);
+		}
+		int ox = objeto.getPosX();
+		int oy = objeto.getPosY();
+		int dx = alvoX - ox;
+		int dy = alvoY - oy;
+		if (dx == 0 && dy == 0) {
+			return new TrajetoriaArremesso(List.of(), ox, oy, false, null, null);
+		}
+		// Se alinhado em uma das 8 direções cardinais/diagonais, usa o raio exato de 8 direções
+		if (dx == 0 || dy == 0 || Math.abs(dx) == Math.abs(dy)) {
+			return calcularTrajetoriaArremessoPorDirecao(objeto, Integer.signum(dx), Integer.signum(dy), distanciaMax);
+		}
+		// Caso contrário, projeta linha de Bresenham passando por (alvoX, alvoY) até distanciaMax passos
+		List<CoordenadaMapa> passos = new ArrayList<>();
+		int stepDx = Math.abs(dx);
+		int stepDy = -Math.abs(dy);
+		int sx = ox < alvoX ? 1 : -1;
+		int sy = oy < alvoY ? 1 : -1;
+		int err = stepDx + stepDy;
+		int cx = ox;
+		int cy = oy;
+		while (passos.size() < distanciaMax) {
+			int e2 = 2 * err;
+			if (e2 >= stepDy) {
+				err += stepDy;
+				cx += sx;
+			}
+			if (e2 <= stepDx) {
+				err += stepDx;
+				cy += sy;
+			}
+			passos.add(new CoordenadaMapa(cx, cy));
+		}
+		return rastrearTrajetoriaArremesso(objeto, passos);
+	}
+
+	private TrajetoriaArremesso rastrearTrajetoriaArremesso(Personagem objeto, List<CoordenadaMapa> passos) {
+		List<CoordenadaMapa> caminhoLivre = new ArrayList<>();
+		int curX = objeto.getPosX();
+		int curY = objeto.getPosY();
+		boolean colidiu = false;
+		CoordenadaMapa celulaColisao = null;
+		Personagem alvoImpactado = null;
+
+		for (CoordenadaMapa passo : passos) {
+			int nx = passo.x();
+			int ny = passo.y();
+
+			if (!dentroDoGrid(nx, ny)) {
+				colidiu = true;
+				break;
+			}
+
+			if (br.com.dantesrpg.model.combat.DomainManager.bloqueiaInteracaoEntreCoordenadas(
+					curX, curY, nx, ny, dominiosAtivos.values())) {
+				colidiu = true;
+				celulaColisao = new CoordenadaMapa(nx, ny);
+				alvoImpactado = getAlvoDeAtaqueNaCelula(nx, ny, atorArremesso != null ? atorArremesso : objeto);
+				break;
+			}
+
+			if (estadoMapa.isParede(nx, ny)) {
+				colidiu = true;
+				celulaColisao = new CoordenadaMapa(nx, ny);
+				alvoImpactado = getPersonagemNaCelula(nx, ny);
+				break;
+			}
+
+			Personagem ocupante = getPersonagemNaCelula(nx, ny);
+			if (ocupante != null && ocupante != objeto
+					&& !(ocupante instanceof br.com.dantesrpg.model.elementos.BarreiraDominio)) {
+				colidiu = true;
+				celulaColisao = new CoordenadaMapa(nx, ny);
+				alvoImpactado = ocupante;
+				break;
+			}
+
+			curX = nx;
+			curY = ny;
+			caminhoLivre.add(new CoordenadaMapa(curX, curY));
+		}
+
+		return new TrajetoriaArremesso(caminhoLivre, curX, curY, colidiu, celulaColisao, alvoImpactado);
+	}
+
+	private void atualizarPreviewArremessoDirecao(int dirX, int dirY) {
+		if (!modoArremesso || selecionadoParaArremesso == null || atorArremesso == null) return;
+		int dist = calcularDistanciaMaximaArremesso(atorArremesso, selecionadoParaArremesso);
+		TrajetoriaArremesso traj = calcularTrajetoriaArremessoPorDirecao(selecionadoParaArremesso, dirX, dirY, dist);
+		desenharPreviewTrajetoriaArremesso(traj);
+	}
+
+	private void desenharPreviewTrajetoriaArremesso(TrajetoriaArremesso traj) {
+		List<int[]> coords = new ArrayList<>();
+		for (CoordenadaMapa c : traj.caminhoLivre()) {
+			coords.add(new int[] { c.x(), c.y() });
+		}
+		if (traj.celulaColisao() != null) {
+			coords.add(new int[] { traj.celulaColisao().x(), traj.celulaColisao().y() });
+		}
+		if (!coords.isEmpty()) {
+			desenharPreviewEmpuxo(coords, traj.colidiu());
+		} else {
+			limparCanvas();
+		}
+	}
+
+	private void executarArremessoPorDirecao(int dirX, int dirY) {
+		if (!modoArremesso || atorArremesso == null) return;
+		if (selecionadoParaArremesso == null) {
+			mostrarBannerArremesso("Selecione primeiro o que arremessar com Alt + Botão Direito em um quadrado adjacente!");
+			return;
+		}
+		int dist = calcularDistanciaMaximaArremesso(atorArremesso, selecionadoParaArremesso);
+		TrajetoriaArremesso traj = calcularTrajetoriaArremessoPorDirecao(selecionadoParaArremesso, dirX, dirY, dist);
+		confirmarEExecutarArremesso(traj);
+	}
+
+	private void executarArremessoPorAlvo(int alvoX, int alvoY) {
+		if (!modoArremesso || atorArremesso == null) return;
+		if (selecionadoParaArremesso == null) {
+			mostrarBannerArremesso("Selecione primeiro o que arremessar com Alt + Botão Direito em um quadrado adjacente!");
+			return;
+		}
+		if (alvoX == selecionadoParaArremesso.getPosX() && alvoY == selecionadoParaArremesso.getPosY()) {
+			return;
+		}
+		int dist = calcularDistanciaMaximaArremesso(atorArremesso, selecionadoParaArremesso);
+		TrajetoriaArremesso traj = calcularTrajetoriaArremessoParaAlvo(selecionadoParaArremesso, alvoX, alvoY, dist);
+		confirmarEExecutarArremesso(traj);
+	}
+
+	private void confirmarEExecutarArremesso(TrajetoriaArremesso traj) {
+		if (traj == null || atorArremesso == null || selecionadoParaArremesso == null) return;
+		if (traj.caminhoLivre().isEmpty() && !traj.colidiu()) {
+			mostrarBannerArremesso("Sem caminho livre nessa direção!");
+			return;
+		}
+
+		Personagem ator = this.atorArremesso;
+		Personagem objeto = this.selecionadoParaArremesso;
+
+		int forca = ator.getAtributosFinais().getOrDefault(br.com.dantesrpg.model.enums.Atributo.FORCA, 1);
+		int tipoDado = br.com.dantesrpg.model.util.DiceRoller.getTipoDado(forca);
+		int rolagemBruta = tipoDado;
+		if (mainController != null) {
+			Integer rolagemPrompt = mainController.solicitarRolagemForcaArremesso(ator, objeto, tipoDado);
+			if (rolagemPrompt == null) {
+				return; // usuário cancelou rolagem, mantém modo arremesso ativo
+			}
+			rolagemBruta = rolagemPrompt;
+		}
+
+		executarArremesso(ator, objeto, traj, rolagemBruta, true);
+		cancelarModoArremesso();
+		if (mainController != null) {
+			mainController.concluirArremessoNoTurno(ator);
+		}
+	}
+
+	/**
+	 * Executa fisicamente o arremesso de uma parede ou ser vivo, reposicionando-o e aplicando a fórmula de dano
+	 * (HP da parede como dano da arma; reduzido em 25x para seres vivos).
+	 */
+	public Map<Personagem, List<br.com.dantesrpg.model.util.DamageEvent>> executarArremesso(
+			Personagem ator, Personagem objeto, TrajetoriaArremesso traj,
+			int rolagemForcaBruta, boolean abrirJanelaUi) {
+		Map<Personagem, List<br.com.dantesrpg.model.util.DamageEvent>> matrizDanos = new java.util.LinkedHashMap<>();
+		if (ator == null || objeto == null || traj == null) {
+			return matrizDanos;
+		}
+
+		int forca = ator.getAtributosFinais().getOrDefault(br.com.dantesrpg.model.enums.Atributo.FORCA, 1);
+		int sorte = ator.getAtributosFinais().getOrDefault(br.com.dantesrpg.model.enums.Atributo.SORTE, 1);
+		int tipoDado = br.com.dantesrpg.model.util.DiceRoller.getTipoDado(forca);
+		int rolagemFinal = br.com.dantesrpg.model.util.DiceRoller.aplicarBonusRankESorte(
+				Math.max(0, rolagemForcaBruta), forca, sorte);
+
+		br.com.dantesrpg.model.CombatManager cm = mainController != null ? mainController.getCombatManager() : null;
+		br.com.dantesrpg.model.EstadoCombate estado = mainController != null ? mainController.getEstadoCombate() : null;
+
+		int origX = objeto.getPosX();
+		int origY = objeto.getPosY();
+		boolean ehParedeOuObjeto = objeto instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
+		boolean ehBlocoDeGelo = ehParedeOuObjeto && isObjetoBlocoDeGelo(objeto, origX, origY);
+
+		if (ehParedeOuObjeto) {
+			br.com.dantesrpg.model.elementos.ObjetoDestrutivel paredeObj =
+					(br.com.dantesrpg.model.elementos.ObjetoDestrutivel) objeto;
+			paredeObj.setBlocoDeGelo(ehBlocoDeGelo);
+			TileDefinition tileOriginal = dentroDoGrid(origX, origY) ? estadoMapa.getTile(origX, origY) : null;
+			if ((tileOriginal == null || !tileOriginal.isParedeTile()) && paredeObj.getTileId() != null) {
+				tileOriginal = TileRegistry.getInstance().getById(paredeObj.getTileId());
+			}
+			if (tileOriginal == null || !tileOriginal.isParedeTile()) {
+				tileOriginal = TileRegistry.getInstance().getById(ehBlocoDeGelo ? "bloco_gelo" : "wall");
+			}
+			if (tileOriginal == null || !tileOriginal.isParedeTile()) {
+				tileOriginal = TileRegistry.getInstance().getById("wall");
+			}
+
+			// Libera o tile original (mantendo a instância paredeObj viva para o cálculo de dano)
+			if (dentroDoGrid(origX, origY) && estadoMapa.isParede(origX, origY)) {
+				TileDefinition floor = TileRegistry.getInstance().getById("floor");
+				if (floor != null) estadoMapa.aplicarTile(origX, origY, floor);
+				sincronizarNeveECelulaFimbulwinterAposArremesso(origX, origY);
+			}
+
+			if (traj.colidiu() && traj.alvoImpactado() != null) {
+				Personagem vitima = traj.alvoImpactado();
+				double dano = calcularDanoArremessoCompat(cm, ator, paredeObj, rolagemFinal, rolagemForcaBruta, tipoDado, vitima, estado);
+				java.util.function.Consumer<Double> onHit = null;
+				if (ehBlocoDeGelo) {
+					onHit = danoAplicado -> {
+						if (vitima.isVivo() && !(vitima instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel)) {
+							br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter.aplicarCongelamento(vitima, cm, 1);
+						}
+					};
+				}
+				matrizDanos.put(vitima, new ArrayList<>(List.of(
+						new br.com.dantesrpg.model.util.DamageEvent(
+								dano,
+								ehBlocoDeGelo ? "Impacto de Bloco de Gelo" : "Impacto de Parede",
+								false,
+								onHit))));
+
+				// A parede arremessada estilhaça no impacto sólido
+				paredeObj.setVidaAtual(0);
+				if (estado != null && estado.getCombatentes() != null) {
+					estado.getCombatentes().remove(paredeObj);
+				}
+				System.out.printf(">>> ARREMESSO: %s arremessou %s contra %s (Dano %.1f)%s!%n",
+						ator.getNome(), ehBlocoDeGelo ? "Bloco de Gelo" : paredeObj.getNome(), vitima.getNome(),
+						dano, ehBlocoDeGelo ? " + Congelamento" : "");
+			} else {
+				// Aterrissa intacta na célula final (seja em espaço livre ou antes da borda)
+				int destX = traj.destinoX();
+				int destY = traj.destinoY();
+				paredeObj.setPosX(destX);
+				paredeObj.setPosY(destY);
+				if (dentroDoGrid(destX, destY) && tileOriginal != null && paredeObj.isParedeDeMapa()) {
+					TileDefinition tileDestino = tileOriginal;
+					if (ehBlocoDeGelo && !isCelulaEmFimbulwinterIrrestrito(destX, destY)) {
+						TileDefinition geloTile = TileRegistry.getInstance().getById("bloco_gelo");
+						if (geloTile != null) {
+							tileDestino = geloTile;
+							paredeObj.setTileId("bloco_gelo");
+						}
+					}
+					estadoMapa.aplicarTile(destX, destY, tileDestino);
+					estadoMapa.definirParedeHp(destX, destY, (int) Math.ceil(paredeObj.getVidaAtual()));
+					sincronizarVisualFimbulwinterCelula2D(obterCelula(destX, destY), destX, destY);
+				}
+				System.out.printf(">>> ARREMESSO: %s arremessou %s de (%d,%d) para (%d,%d).%n",
+						ator.getNome(), ehBlocoDeGelo ? "Bloco de Gelo" : paredeObj.getNome(), origX, origY, destX, destY);
+			}
+		} else {
+			// Arremessando um ser vivo (inimigo/entidade)
+			int destX = traj.destinoX();
+			int destY = traj.destinoY();
+			if (destX != origX || destY != origY) {
+				objeto.setPosX(destX);
+				objeto.setPosY(destY);
+				notificarMovimentoConcluidoNoMapa(objeto, origX, origY, destX, destY);
+				if (mainController != null) {
+					mainController.verificarInteracaoTerreno(objeto);
+				}
+			}
+
+			if (traj.colidiu()) {
+				double danoNoArremessado = calcularDanoArremessoCompat(cm, ator, objeto, rolagemFinal, rolagemForcaBruta, tipoDado, objeto, estado);
+				matrizDanos.put(objeto, new ArrayList<>(List.of(
+						new br.com.dantesrpg.model.util.DamageEvent(danoNoArremessado, "Colisão (Arremesso)", false, null))));
+
+				Personagem vitima = traj.alvoImpactado();
+				if (vitima != null && vitima != objeto) {
+					double danoNaVitima = calcularDanoArremessoCompat(cm, ator, objeto, rolagemFinal, rolagemForcaBruta, tipoDado, vitima, estado);
+					matrizDanos.put(vitima, new ArrayList<>(List.of(
+							new br.com.dantesrpg.model.util.DamageEvent(danoNaVitima, "Impacto de Corpo", false, null))));
+				}
+				System.out.printf(">>> ARREMESSO: %s arremessou %s para (%d,%d) com colisão!%n",
+						ator.getNome(), objeto.getNome(), destX, destY);
+			} else {
+				System.out.printf(">>> ARREMESSO: %s arremessou %s para (%d,%d).%n",
+						ator.getNome(), objeto.getNome(), destX, destY);
+			}
+		}
+
+		if (abrirJanelaUi && mainController != null) {
+			mainController.forEachMap(m -> m.desenharPeoes(mainController.getCombatentes()));
+			if (!matrizDanos.isEmpty()) {
+				mainController.abrirJanelaResolucao(ator, new ArrayList<>(matrizDanos.keySet()), null, matrizDanos);
+			}
+		} else {
+			if (mainController != null) {
+				mainController.forEachMap(m -> m.desenharPeoes(mainController.getCombatentes()));
+			}
+			for (Map.Entry<Personagem, List<br.com.dantesrpg.model.util.DamageEvent>> entry : matrizDanos.entrySet()) {
+				for (br.com.dantesrpg.model.util.DamageEvent ev : entry.getValue()) {
+					if (cm != null && estado != null) {
+						cm.aplicarDanoAoAlvoResolvido(ator, entry.getKey(), ev.getValorDano(), false,
+								br.com.dantesrpg.model.enums.TipoAcao.OUTRO, estado, 0);
+					}
+					ev.aplicarEfeitos(ev.getValorDano());
+				}
+			}
+		}
+		return matrizDanos;
+	}
+
+	private boolean isCelulaEmFimbulwinterIrrestrito(int x, int y) {
+		for (Dominio dom : dominiosAtivos.values()) {
+			if (isFimbulwinterIrrestrito(dom) && dom.contemCoordenada(x, y)) {
+				return true;
+			}
+		}
+		if (mainController != null) {
+			for (Dominio dom : mainController.getDominiosAtivos().values()) {
+				if (isFimbulwinterIrrestrito(dom) && dom.contemCoordenada(x, y)) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private Dominio encontrarFimbulwinterIrrestritoNaCelula(int x, int y) {
+		for (Dominio dom : dominiosAtivos.values()) {
+			if (isFimbulwinterIrrestrito(dom) && dom.contemCoordenada(x, y)) {
+				return dom;
+			}
+		}
+		if (mainController != null) {
+			for (Dominio dom : mainController.getDominiosAtivos().values()) {
+				if (isFimbulwinterIrrestrito(dom) && dom.contemCoordenada(x, y)) {
+					return dom;
+				}
+			}
+		}
+		return null;
+	}
+
+	private boolean isObjetoBlocoDeGelo(Personagem objeto, int origX, int origY) {
+		if (!(objeto instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel obj)) {
+			return false;
+		}
+		if (obj.isBlocoDeGelo() || "bloco_gelo".equalsIgnoreCase(obj.getTileId())) {
+			return true;
+		}
+		String nome = obj.getNome() != null ? obj.getNome().toLowerCase() : "";
+		if (nome.contains("bloco de gelo")) {
+			return true;
+		}
+		return isCelulaEmFimbulwinterIrrestrito(origX, origY);
+	}
+
+	private void sincronizarNeveECelulaFimbulwinterAposArremesso(int x, int y) {
+		if (mainController != null && mainController.getCombatManager() != null) {
+			mainController.getCombatManager().getDomainManager().sincronizarNeveFimbulwinterNoMapa();
+		} else {
+			Dominio dom = encontrarFimbulwinterIrrestritoNaCelula(x, y);
+			if (dom != null && estadoMapa != null && estadoMapa.contem(x, y) && !estadoMapa.isParede(x, y)) {
+				boolean jaTemNeve = estadoMapa.getSobreposicoes(x, y).stream()
+						.anyMatch(e -> e != null && e.getTipo() == TipoEfeitoSolo.NEVE);
+				if (!jaTemNeve) {
+					EfeitoInstance neve = new EfeitoInstance(TipoEfeitoSolo.NEVE, 0, 0, dom.getDono());
+					neve.setPermanente(true);
+					estadoMapa.adicionarSobreposicao(x, y, neve);
+				}
+			}
+		}
+		sincronizarVisualFimbulwinterCelula2D(obterCelula(x, y), x, y);
+	}
+
+	private double calcularDanoArremessoCompat(br.com.dantesrpg.model.CombatManager cm, Personagem ator,
+			Personagem objetoArremessado, int rolagemFinal, int rolagemBruta, int tipoDado,
+			Personagem alvoImpacto, br.com.dantesrpg.model.EstadoCombate estado) {
+		if (cm != null) {
+			return cm.getDamageCalculator().calcularDanoArremessoLiquido(
+					ator, objetoArremessado, rolagemFinal, rolagemBruta, tipoDado, alvoImpacto, estado);
+		}
+		boolean ehObj = objetoArremessado instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
+		double base = ehObj ? objetoArremessado.getVidaAtual() : (objetoArremessado.getVidaAtual() / 25.0);
+		double dano = base * (1.0 + 0.075 * Math.max(0, rolagemFinal)) * (1.0 + ator.getSortePercentual())
+				* Math.max(0.0, 1.0 + ator.getBonusDanoPercentual());
+		if (tipoDado > 0 && rolagemBruta >= tipoDado) dano *= 1.25;
+		return Math.max(0.0, dano);
 	}
 
 	public TipoTerreno getTerreno(int x, int y) {

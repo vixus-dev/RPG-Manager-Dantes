@@ -71,6 +71,38 @@ return sucesso;
 		return false;
 	}
 
+	public Integer solicitarRolagemForcaArremesso(Personagem ator, Personagem objeto, int tipoDado) {
+		if (ator == null) return null;
+		try {
+			FXMLLoader loader = new FXMLLoader(
+					getClass().getResource("/br/com/dantesrpg/view/AttributeTestPrompt.fxml"));
+			Parent root = loader.load();
+			AttributeTestPromptController controller = loader.getController();
+
+			Stage stage = new Stage();
+			stage.setTitle("Arremesso — Rolagem de FORÇA");
+			stage.setScene(new Scene(root));
+			stage.initModality(Modality.APPLICATION_MODAL);
+
+			String nomeAlvo = objeto != null ? objeto.getNome() : "Alvo";
+			controller.setDadosPersonalizados(
+					stage,
+					"ARREMESSO: " + nomeAlvo,
+					ator.getNome() + " arremessa " + nomeAlvo + ".",
+					"1d" + tipoDado + " (FORÇA)",
+					"Informe a rolagem do dado de FORÇA (1 a " + tipoDado + "):");
+			stage.showAndWait();
+
+			if (controller.isConfirmado()) {
+				return Math.max(0, controller.getResultadoRolagem());
+			}
+			return null;
+		} catch (Exception e) {
+			e.printStackTrace();
+			return DiceRoller.rolarDado(tipoDado);
+		}
+	}
+
 	public void abrirResolucaoEmprestimo(Personagem personagem, Humano humano) {
 		try {
 			FXMLLoader loader = new FXMLLoader(

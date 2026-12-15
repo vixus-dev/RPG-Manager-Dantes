@@ -12,16 +12,28 @@ import java.util.Collections;
 import java.util.List;
 
 public class SussurroSombrio extends Habilidade {
+	private final boolean permanente;
 
 	public SussurroSombrio() {
+		this(false);
+	}
+
+	public SussurroSombrio(boolean permanente) {
 		super("Sussurro Sombrio", // Nome
-				"Durante 300 TU, tem 25% de chance de agir novamente após o turno.", // Descrição
-				TipoHabilidade.ATIVA, 3, // Custo de Mana
-				50, // Custo de TU
+				permanente ? "Passiva: Tem 25% de chance de agir novamente após o turno, permanentemente."
+						: "Durante 300 TU, tem 25% de chance de agir novamente após o turno.", // Descrição
+				permanente ? TipoHabilidade.PASSIVA : TipoHabilidade.ATIVA,
+				permanente ? 0 : 3, // Custo de Mana
+				permanente ? 0 : 50, // Custo de TU
 				8, // Nível Necessário
 				TipoAlvo.SI_MESMO, 0, // Multiplicador de Dano
 				0, // Ticks de Dano
 				Collections.emptyList());
+		this.permanente = permanente;
+	}
+
+	public boolean isPermanente() {
+		return permanente;
 	}
 
 	@Override

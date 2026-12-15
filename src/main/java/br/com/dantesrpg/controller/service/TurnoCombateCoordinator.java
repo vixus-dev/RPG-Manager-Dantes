@@ -12,6 +12,7 @@ import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Item;
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.util.LadinoUtils;
 import javafx.stage.Stage;
 
 public class TurnoCombateCoordinator {
@@ -145,6 +146,7 @@ public class TurnoCombateCoordinator {
 
 	public void fecharHudEAvancar() {
 		limparTUPreview.run();
+		forEachMap.accept(MapController::encerrarTurnoVisual);
 		Stage detailedTurnHudStage = detailedTurnHudStageSupplier.get();
 		if (detailedTurnHudStage != null && detailedTurnHudStage.isShowing()) {
 			detailedTurnHudStage.hide();
@@ -158,7 +160,8 @@ public class TurnoCombateCoordinator {
 		removerDestaques.run();
 
 		Personagem atorQueAgiu = estado.getAtorAtual();
-		if (atorQueAgiu != null && atorQueAgiu.getEfeitosAtivos().containsKey("Sussurro Sombrio")) {
+		if (atorQueAgiu != null && (atorQueAgiu.getEfeitosAtivos().containsKey("Sussurro Sombrio")
+				|| LadinoUtils.isSussurroSombrioPermanente(atorQueAgiu))) {
 			if (Math.random() < 0.25) {
 				System.out.println(">>> SUSSURRO SOMBRIO ATIVADO! " + atorQueAgiu.getNome() + " age novamente!");
 

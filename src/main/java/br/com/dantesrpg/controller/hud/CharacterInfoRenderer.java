@@ -26,6 +26,7 @@ import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
 import javafx.scene.layout.RowConstraints;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.SVGPath;
@@ -170,8 +171,7 @@ public class CharacterInfoRenderer {
 
 		detailedPane.getChildren().removeIf(node ->
 				node != attributesGrid
-				&& !(node instanceof Label && ((Label) node).getText().startsWith("Atributos"))
-				&& !(node instanceof Separator));
+				&& !(node instanceof Label && ((Label) node).getText().startsWith("Atributos")));
 
 		Atributo[] ordem = {
 			Atributo.FORCA, Atributo.PERCEPCAO, Atributo.ENDURANCE, Atributo.CARISMA,
@@ -201,9 +201,14 @@ public class CharacterInfoRenderer {
 			row++;
 		}
 
-		if (detailedPane.getChildren().stream().noneMatch(n -> n instanceof Separator)) {
-			detailedPane.getChildren().add(new Separator());
-		}
+		detailedPane.getChildren().add(new Separator());
+		renderArmasEquipadas(ator);
+		renderChancesDot(ator);
+		detailedPane.getChildren().add(new Separator());
+
+		Label lblEstatisticas = new Label("Estatísticas:");
+		lblEstatisticas.getStyleClass().add("hud-section-label");
+		detailedPane.getChildren().add(lblEstatisticas);
 
 		addStatLabel("Movimento:",    ator.getMovimento() + " células");
 		addStatLabel("Armadura:",     String.valueOf(ator.getArmaduraTotal()));
@@ -424,6 +429,96 @@ public class CharacterInfoRenderer {
 			if (indiceAtual >= 0) effectsContainer.getChildren().remove(indiceAtual);
 			effectsContainer.getChildren().add(indice, row);
 		}
+	}
+
+	private void renderArmasEquipadas(Personagem ator) {
+		List<TurnHudPreviewCalculator.EquippedWeaponInfo> armas = TurnHudPreviewCalculator.listarArmasEquipadas(ator);
+		Label titulo = new Label(armas.size() > 1 ? "Armas Equipadas:" : "Arma Equipada:");
+		titulo.getStyleClass().add("hud-section-label");
+		detailedPane.getChildren().add(titulo);
+
+		if (armas.isEmpty()) {
+			Label vazio = new Label("Nenhuma (Desarmado)");
+			vazio.getStyleClass().addAll("hud-text-muted", "hud-small-label");
+			detailedPane.getChildren().add(vazio);
+			return;
+		}
+
+		for (TurnHudPreviewCalculator.EquippedWeaponInfo arma : armas) {
+			Label lblNome = new Label(arma.nome());
+			lblNome.getStyleClass().add("hud-module-title");
+			lblNome.setWrapText(true);
+
+			String textoDano = arma.ticksDeDano() > 1
+					? arma.danoBase() + " (x" + arma.ticksDeDano() + ")"
+					: String.valueOf(arma.danoBase());
+			Label lblDano = new Label("Dano: " + textoDano);
+			lblDano.getStyleClass().addAll("hud-value-positive", "hud-small-label");
+
+			Label lblTU = new Label("TU: " + arma.custoTU());
+			lblTU.getStyleClass().addAll("hud-value-tu", "hud-small-label");
+
+			HBox metrics = new HBox(12, lblDano, lblTU);
+			metrics.setAlignment(Pos.CENTER_LEFT);
+
+			VBox card = new VBox(3, lblNome, metrics);
+			card.getStyleClass().add("hud-weapon-summary-box");
+			detailedPane.getChildren().add(card);
+		}
+	}
+
+	private void renderChancesDot(Personagem ator) {
+		Label titulo = new Label("Chances de DoT:");
+		titulo.getStyleClass().add("hud-section-label");
+		detailedPane.getChildren().add(titulo);
+
+		List<TurnHudPreviewCalculator.DotChanceInfo> chances = TurnHudPreviewCalculator.calcularChancesDoT(ator);
+		if (chances.isEmpty()) {
+			Label vazio = new Label("Nenhuma chance de DoT ativa");
+			vazio.getStyleClass().addAll("hud-text-muted", "hud-small-label");
+			detailedPane.getChildren().add(vazio);
+			return;
+		}
+
+		for (TurnHudPreviewCalculator.DotChanceInfo info : chances) {
+			Label lblDot = new Label(info.nomeDot());
+			lblDot.getStyleClass().addAll("hud-section-label", "hud-small-label");
+			lblDot.setWrapText(true);
+
+			Region spacer = new Region();
+			HBox.setHgrow(spacer, Priority.ALWAYS);
+
+			String pctTexto = formatarPercentualChance(info.chance());
+			Label lblPct = new Label(pctTexto);
+			lblPct.getStyleClass().addAll("hud-dot-chance-pct", "hud-small-label");
+
+			HBox linhaTopo = new HBox(6, lblDot, spacer, lblPct);
+			linhaTopo.setAlignment(Pos.CENTER_LEFT);
+
+			Label lblFonte = new Label(info.fonte());
+			lblFonte.getStyleClass().addAll("hud-text-muted", "hud-small-label");
+			lblFonte.setWrapText(true);
+
+			VBox row = new VBox(2, linhaTopo, lblFonte);
+			row.getStyleClass().add("hud-dot-chance-row");
+
+			Tooltip tooltip = new Tooltip(info.nomeDot() + " (" + pctTexto + ")\n"
+					+ info.fonte() + "\n" + info.detalhe());
+			tooltip.setShowDelay(javafx.util.Duration.millis(180));
+			tooltip.setWrapText(true);
+			tooltip.setMaxWidth(320);
+			Tooltip.install(row, tooltip);
+
+			detailedPane.getChildren().add(row);
+		}
+	}
+
+	private String formatarPercentualChance(double chance) {
+		double pct = Math.max(0.0, Math.min(100.0, chance * 100.0));
+		if (Math.abs(pct - Math.round(pct)) < 0.05) {
+			return Math.round(pct) + "%";
+		}
+		return String.format("%.1f%%", pct).replace(",", ".");
 	}
 
 	private void garantirAttributesGrid() {

@@ -1393,8 +1393,8 @@
     "segmentos": 3,
     "arma": "Leviath[inimigo]",
     "peso": "imovel",
-    "tamanhoX": 3,
-    "tamanhoY": 3,
+    "tamanhoX": 10,
+    "tamanhoY": 8,
     "propriedades": [],
     "poderoso": false
   },
@@ -1428,8 +1428,8 @@
     "segmentos": 2,
     "arma": "Leviath_Alter[inimigo]",
     "peso": "imovel",
-    "tamanhoX": 3,
-    "tamanhoY": 3,
+    "tamanhoX": 10,
+    "tamanhoY": 8,
     "propriedades": [],
     "poderoso": true
   },

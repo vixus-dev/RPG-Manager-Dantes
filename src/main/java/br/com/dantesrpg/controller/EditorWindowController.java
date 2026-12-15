@@ -103,7 +103,9 @@ public class EditorWindowController {
 		boolean texturaCarregada = false;
 		if (tile.getTexturePath() != null && !tile.getTexturePath().isEmpty()) {
 			try {
-				String path = "/br/com/dantesrpg/textures/" + tile.getTexturePath();
+				String path = tile.getTexturePath().startsWith("/")
+						? tile.getTexturePath()
+						: "/br/com/dantesrpg/textures/" + tile.getTexturePath();
 				Image img = ImageCache.get(path, SIZE - 2, SIZE - 2);
 				if (img != null && !img.isError()) {
 					ImageView iv = new ImageView(img);
@@ -139,7 +141,7 @@ public class EditorWindowController {
 		}
 
 		// Indicador visual: ícone de perigo se tem efeito
-		if (tile.getEffect() != null) {
+		if (!tile.getAllEffects().isEmpty()) {
 			Label fxIcon = new Label("⚠");
 			fxIcon.setStyle("-fx-font-size: 10px;");
 			StackPane.setAlignment(fxIcon, Pos.BOTTOM_LEFT);
@@ -150,11 +152,14 @@ public class EditorWindowController {
 		StringBuilder tooltipText = new StringBuilder();
 		tooltipText.append(tile.getName());
 		tooltipText.append("\nID: ").append(tile.getId());
-		tooltipText.append("\nTerreno: ").append(tile.getTerrainType());
+		tooltipText.append("\nTipo: ").append(tile.resolverCategoriaTerreno().name());
+		if (tile.isParedeTile()) {
+			tooltipText.append("\nHP: ").append(tile.getHp());
+		}
 		tooltipText.append("\nAndável: ").append(tile.isWalkable() ? "Sim" : "Não");
-		if (tile.getEffect() != null) {
-			tooltipText.append("\nEfeito: ").append(tile.getEffect().getTipo());
-			tooltipText.append(" (").append(tile.getEffect().getDano()).append(" dano)");
+		for (TileDefinition.EffectConfig eff : tile.getAllEffects()) {
+			tooltipText.append("\nEfeito: ").append(eff.getTipo());
+			tooltipText.append(" (").append(eff.getDano()).append(" dano)");
 		}
 		if (tile.getRgb() != null) {
 			tooltipText.append("\nRGB: (").append(tile.getRgb().r).append(",")
@@ -211,7 +216,9 @@ public class EditorWindowController {
 			// Tenta carregar textura para o preview
 			if (tile.getTexturePath() != null && !tile.getTexturePath().isEmpty()) {
 				try {
-					String path = "/br/com/dantesrpg/textures/" + tile.getTexturePath();
+					String path = tile.getTexturePath().startsWith("/")
+							? tile.getTexturePath()
+							: "/br/com/dantesrpg/textures/" + tile.getTexturePath();
 					Image img = ImageCache.get(path, 30, 30);
 					if (img != null && !img.isError()) {
 						ImageView iv = new ImageView(img);

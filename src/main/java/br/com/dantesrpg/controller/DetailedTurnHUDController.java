@@ -103,7 +103,7 @@ public class DetailedTurnHUDController {
 	@FXML private GridPane attributesGrid;
 
 	// --- Coluna 2 (Painel de Comando) ---
-	@FXML private Button btnAbaAtaques, btnAbaItens, btnPassarVez, btnEncerrarDominio;
+	@FXML private Button btnAbaAtaques, btnAbaItens, btnPassarVez, btnArremesso, btnEncerrarDominio;
 	@FXML private GridPane actionsGrid;
 
 	// --- Coluna 3 (Inspetor & Passar a Vez) ---
@@ -186,6 +186,13 @@ public class DetailedTurnHUDController {
 				return;
 			}
 			this.isModoCoronhadaSelecionado = (newVal == btnCoronhada);
+			if (oldVal != null && newVal != oldVal && (!alvosNoMapa.isEmpty() || !areasNoMapa.isEmpty())) {
+				this.areasNoMapa.clear();
+				this.epicentroX = -1;
+				this.epicentroY = -1;
+				limparAlvosHover();
+				configurarBotaoAlvo();
+			}
 			atualizarTextoModo();
 			atualizarEstimativaDano();
 		});
@@ -242,6 +249,7 @@ public class DetailedTurnHUDController {
 		btnRecarregar.setVisible(mostrarRecarregar);
 		btnRecarregar.setManaged(mostrarRecarregar);
 		atualizarBotaoEncerrarDominio();
+		atualizarBotaoArremesso();
 	}
 
 	public void pararAnimacaoPassarVez() {
@@ -319,6 +327,35 @@ public class DetailedTurnHUDController {
 		actionGridBuilder.limparSelecao();
 		configurarPreviewPassarVez();
 		mostrarModoInspetor(ModoInspetor.PASSAR_VEZ);
+	}
+
+	@FXML
+	private void onArremessoClick() {
+		if (atorAtual == null || mainController == null) return;
+		if (!mainController.isPlayer(atorAtual) || !mainController.temAlvoAdjacenteParaArremesso(atorAtual)) {
+			atualizarBotaoArremesso();
+			return;
+		}
+		mainController.iniciarModoArremesso(atorAtual);
+	}
+
+	private void atualizarBotaoArremesso() {
+		if (btnArremesso == null) {
+			return;
+		}
+		boolean ehJogador = atorAtual != null && mainController != null && mainController.isPlayer(atorAtual);
+		btnArremesso.setVisible(ehJogador);
+		btnArremesso.setManaged(ehJogador);
+		if (!ehJogador) {
+			btnArremesso.setDisable(true);
+			btnArremesso.setTooltip(null);
+			return;
+		}
+		boolean temAlvo = mainController.temAlvoAdjacenteParaArremesso(atorAtual);
+		btnArremesso.setDisable(!temAlvo);
+		btnArremesso.setTooltip(new Tooltip(temAlvo
+				? "Arremessar parede ou inimigo adjacente (Alt + Botão Direito para selecionar; Alt + Arrastar ou Alt + Clique para arremessar)"
+				: "Requer parede ou inimigo adjacente (nos 8 quadrados ao redor)."));
 	}
 
 	@FXML
@@ -782,6 +819,9 @@ public class DetailedTurnHUDController {
 	private void configurarOpcoesArma() {
 		List<Arma> armasSelecionadas = obterArmasSelecionadasAtaque();
 		Arma arma = armasSelecionadas.isEmpty() ? atorAtual.getArmaEquipada() : armasSelecionadas.get(0);
+		if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado && atorAtual != null) {
+			machado.vincularPortador(atorAtual);
+		}
 		boolean temAtaqueAlternativo = arma != null && arma.hasAtaqueAlternativoBasico();
 		boolean isRanged = armasSelecionadas.stream()
 				.anyMatch(a -> a instanceof ArmaRanged || "Ranged".equalsIgnoreCase(a.getTipo()));
@@ -1181,7 +1221,8 @@ public class DetailedTurnHUDController {
 
 		double modVisual = 1.0;
 		if (isAtaqueBasico) {
-			Arma arma = atorAtual.getArmaEquipada();
+			List<Arma> armasSelecionadas = obterArmasSelecionadasAtaque();
+			Arma arma = armasSelecionadas.isEmpty() ? atorAtual.getArmaEquipada() : armasSelecionadas.get(0);
 			if (this.isModoCoronhadaSelecionado && arma != null) modVisual = arma.getMultiplicadorAtaqueAlternativoBasico();
 			else if (toggleFraco.isSelected()) modVisual = 0.75;
 			else if (toggleForte.isSelected()) modVisual = 1.25;
@@ -1267,7 +1308,12 @@ public class DetailedTurnHUDController {
 	}
 
 	private void atualizarTextoModo() {
-		Arma arma = atorAtual != null ? atorAtual.getArmaEquipada() : null;
+		List<Arma> armasSelecionadas = obterArmasSelecionadasAtaque();
+		Arma arma = armasSelecionadas.isEmpty() ? (atorAtual != null ? atorAtual.getArmaEquipada() : null)
+				: armasSelecionadas.get(0);
+		if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado && atorAtual != null) {
+			machado.vincularPortador(atorAtual);
+		}
 		if (this.isModoCoronhadaSelecionado && arma != null) {
 			lblInfoModo.setText(arma.getNomeAtaqueAlternativoBasico() + ": " + arma.getDescricaoAtaqueAlternativoBasico());
 		} else if (toggleFraco.isSelected()) lblInfoModo.setText("0.75x Dano, -20% TU");
@@ -1286,14 +1332,21 @@ public class DetailedTurnHUDController {
 	private Habilidade criarHabilidadeSelecaoAtaqueBasico() {
 		List<Arma> armasSelecionadas = obterArmasSelecionadasAtaque();
 		Arma arma = armasSelecionadas.isEmpty() ? atorAtual.getArmaEquipada() : armasSelecionadas.get(0);
+		if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado && atorAtual != null) {
+			machado.vincularPortador(atorAtual);
+		}
 		int alcanceBase = (arma != null) ? arma.getAlcance() : 1;
 		TipoAlvo tipoAlvoBase = (arma != null) ? arma.getTipoAlvo() : TipoAlvo.INDIVIDUAL;
 		int anguloConeBase = (arma != null) ? arma.getAnguloCone() : 0;
+		int numAlvosBase = 1;
+		boolean permiteRepetirBase = true;
 
 		if (this.isModoCoronhadaSelecionado && arma != null) {
 			alcanceBase = arma.getAlcanceAtaqueAlternativoBasico();
 			tipoAlvoBase = arma.getTipoAlvoAtaqueAlternativoBasico();
 			anguloConeBase = arma.getAnguloAtaqueAlternativoBasico();
+			numAlvosBase = Math.max(1, arma.getNumeroAlvosAtaqueAlternativoBasico());
+			permiteRepetirBase = arma.isAtaqueAlternativoPermiteRepetirAlvo();
 		} else if (toggleForte.isSelected()) {
 			alcanceBase += 1;
 		}
@@ -1301,6 +1354,8 @@ public class DetailedTurnHUDController {
 		final int alcanceFinal = alcanceBase;
 		final TipoAlvo tipoAlvoFinal = tipoAlvoBase;
 		final int anguloConeFinal = anguloConeBase;
+		final int numAlvosFinal = numAlvosBase;
+		final boolean permiteRepetirFinal = permiteRepetirBase;
 		int areaFinal = (arma != null) ? arma.getTamanhoArea() : 0;
 		if (this.isModoCoronhadaSelecionado && arma != null) {
 			areaFinal = arma.getTamanhoAreaAtaqueAlternativoBasico();
@@ -1313,6 +1368,8 @@ public class DetailedTurnHUDController {
 				areaFinal, 0, 0, null) {
 			@Override public int getAlcanceMaximo() { return alcanceFinal; }
 			@Override public int getAnguloCone() { return anguloConeFinal; }
+			@Override public int getNumeroDeAlvos() { return numAlvosFinal; }
+			@Override public boolean permiteRepetirAlvo() { return permiteRepetirFinal; }
 			@Override
 			public List<Integer> getAngulosDesvio() {
 				if (arma != null && "cadete Estelar".equalsIgnoreCase(arma.getNome())) {
@@ -1538,7 +1595,7 @@ public class DetailedTurnHUDController {
 			btnDetalhes.setText("Ver Efeitos Ativos");
 			preencherAtributosDetalhados();
 		} else {
-			btnDetalhes.setText("Atributos (S.P.E.C.I.A.L.I.S.T.)");
+			btnDetalhes.setText("Atributos");
 		}
 	}
 
@@ -1547,7 +1604,7 @@ public class DetailedTurnHUDController {
 		detailedAttributesScrollPane.setManaged(false);
 		effectsSection.setVisible(true);
 		effectsSection.setManaged(true);
-		btnDetalhes.setText("Atributos (S.P.E.C.I.A.L.I.S.T.)");
+		btnDetalhes.setText("Atributos");
 	}
 
 	// --- DELEGAÇÃO AO CharacterInfoRenderer ---
@@ -1577,12 +1634,6 @@ public class DetailedTurnHUDController {
 				.toList();
 
 		if (armasComMunicao.isEmpty()) {
-			Arma principal = atorAtual.getArmaEquipada();
-			if (principal != null) {
-				Label lblArma = new Label("Arma: " + principal.getNome());
-				lblArma.getStyleClass().addAll("hud-header-chip", "hud-text-muted", "hud-small-label");
-				municaoContainer.getChildren().add(lblArma);
-			}
 			return;
 		}
 

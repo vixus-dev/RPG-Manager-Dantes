@@ -173,6 +173,10 @@ public abstract class Habilidade {
 		return 1; // Padrão
 	}
 
+	public boolean permiteRepetirAlvo() {
+		return true;
+	}
+
 	/**
 	 * Quantidade de áreas selecionáveis de uma habilidade
 	 * {@link TipoAlvo#MULTI_AOE}.

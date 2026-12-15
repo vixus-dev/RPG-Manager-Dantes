@@ -69,6 +69,7 @@ import java.io.File;
 
 import br.com.dantesrpg.model.items.EssenciaInimigo;
 import br.com.dantesrpg.model.FantasmaNobre;
+import br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
 
 import br.com.dantesrpg.model.AcaoMestreInput;
 import br.com.dantesrpg.controller.service.BestiarioSpawnService;
@@ -511,6 +512,9 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 			mapaCombateCoordinator.encerrarPosturasAnao();
 			limparClonesDoCombate();
 			for (Personagem p : estadoCombate.getCombatentes()) {
+				if (p.getRaca() != null) {
+					p.getRaca().onCombatEnd(p, estadoCombate);
+				}
 				if (p.getFantasmaNobre() != null) {
 					p.getFantasmaNobre().onCombatEnd(p, estadoCombate, combatManager);
 				}
@@ -1399,13 +1403,47 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 		mapaCombateCoordinator.criarObjetoNoMapa(x, y);
 	}
 
-    public void criarObjetoNoMapa(int x,int y,int hp) {
-        mapaCombateCoordinator.criarObjetoNoMapa(x,y,hp);
-    }
+	public void criarObjetoNoMapa(int x, int y, int hp) {
+		mapaCombateCoordinator.criarObjetoNoMapa(x, y, hp);
+	}
+
+	public ObjetoDestrutivel criarObjetoNoMapa(int x, int y, int hp, String nome, String tileId) {
+		return mapaCombateCoordinator.criarObjetoNoMapa(x, y, hp, nome, tileId);
+	}
 
 	// Chamado pelo Editor de Mapa (ao apagar) ou pelo CombatManager (ao destruir)
 	public void removerObjetoNoMapa(int x, int y) {
 		mapaCombateCoordinator.removerObjetoNoMapa(x, y);
+	}
+
+	public boolean temAlvoAdjacenteParaArremesso(Personagem ator) {
+		MapController mapa = getPrimaryMap();
+		return mapa != null && mapa.temAlvoAdjacenteParaArremesso(ator);
+	}
+
+	public void iniciarModoArremesso(Personagem ator) {
+		if (detailedTurnHudStage != null && detailedTurnHudStage.isShowing()) {
+			detailedTurnHudStage.hide();
+		}
+		forEachMap(m -> m.entrarModoArremesso(ator));
+	}
+
+	public void reabrirHudParaAtorPublico(Personagem ator) {
+		reabrirHudParaAtor(ator);
+	}
+
+	public Integer solicitarRolagemForcaArremesso(Personagem ator, Personagem objeto, int tipoDado) {
+		return promptCombateService.solicitarRolagemForcaArremesso(ator, objeto, tipoDado);
+	}
+
+	public void concluirArremessoNoTurno(Personagem ator) {
+		if (ator == null) return;
+		ator.setContadorTU(ator.getContadorTU() + 100);
+		if (combatManager != null) {
+			combatManager.setUltimoTipoAcao(ator, TipoAcao.OUTRO);
+			combatManager.atualizarAuras(estadoCombate);
+		}
+		fecharHudEAvançar();
 	}
 		
 	public MapController getMapController() {

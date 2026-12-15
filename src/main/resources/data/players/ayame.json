@@ -28,8 +28,6 @@
   "fantasmaNobre": "InvocacaoMurasame",
   "armaEquipada": "Murasame",
   "inventario": {
-    "OssoDeReparo": 1,
-    "Sabre do Marinheiro": 1
   },
   "xpAtual": 0,
   "vidaMaximaBase": 17.0,
@@ -45,6 +43,6 @@
   "manaAtual": 6.5,
   "escudoDivinoAtual": 0.0,
   "raca": "Vampiro",
-  "nivel": 1,
+  "nivel": 10,
   "wieldingMaximo": 2
 }

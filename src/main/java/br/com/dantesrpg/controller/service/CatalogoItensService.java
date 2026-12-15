@@ -133,6 +133,8 @@ public class CatalogoItensService {
 			return new br.com.dantesrpg.model.armas.unicas.LaminasDoExterminio();
 		if (nomeArma.equals("Yaweh"))
 			return new br.com.dantesrpg.model.armas.unicas.Yaweh();
+		if (nomeArma.equals("Machado Jötunbani"))
+			return new br.com.dantesrpg.model.armas.unicas.MachadoJotunbani();
 
 		if (nomeArma.equals("Bastão Primordial Behemoth"))
 			return new br.com.dantesrpg.model.armas.unicas.BastaoPrimordialBehemoth();

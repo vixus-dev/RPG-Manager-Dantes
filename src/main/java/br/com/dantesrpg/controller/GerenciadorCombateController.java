@@ -508,6 +508,7 @@ public class GerenciadorCombateController {
 	private void onCheckRacaV2Change() {
 		if (selecionado != null && !isSyncing && selecionado.getRaca() != null) {
 			selecionado.getRaca().setV2(checkRacaV2.isSelected());
+			selecionado.recalcularAtributosEstatisticas();
 			autoSaveAndRefresh();
 		}
 	}

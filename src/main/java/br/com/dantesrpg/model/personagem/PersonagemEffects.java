@@ -6,6 +6,7 @@ import br.com.dantesrpg.model.enums.TipoEfeito;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.util.CorrupcaoUtils;
+import br.com.dantesrpg.model.util.LadinoUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -68,6 +69,24 @@ public class PersonagemEffects {
 			return;
 		}
 
+		// Lógica especial: Presságio (acúmulos recalculam -5 armadura até 100 e +0,5% cura até 50%)
+		if ("Presságio".equals(efeito.getNome())) {
+			processarPressagio(efeitosAtivos, efeito);
+			return;
+		}
+
+		// Lógica especial: Furia do Orc (+2,5% Dano Crítico por acúmulo até o fim do combate)
+		if (br.com.dantesrpg.model.racas.Orc.EFEITO_FURIA_DO_ORC.equals(efeito.getNome())) {
+			processarFuriaDoOrc(efeitosAtivos, efeito);
+			return;
+		}
+
+		// Lógica especial: Ljósstígur (acúmulos recalculam -5% armadura e +5% corte de cura por stack)
+		if ("Ljósstígur".equalsIgnoreCase(efeito.getNome()) || "Ljosstigur".equalsIgnoreCase(efeito.getNome())) {
+			processarLjosstigur(efeitosAtivos, efeito);
+			return;
+		}
+
 		// Lógica Genérica de Atualização/Acúmulo
 		if (efeitosAtivos.containsKey(efeito.getNome())) {
 			Efeito existente = efeitosAtivos.get(efeito.getNome());
@@ -94,6 +113,102 @@ public class PersonagemEffects {
 		// Hook: notifica a raça sobre novo efeito
 		if (personagem.getRaca() != null) {
 			personagem.getRaca().onEffectUpdate(personagem, efeito, true);
+		}
+
+		personagem.recalcularAtributosEstatisticas();
+	}
+
+	private void processarPressagio(Map<String, Efeito> efeitosAtivos, Efeito efeito) {
+		int stacksIncremento = Math.max(1, efeito.getStacks());
+		Efeito efeitoFinal;
+		if (efeitosAtivos.containsKey("Presságio")) {
+			efeitoFinal = efeitosAtivos.get("Presságio");
+			efeitoFinal.setDuracaoTURestante(Math.max(efeitoFinal.getDuracaoTURestante(), efeito.getDuracaoTURestante()));
+			efeitoFinal.setStacks(efeitoFinal.getStacks() + stacksIncremento);
+		} else {
+			efeito.setStacks(stacksIncremento);
+			efeitosAtivos.put("Presságio", efeito);
+			efeitoFinal = efeito;
+		}
+		sincronizarModificadoresPressagio(efeitoFinal);
+
+		System.out.println("DEBUG [" + personagem.getNome() + "]: Efeito aplicado: Presságio (" + efeitoFinal.getStacks() + "x)");
+
+		if (personagem.getRaca() != null) {
+			personagem.getRaca().onEffectUpdate(personagem, efeitoFinal, true);
+		}
+
+		personagem.recalcularAtributosEstatisticas();
+	}
+
+	private void sincronizarModificadoresPressagio(Efeito pressagio) {
+		int stacks = Math.max(1, pressagio.getStacks());
+		Map<String, Double> mods = new java.util.HashMap<>();
+		if (pressagio.getModificadores() != null) {
+			mods.putAll(pressagio.getModificadores());
+		}
+		mods.put("ARMADURA_TOTAL", -Math.min(100.0, stacks * 5.0));
+		mods.put("REDUCAO_CURA", -Math.min(0.50, stacks * 0.005));
+		pressagio.setModificadores(mods);
+	}
+
+	private void processarFuriaDoOrc(Map<String, Efeito> efeitosAtivos, Efeito efeito) {
+		int stacksIncremento = Math.max(1, efeito.getStacks());
+		Efeito efeitoFinal;
+		if (efeitosAtivos.containsKey(br.com.dantesrpg.model.racas.Orc.EFEITO_FURIA_DO_ORC)) {
+			efeitoFinal = efeitosAtivos.get(br.com.dantesrpg.model.racas.Orc.EFEITO_FURIA_DO_ORC);
+			efeitoFinal.setDuracaoTURestante(Math.max(efeitoFinal.getDuracaoTURestante(), efeito.getDuracaoTURestante()));
+			efeitoFinal.setStacks(efeitoFinal.getStacks() + stacksIncremento);
+		} else {
+			efeito.setStacks(stacksIncremento);
+			efeitosAtivos.put(br.com.dantesrpg.model.racas.Orc.EFEITO_FURIA_DO_ORC, efeito);
+			efeitoFinal = efeito;
+		}
+		Map<String, Double> mods = new java.util.HashMap<>();
+		if (efeitoFinal.getModificadores() != null) {
+			mods.putAll(efeitoFinal.getModificadores());
+		}
+		mods.put("DANO_CRITICO", efeitoFinal.getStacks() * br.com.dantesrpg.model.racas.Orc.DANO_CRITICO_POR_STACK);
+		efeitoFinal.setModificadores(mods);
+
+		if (personagem.getRaca() != null) {
+			personagem.getRaca().onEffectUpdate(personagem, efeitoFinal, true);
+		}
+
+		personagem.recalcularAtributosEstatisticas();
+	}
+
+	private void processarLjosstigur(Map<String, Efeito> efeitosAtivos, Efeito efeito) {
+		int stacksIncremento = Math.max(1, efeito.getStacks());
+		Efeito efeitoFinal;
+		if (efeitosAtivos.containsKey("Ljósstígur")) {
+			efeitoFinal = efeitosAtivos.get("Ljósstígur");
+			efeitoFinal.setDuracaoTURestante(Math.max(efeitoFinal.getDuracaoTURestante(), efeito.getDuracaoTURestante()));
+			efeitoFinal.setStacks(efeitoFinal.getStacks() + stacksIncremento);
+			if (efeito.getDanoPorTick() > 0) {
+				efeitoFinal.setDanoPorTick(efeito.getDanoPorTick());
+			}
+			if (efeito.getIntervaloTickTU() > 0) {
+				efeitoFinal.setIntervaloTickTU(efeito.getIntervaloTickTU());
+			}
+		} else {
+			efeito.setStacks(stacksIncremento);
+			efeitosAtivos.put("Ljósstígur", efeito);
+			efeitoFinal = efeito;
+		}
+		int stacks = Math.max(1, efeitoFinal.getStacks());
+		Map<String, Double> mods = new java.util.HashMap<>();
+		if (efeitoFinal.getModificadores() != null) {
+			mods.putAll(efeitoFinal.getModificadores());
+		}
+		mods.put("BONUS_ARMADURA_PERCENTUAL", -0.05 * stacks);
+		mods.put("REDUCAO_CURA", 0.05 * stacks);
+		efeitoFinal.setModificadores(mods);
+
+		System.out.println("DEBUG [" + personagem.getNome() + "]: Efeito aplicado: Ljósstígur (" + stacks + "x)");
+
+		if (personagem.getRaca() != null) {
+			personagem.getRaca().onEffectUpdate(personagem, efeitoFinal, true);
 		}
 
 		personagem.recalcularAtributosEstatisticas();
@@ -187,6 +302,14 @@ public class PersonagemEffects {
 			if ("Proteção dos Céus".equals(nomeEfeito)) {
 				personagem.getPropriedades().removeIf(prop -> prop.startsWith("ProtecaoCeusLastHP:"));
 				personagem.setEscudoDivinoAtual(Math.max(0.0, personagem.getEscudoDivinoAtual() - 20.0));
+			}
+
+			if (LadinoUtils.EFEITO_DOR_COMPARTILHADA.equals(nomeEfeito) && removido.expirou()) {
+				LadinoUtils.concluirDorCompartilhada(personagem);
+			}
+
+			if (LadinoUtils.EFEITO_RETALIACAO.equals(nomeEfeito)) {
+				LadinoUtils.limparAcumuladoDorCompartilhada(personagem);
 			}
 
 			if (personagem.getRaca() != null) {

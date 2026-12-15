@@ -76,6 +76,9 @@ public class DomainManager {
 	private DisputaDominioResolver disputaResolver;
 	// Paredes originais temporariamente ocultadas por domínios Grau 1 ativos (interior + divisa).
 	private final Map<CoordenadaMapa, TileDefinition> paredesTemporariamenteOcultas = new LinkedHashMap<>();
+	private final Map<CoordenadaMapa, ObjetoDestrutivel> objetosParedesTemporariamenteOcultas = new LinkedHashMap<>();
+	// Células que receberam overlay de neve pelo Fimbulwinter Irrestrito ativo (para limpeza ao dissipar).
+	private final Map<CoordenadaMapa, Personagem> neveFimbulwinterAplicada = new LinkedHashMap<>();
 
 	public DomainManager(CombatManager combatManager) {
 		this.combatManager = combatManager;
@@ -95,6 +98,11 @@ public class DomainManager {
 
 	public boolean hasMapPort() {
 		return getMapPort() != null;
+	}
+
+	public EstadoMapa getEstadoMapaAtual() {
+		DomainMapPort port = getMapPort();
+		return port != null ? port.getEstadoMapaPrincipal() : null;
 	}
 
 	private DomainMapPort getMapPort() {
@@ -534,8 +542,103 @@ public class DomainManager {
 			quebrarObjetosNaDivisa(dominio, estado, port);
 		}
 		sincronizarParedesTemporariasDominios(estado, port);
+		sincronizarNeveFimbulwinterIrrestrito(port);
 		if (estado != null) {
 			port.redesenharPeoes(estado.getCombatentes());
+		}
+	}
+
+	/**
+	 * Sincroniza o overlay de neve ({@link TerrainData.TipoEfeitoSolo#NEVE}) nas células transitáveis
+	 * cobertas por domínios Fimbulwinter Irrestritos ativos, removendo-o apenas das células que
+	 * receberam neve do domínio ao encerrar.
+	 */
+	public void sincronizarNeveFimbulwinterNoMapa() {
+		sincronizarNeveFimbulwinterIrrestrito(getMapPort());
+	}
+
+	private boolean isDominioFimbulwinterIrrestrito(Dominio dom) {
+		if (dom == null || !dom.isIrrestrito()) {
+			return false;
+		}
+		if (ID_FIMBUL.equals(dom.getId())) {
+			return true;
+		}
+		if (dom.isFusao() && dom.getDominiosOriginais() != null) {
+			for (Dominio orig : dom.getDominiosOriginais()) {
+				if (orig != null && ID_FIMBUL.equals(orig.getId())) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	private Personagem resolverDonoFimbulwinter(Dominio dom) {
+		if (dom == null) {
+			return null;
+		}
+		if (ID_FIMBUL.equals(dom.getId())) {
+			return dom.getDono();
+		}
+		if (dom.isFusao() && dom.getDominiosOriginais() != null) {
+			for (Dominio orig : dom.getDominiosOriginais()) {
+				if (orig != null && ID_FIMBUL.equals(orig.getId())) {
+					return orig.getDono();
+				}
+			}
+		}
+		return dom.getDono();
+	}
+
+	private void sincronizarNeveFimbulwinterIrrestrito(DomainMapPort port) {
+		if (port == null) {
+			neveFimbulwinterAplicada.clear();
+			return;
+		}
+		EstadoMapa mapa = port.getEstadoMapaPrincipal();
+		if (mapa == null || mapa.getLargura() <= 0 || mapa.getAltura() <= 0) {
+			neveFimbulwinterAplicada.clear();
+			return;
+		}
+
+		Map<CoordenadaMapa, Personagem> desejadas = new LinkedHashMap<>();
+		for (Dominio dom : port.getDominiosAtivos().values()) {
+			if (!isDominioFimbulwinterIrrestrito(dom)) {
+				continue;
+			}
+			Personagem dono = resolverDonoFimbulwinter(dom);
+			for (long chave : dom.getCoordenadas()) {
+				int x = (int) (chave >> 32);
+				int y = (int) chave;
+				if (mapa.contem(x, y) && !mapa.isParede(x, y)
+						&& mapa.getTerreno(x, y) != TerrainData.TipoTerreno.SAIDA) {
+					desejadas.put(new CoordenadaMapa(x, y), dono);
+				}
+			}
+		}
+
+		for (Map.Entry<CoordenadaMapa, Personagem> entry : new ArrayList<>(neveFimbulwinterAplicada.entrySet())) {
+			CoordenadaMapa coord = entry.getKey();
+			if (!desejadas.containsKey(coord)) {
+				Personagem criador = entry.getValue();
+				mapa.removerSobreposicao(coord.x(), coord.y(),
+						ef -> ef.getTipo() == TerrainData.TipoEfeitoSolo.NEVE && ef.getCriador() == criador);
+				neveFimbulwinterAplicada.remove(coord);
+			}
+		}
+
+		for (Map.Entry<CoordenadaMapa, Personagem> entry : desejadas.entrySet()) {
+			CoordenadaMapa coord = entry.getKey();
+			boolean jaTemNeve = mapa.getSobreposicoes(coord.x(), coord.y()).stream()
+					.anyMatch(ef -> ef != null && ef.getTipo() == TerrainData.TipoEfeitoSolo.NEVE);
+			if (!jaTemNeve) {
+				TerrainData.EfeitoInstance neve = new TerrainData.EfeitoInstance(
+						TerrainData.TipoEfeitoSolo.NEVE, 0, 0, entry.getValue());
+				neve.setPermanente(true);
+				mapa.adicionarSobreposicao(coord.x(), coord.y(), neve);
+				neveFimbulwinterAplicada.put(coord, entry.getValue());
+			}
 		}
 	}
 
@@ -551,7 +654,9 @@ public class DomainManager {
 		if (estado != null && estado.getCombatentes() != null) {
 			List<ObjetoDestrutivel> quebrados = new ArrayList<>();
 			for (Personagem p : new ArrayList<>(estado.getCombatentes())) {
-				if (p instanceof ObjetoDestrutivel obj && obj.isIntacto() && dominio.tocaDivisa(obj)) {
+				boolean ehParedeTemporaria = mapa != null && mapa.contem(p.getPosX(), p.getPosY())
+						&& mapa.getTerreno(p.getPosX(), p.getPosY()) == TerrainData.TipoTerreno.PAREDE;
+				if (p instanceof ObjetoDestrutivel obj && obj.isIntacto() && !ehParedeTemporaria && dominio.tocaDivisa(obj)) {
 					obj.setVidaAtual(0);
 					quebrados.add(obj);
 					if (mapa != null) {
@@ -596,6 +701,7 @@ public class DomainManager {
 		EstadoMapa mapa = port.getEstadoMapaPrincipal();
 		if (mapa == null || mapa.getLargura() <= 0 || mapa.getAltura() <= 0) {
 			paredesTemporariamenteOcultas.clear();
+			objetosParedesTemporariamenteOcultas.clear();
 			return;
 		}
 
@@ -617,6 +723,16 @@ public class DomainManager {
 				if (!paredesTemporariamenteOcultas.containsKey(coord)
 						&& mapa.getTerreno(coord.x(), coord.y()) == TerrainData.TipoTerreno.PAREDE) {
 					paredesTemporariamenteOcultas.put(coord, mapa.getTile(coord.x(), coord.y()));
+					if (estado != null && estado.getCombatentes() != null) {
+						ObjetoDestrutivel objParede = estado.getCombatentes().stream()
+								.filter(c -> c instanceof ObjetoDestrutivel o && o.getPosX() == coord.x() && o.getPosY() == coord.y())
+								.map(c -> (ObjetoDestrutivel) c)
+								.findFirst().orElse(null);
+						if (objParede != null) {
+							objetosParedesTemporariamenteOcultas.put(coord, objParede);
+							estado.getCombatentes().remove(objParede);
+						}
+					}
 					mapa.aplicarTile(coord.x(), coord.y(), chao);
 				}
 			}
@@ -629,6 +745,11 @@ public class DomainManager {
 			if (!coordsOcultasAtuais.contains(coord)) {
 				if (mapa.contem(coord.x(), coord.y())) {
 					mapa.aplicarTile(coord.x(), coord.y(), entry.getValue());
+					ObjetoDestrutivel objRestaurado = objetosParedesTemporariamenteOcultas.remove(coord);
+					if (objRestaurado != null && estado != null && estado.getCombatentes() != null
+							&& !estado.getCombatentes().contains(objRestaurado)) {
+						estado.getCombatentes().add(objRestaurado);
+					}
 				}
 				paredesTemporariamenteOcultas.remove(coord);
 				restauradas.add(coord);
@@ -1102,6 +1223,7 @@ public class DomainManager {
 			if (sincronizarParedes) {
 				sincronizarParedesTemporariasDominios(estado, port);
 			}
+			sincronizarNeveFimbulwinterIrrestrito(port);
 		}
 
 		for (Dominio comp : componentes) {

@@ -38,14 +38,11 @@
                 <Label fx:id="labelClasseRaca" text="Raça / Classe" styleClass="hud-text-muted, hud-small-label"/>
             </VBox>
 
-            <!-- Munição contextual ou Arma Equipada (scroll horizontal/flow limpo para múltiplas armas) -->
+            <!-- Munição contextual (scroll horizontal/flow limpo para múltiplas armas) -->
             <HBox fx:id="municaoContainer" spacing="8.0" alignment="CENTER_LEFT" HBox.hgrow="ALWAYS"/>
 
             <Button fx:id="btnRecarregar" text="Recarregar" onAction="#onRecarregarClick"
                     visible="false" managed="false" styleClass="hud-tactical-button, hud-tactical-primary"/>
-
-            <Button fx:id="btnDetalhes" text="Atributos (S.P.E.C.I.A.L.I.S.T.)" onAction="#onDetalhesClick"
-                    styleClass="hud-tactical-button"/>
         </HBox>
     </top>
 
@@ -103,6 +100,9 @@
                         </content>
                     </ScrollPane>
                 </StackPane>
+
+                <Button fx:id="btnDetalhes" text="Atributos" maxWidth="Infinity" prefHeight="36.0"
+                        onAction="#onDetalhesClick" styleClass="hud-tactical-button"/>
             </VBox>
 
             <!-- COLUNA 2: Painel de Comando -->
@@ -136,6 +136,8 @@
                 <HBox fx:id="tacticalButtonsBox" spacing="8.0">
                     <Button fx:id="btnPassarVez" text="Passar a Vez" maxWidth="Infinity" HBox.hgrow="ALWAYS"
                             prefHeight="36.0" onAction="#onPassarVezClick" styleClass="hud-tactical-button, hud-tactical-confirm"/>
+                    <Button fx:id="btnArremesso" text="Arremesso" maxWidth="Infinity" HBox.hgrow="ALWAYS"
+                            prefHeight="36.0" onAction="#onArremessoClick" styleClass="hud-tactical-button"/>
                 </HBox>
             </VBox>
 

@@ -49,13 +49,20 @@ public final class Modelo3DDef {
         private double h;
         private double d;
         private double r;
+        private double rTopo;
+        private double topoX;
+        private double topoZ;
         private int div = 8;
+        private double sx = 1.0;
+        private double sy = 1.0;
+        private double sz = 1.0;
         private double rx;
         private double ry;
         private double rz;
         private String ordemRotacao = "ZYX";
         private String cor;
         private boolean brilho;
+        private boolean gelo;
         private List<Peca> filhos;
         private List<AnimacaoDef> animacoes;
 
@@ -121,8 +128,32 @@ public final class Modelo3DDef {
             return r;
         }
 
+        public double getRTopo() {
+            return Math.max(0.0, rTopo);
+        }
+
+        public double getTopoX() {
+            return topoX;
+        }
+
+        public double getTopoZ() {
+            return topoZ;
+        }
+
         public int getDiv() {
             return div > 0 ? div : 8;
+        }
+
+        public double getSx() {
+            return sx > 0.0 ? sx : 1.0;
+        }
+
+        public double getSy() {
+            return sy > 0.0 ? sy : 1.0;
+        }
+
+        public double getSz() {
+            return sz > 0.0 ? sz : 1.0;
         }
 
         public double getRx() {
@@ -147,6 +178,10 @@ public final class Modelo3DDef {
 
         public boolean isBrilho() {
             return brilho;
+        }
+
+        public boolean isGelo() {
+            return gelo;
         }
 
         public List<Peca> getFilhos() {

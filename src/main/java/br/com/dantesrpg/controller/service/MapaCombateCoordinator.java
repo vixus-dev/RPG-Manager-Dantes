@@ -122,7 +122,11 @@ EstadoCombate estado = estadoSupplier.get();
 		limparDominiosAntesDeNovaArena(estado);
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
+		encerrarCombatesRaciais();
 		limparClonesDoCombate();
+		if (estado != null && estado.getCombatentes() != null) {
+			estado.getCombatentes().removeIf(p -> p instanceof ObjetoDestrutivel);
+		}
 		
 		arquivoMapaAtualSetter.accept(null); // Sem arquivo associado
 		
@@ -158,6 +162,7 @@ EstadoCombate estado = estadoSupplier.get();
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
 		encerrarPosturasAnao();
+		encerrarCombatesRaciais();
 		limparClonesDoCombate();
 		estado.resetarIniciativa();
 		popularListasDeCombatentes.run();
@@ -171,7 +176,11 @@ EstadoCombate estado = estadoSupplier.get();
 		limparDominiosAntesDeNovaArena(estado);
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
+		encerrarCombatesRaciais();
 		limparClonesDoCombate();
+		if (estado != null && estado.getCombatentes() != null) {
+			estado.getCombatentes().removeIf(p -> p instanceof ObjetoDestrutivel);
+		}
 		primaryMapSupplier.get().carregarMapaDeImagem(mapaFile);
         arquivoMapaAtualSetter.accept(mapaFile);
         carregarMetadadosDoMapa(mapaFile);
@@ -191,7 +200,11 @@ EstadoCombate estado = estadoSupplier.get();
 		limparDominiosAntesDeNovaArena(estado);
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
+		encerrarCombatesRaciais();
 		limparClonesDoCombate();
+		if (estado != null && estado.getCombatentes() != null) {
+			estado.getCombatentes().removeIf(p -> p instanceof ObjetoDestrutivel);
+		}
 
 		try (InputStream is = FileLoader.carregarArquivo(caminhoRecurso)) {
 			if (is != null) {
@@ -272,6 +285,18 @@ EstadoCombate estado = estadoSupplier.get();
 		for (Personagem personagem : estado.getCombatentes()) {
 			if (personagem.getRaca() instanceof Anao) {
 				((Anao) personagem.getRaca()).encerrarPostura(personagem);
+			}
+		}
+	}
+
+	public void encerrarCombatesRaciais() {
+		EstadoCombate estado = estadoSupplier.get();
+		if (estado == null) {
+			return;
+		}
+		for (Personagem personagem : estado.getCombatentes()) {
+			if (personagem != null && personagem.getRaca() != null) {
+				personagem.getRaca().onCombatEnd(personagem, estado);
 			}
 		}
 	}
@@ -502,15 +527,27 @@ combatManagerSupplier.get().distribuirXpAposCombate(estadoSupplier.get());
 		}
 	}
 
-	public void criarObjetoNoMapa(int x, int y) { criarObjetoNoMapa(x,y,50); }
+	public void criarObjetoNoMapa(int x, int y) {
+		criarObjetoNoMapa(x, y, 50);
+	}
 
-    public void criarObjetoNoMapa(int x, int y, int hp) {
+	public void criarObjetoNoMapa(int x, int y, int hp) {
+		criarObjetoNoMapa(x, y, hp, "Barricada / Parede", "object");
+	}
+
+	public ObjetoDestrutivel criarObjetoNoMapa(int x, int y, int hp, String nome, String tileId) {
 		removerObjetoNoMapa(x, y);
-		ObjetoDestrutivel barreira = new ObjetoDestrutivel("Barricada de Madeira", Math.max(1,hp), 5, true);
+		String nomeFinal = (nome != null && !nome.isBlank()) ? nome : "Parede";
+		ObjetoDestrutivel barreira = new ObjetoDestrutivel(nomeFinal, Math.max(1, hp), 0, true);
 		barreira.setPosX(x);
 		barreira.setPosY(y);
-		estadoSupplier.get().getCombatentes().add(barreira);
-		System.out.println("EDITOR: Objeto criado em (" + x + "," + y + ")");
+		barreira.setParedeDeMapa(true);
+		barreira.setTileId(tileId);
+		EstadoCombate estado = estadoSupplier.get();
+		if (estado != null && estado.getCombatentes() != null) {
+			estado.getCombatentes().add(barreira);
+		}
+		return barreira;
 	}
 
 	public void removerObjetoNoMapa(int x, int y) {

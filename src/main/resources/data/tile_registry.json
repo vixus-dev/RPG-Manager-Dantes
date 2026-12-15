@@ -12,6 +12,7 @@
         "b": 0
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -28,6 +29,7 @@
         "b": 60
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -44,6 +46,7 @@
         "b": 25
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -60,6 +63,7 @@
         "b": 160
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -76,6 +80,7 @@
         "b": 80
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -92,6 +97,7 @@
         "b": 100
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -108,6 +114,7 @@
         "b": 110
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -124,6 +131,7 @@
         "b": 7
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -140,6 +148,7 @@
         "b": 8
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -156,6 +165,7 @@
         "b": 0
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -172,8 +182,10 @@
         "b": 48
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 30,
       "category": "Parede",
       "texturePath": "nevoa.png",
       "effect": null
@@ -188,8 +200,10 @@
         "b": 240
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 100,
       "category": "Parede",
       "texturePath": "parede.png",
       "effect": null
@@ -204,8 +218,10 @@
         "b": 1
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 120,
       "category": "Parede",
       "texturePath": "parede2.png",
       "effect": null
@@ -220,8 +236,10 @@
         "b": 2
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 150,
       "category": "Parede",
       "texturePath": "paredeV2.png",
       "effect": null
@@ -236,8 +254,10 @@
         "b": 3
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 180,
       "category": "Parede",
       "texturePath": "greekwall.png",
       "effect": null
@@ -252,8 +272,10 @@
         "b": 5
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 150,
       "category": "Parede",
       "texturePath": "paredeLune.png",
       "effect": null
@@ -268,8 +290,10 @@
         "b": 6
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 120,
       "category": "Parede",
       "texturePath": "NeonWall.png",
       "effect": null
@@ -284,8 +308,10 @@
         "b": 9
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 200,
       "category": "Parede",
       "texturePath": "ParedeLab.jpg",
       "effect": null
@@ -300,15 +326,17 @@
         "b": 11
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 140,
       "category": "Parede",
       "texturePath": "fleshwall.png",
       "effect": null
     },
     {
       "id": "object",
-      "name": "Objeto Destrutível",
+      "name": "Barricada / Parede Frágil",
       "cssClass": "map-object-light",
       "rgb": {
         "r": 240,
@@ -316,9 +344,11 @@
         "b": 50
       },
       "terrainType": "OBJETO",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
-      "category": "Objeto",
+      "hp": 50,
+      "category": "Parede",
       "texturePath": "objeto.png",
       "effect": null
     },
@@ -332,6 +362,7 @@
         "b": 50
       },
       "terrainType": "SAIDA",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Saída",
@@ -348,6 +379,7 @@
         "b": 40
       },
       "terrainType": "CARVAO",
+      "terrainCategory": "CHAO_ESPECIAL",
       "walkable": true,
       "wall": false,
       "category": "Terreno Especial",
@@ -364,6 +396,7 @@
         "b": 0
       },
       "terrainType": "LAVA",
+      "terrainCategory": "CHAO_ESPECIAL",
       "walkable": true,
       "wall": false,
       "category": "Terreno Especial",
@@ -385,6 +418,7 @@
         "b": 0
       },
       "terrainType": "LAVA",
+      "terrainCategory": "CHAO_ESPECIAL",
       "walkable": true,
       "wall": false,
       "category": "Terreno Especial",
@@ -406,6 +440,7 @@
         "b": 0
       },
       "terrainType": "SANGUE",
+      "terrainCategory": "CHAO_ESPECIAL",
       "walkable": true,
       "wall": false,
       "category": "Terreno Especial",
@@ -427,6 +462,7 @@
         "b": 20
       },
       "terrainType": "ACIDO",
+      "terrainCategory": "CHAO_ESPECIAL",
       "walkable": true,
       "wall": false,
       "category": "Terreno Especial",
@@ -448,6 +484,7 @@
         "b": 128
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO_ESPECIAL",
       "walkable": true,
       "wall": false,
       "category": "Terreno Especial",
@@ -469,6 +506,7 @@
         "b": 140
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -485,8 +523,10 @@
         "b": 90
       },
       "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
       "walkable": false,
       "wall": true,
+      "hp": 120,
       "category": "Parede",
       "texturePath": "sandStone.png",
       "effect": null
@@ -501,6 +541,7 @@
         "b": 150
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
       "walkable": true,
       "wall": false,
       "category": "Chão",
@@ -517,9 +558,10 @@
         "b": 250
       },
       "terrainType": "AGUA",
+      "terrainCategory": "CHAO_ESPECIAL",
       "walkable": true,
       "wall": false,
-      "category": "Chão",
+      "category": "Terreno Especial",
       "texturePath": "agua.png",
       "effect": null
     },
@@ -533,9 +575,10 @@
         "b": 150
       },
       "terrainType": "PADRAO",
+      "terrainCategory": "CHAO_ESPECIAL",
       "walkable": true,
       "wall": false,
-      "category": "Efeito",
+      "category": "Terreno Especial",
       "texturePath": "agua.png",
       "effect": {
         "tipo": "AGUA_PROFUNDA",
@@ -543,6 +586,200 @@
         "dano": 0,
         "permanente": true
       }
+    },
+    {
+      "id": "terra_abrazada",
+      "name": "Terra Abrasada (Veneno)",
+      "cssClass": "map-terra-abrazada",
+      "rgb": {
+        "r": 95,
+        "g": 45,
+        "b": 35
+      },
+      "terrainType": "PADRAO",
+      "terrainCategory": "CHAO_ESPECIAL",
+      "walkable": true,
+      "wall": false,
+      "category": "Terreno Especial",
+      "texturePath": "chaoqueimado.png",
+      "effect": {
+        "tipo": "VENENO",
+        "duracao": 99999,
+        "dano": 10,
+        "permanente": true
+      }
+    },
+    {
+      "id": "overlay_fogo",
+      "name": "Sobreposição: Fogo",
+      "cssClass": "map-floor",
+      "rgb": {
+        "r": 255,
+        "g": 85,
+        "b": 15
+      },
+      "terrainType": "PADRAO",
+      "terrainCategory": "SOBREPOSICAO",
+      "walkable": true,
+      "wall": false,
+      "category": "Sobreposição",
+      "texturePath": "/effects/fire_ground_overlay.png",
+      "effect": {
+        "tipo": "FOGO",
+        "duracao": 300,
+        "dano": 10,
+        "permanente": false
+      }
+    },
+    {
+      "id": "overlay_fogo_amaldicoado",
+      "name": "Sobreposição: Fogo Amaldiçoado",
+      "cssClass": "map-floor",
+      "rgb": {
+        "r": 145,
+        "g": 40,
+        "b": 210
+      },
+      "terrainType": "PADRAO",
+      "terrainCategory": "SOBREPOSICAO",
+      "walkable": true,
+      "wall": false,
+      "category": "Sobreposição",
+      "texturePath": "/effects/cusedFireOverlay.png",
+      "effect": {
+        "tipo": "FOGO_AMALDICOADO",
+        "duracao": 300,
+        "dano": 0,
+        "permanente": false
+      }
+    },
+    {
+      "id": "overlay_acido",
+      "name": "Sobreposição: Ácido",
+      "cssClass": "map-floor",
+      "rgb": {
+        "r": 90,
+        "g": 230,
+        "b": 55
+      },
+      "terrainType": "PADRAO",
+      "terrainCategory": "SOBREPOSICAO",
+      "walkable": true,
+      "wall": false,
+      "category": "Sobreposição",
+      "texturePath": "/effects/acid_pool.png",
+      "effect": {
+        "tipo": "ACIDO",
+        "duracao": 300,
+        "dano": 10,
+        "permanente": false
+      }
+    },
+    {
+      "id": "overlay_gas",
+      "name": "Sobreposição: Gás",
+      "cssClass": "map-floor",
+      "rgb": {
+        "r": 130,
+        "g": 195,
+        "b": 110
+      },
+      "terrainType": "PADRAO",
+      "terrainCategory": "SOBREPOSICAO",
+      "walkable": true,
+      "wall": false,
+      "category": "Sobreposição",
+      "texturePath": "/effects/gas_cloud.png",
+      "effect": {
+        "tipo": "GAS",
+        "duracao": 250,
+        "dano": 3,
+        "permanente": false
+      }
+    },
+    {
+      "id": "overlay_veneno",
+      "name": "Sobreposição: Veneno",
+      "cssClass": "map-floor",
+      "rgb": {
+        "r": 120,
+        "g": 60,
+        "b": 175
+      },
+      "terrainType": "PADRAO",
+      "terrainCategory": "SOBREPOSICAO",
+      "walkable": true,
+      "wall": false,
+      "category": "Sobreposição",
+      "texturePath": "/effects/veneno.png",
+      "effect": {
+        "tipo": "VENENO",
+        "duracao": 300,
+        "dano": 10,
+        "permanente": false
+      }
+    },
+    {
+      "id": "overlay_portal",
+      "name": "Sobreposição: Portal",
+      "cssClass": "map-floor",
+      "rgb": {
+        "r": 35,
+        "g": 210,
+        "b": 225
+      },
+      "terrainType": "PADRAO",
+      "terrainCategory": "SOBREPOSICAO",
+      "walkable": true,
+      "wall": false,
+      "category": "Sobreposição",
+      "texturePath": "/effects/portal_vergil.png",
+      "effect": {
+        "tipo": "PORTAL",
+        "duracao": 500,
+        "dano": 0,
+        "permanente": false
+      }
+    },
+    {
+      "id": "overlay_neve",
+      "name": "Sobreposição: Neve",
+      "cssClass": "effect-neve",
+      "rgb": {
+        "r": 215,
+        "g": 240,
+        "b": 255
+      },
+      "terrainType": "PADRAO",
+      "terrainCategory": "SOBREPOSICAO",
+      "walkable": true,
+      "wall": false,
+      "category": "Sobreposição",
+      "texturePath": "/effects/neve_overlay.png",
+      "effect": {
+        "tipo": "NEVE",
+        "duracao": -1,
+        "dano": 0,
+        "permanente": true
+      }
+    },
+    {
+      "id": "bloco_gelo",
+      "name": "Bloco de Gelo",
+      "cssClass": "map-bloco-gelo",
+      "rgb": {
+        "r": 120,
+        "g": 210,
+        "b": 250
+      },
+      "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
+      "walkable": false,
+      "wall": true,
+      "hp": 120,
+      "category": "Parede",
+      "texturePath": "bloco_gelo.png",
+      "effect": null
     }
   ]
 }

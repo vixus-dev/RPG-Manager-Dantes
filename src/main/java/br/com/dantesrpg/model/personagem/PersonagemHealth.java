@@ -87,12 +87,7 @@ public class PersonagemHealth {
 	private void aplicarCura(double curaBruta, double vidaAntiga, EstadoCombate estado, CombatController controller) {
 		double curaRecebida = curaBruta;
 
-		if (personagem.getReducaoCuraPercentual() > 0) {
-			double fatorCura = Math.max(0.0, 1.0 - personagem.getReducaoCuraPercentual());
-			System.out.println(">>> " + personagem.getNome() + " teve a cura reduzida em "
-					+ String.format("%.0f", personagem.getReducaoCuraPercentual() * 100) + "%.");
-			curaRecebida *= fatorCura;
-		}
+		curaRecebida = aplicarModificadorDeCura(curaRecebida);
 
 		if (personagem.getRaca() != null) {
 			curaRecebida = personagem.getRaca().onCuraAttempt(personagem, curaRecebida);
@@ -143,12 +138,7 @@ public class PersonagemHealth {
 		double vidaAntiga = personagem.getVidaAtual();
 		double curaRecebida = valor;
 
-		if (personagem.getReducaoCuraPercentual() > 0) {
-			double fatorCura = Math.max(0.0, 1.0 - personagem.getReducaoCuraPercentual());
-			System.out.println(">>> " + personagem.getNome() + " teve a cura reduzida em "
-					+ String.format("%.0f", personagem.getReducaoCuraPercentual() * 100) + "%.");
-			curaRecebida *= fatorCura;
-		}
+		curaRecebida = aplicarModificadorDeCura(curaRecebida);
 
 		if (curaRecebida <= 0)
 			return;
@@ -189,6 +179,22 @@ public class PersonagemHealth {
 		if (personagem.getRaca() != null && Math.abs(personagem.getVidaAtual() - vidaAntiga) > 0.01) {
 			personagem.getRaca().onHpChanged(personagem, vidaAntiga, personagem.getVidaAtual(), estado, controller);
 		}
+	}
+
+	private double aplicarModificadorDeCura(double curaBase) {
+		double reducaoCura = personagem.getReducaoCuraPercentual();
+		if (reducaoCura == 0.0) {
+			return curaBase;
+		}
+		double fatorCura = Math.max(0.0, 1.0 - reducaoCura);
+		if (reducaoCura > 0) {
+			System.out.println(">>> " + personagem.getNome() + " teve a cura reduzida em "
+					+ String.format("%.0f", reducaoCura * 100) + "%.");
+		} else {
+			System.out.println(">>> " + personagem.getNome() + " teve a cura aumentada em "
+					+ String.format("%.1f", (-reducaoCura) * 100) + "%.");
+		}
+		return curaBase * fatorCura;
 	}
 
 	public void forcarCura(double valor) {

@@ -52,6 +52,15 @@ public class EffectTooltipBuilder {
 		// --- Outros Debuffs ---
 		DESCRICOES.put("Marca do Deserto", "Marca mística que enfraquece o alvo.");
 		DESCRICOES.put("Armadura Quebrada", "A armadura do alvo foi comprometida, reduzindo sua redução de dano em 30%.");
+		DESCRICOES.put("Congelamento", "Acumula frio no alvo (+5 TU por aplicação). Ao atingir 5 acúmulos, congela o alvo.");
+		DESCRICOES.put("Congelando", "Reduz a movimentação em 20% (fixo) e adiciona +2 TU por stack existente a cada novo acúmulo. Com 5 stacks congela o alvo (Congelado) e continua acumulando.");
+		DESCRICOES.put("Congelado", "Alvo congelado: reduz armadura em 30% e dano causado em 20%.");
+		DESCRICOES.put("Ljósstígur", "Reduz a armadura em 5% e a cura recebida em 5% por acúmulo. Com 5+ acúmulos, queima o alvo a cada 25 TU com 20% do dano da arma.");
+		DESCRICOES.put("Bifrost (ativa)", "Bifröst canalizada: +20% de dano e +1 de alcance na arma, aplica Ljósstígur e libera habilidades da Bifröst.");
+		DESCRICOES.put("Presságio",
+				"Reduz a armadura em 5 pontos (máx. 100) e aumenta a cura recebida em 0,5% (máx. +50%) por acúmulo. Golpes do Vampiro V2 contra alvos com Sangramento curam 3% do dano por acúmulo.");
+		DESCRICOES.put("Forma de Cobra",
+				"Transformação vampírica ativa. Reduz o dano causado e concede efeitos ao acertar ataques.");
 		DESCRICOES.put("Maldição de Coral",
 				"Um coral infernal bloqueia uma habilidade ativa aleatória. Um novo acerto renova a duração e sorteia novamente.");
 		DESCRICOES.put("Peso dos Pecados",
@@ -69,6 +78,12 @@ public class EffectTooltipBuilder {
 		// --- Buffs de Classe ---
 		DESCRICOES.put("Stealth",
 				"O personagem está invisível. Não pode ser alvo de ataques diretos. Quebra ao atacar.");
+		DESCRICOES.put("Stealth V2",
+				"Invisível no tabuleiro até o seu turno. Só desaparece após ser atingido por um golpe. Ignora golpes comuns; recebe 10% do dano em golpes pesados ou críticos de habilidade (mitigado por armadura).");
+		DESCRICOES.put("Dor Compartilhada",
+				"Durante 300 TU, todos os ticks de golpes causam 10% do dano de volta ao usuário. Ao encerrar, concede [Retaliação].");
+		DESCRICOES.put("Retaliação",
+				"Permite usar a habilidade Retaliação com o acumulado de Dor Compartilhada. Bloqueia Dor Compartilhada até sair.");
 		DESCRICOES.put("Bênção da Vigília", "Bênção sagrada que concede +20 de armadura total.");
 		DESCRICOES.put("Tiro Especial", "Prepara um tiro potencializado com efeito especial no próximo ataque.");
 		DESCRICOES.put("Combo!", "Cada golpe original gera uma cópia de 30% de dano.");
@@ -124,6 +139,8 @@ public class EffectTooltipBuilder {
 				"Contrato de Vida (Humano). Parte da vida máxima está comprometida pela dívida.");
 		DESCRICOES.put("Forma Lupina",
 				"Transformação em lobo. Atributos físicos amplificados, instintos aguçados.");
+		DESCRICOES.put("Furia do Orc",
+				"Concede +2,5% de Dano Crítico por acúmulo até o fim do combate. A cada 5 acúmulos, causa 20% do dano total em todas as tiles adjacentes (+20% a cada 5 acúmulos), ignorando aliados.");
 
 		// --- Efeitos de Habilidades de Classe ---
 		DESCRICOES.put("Poder das Sombras", "Sombra invocada recebe bônus de poder temporário.");
@@ -136,7 +153,7 @@ public class EffectTooltipBuilder {
 		DESCRICOES.put("Campo De Força", "Barreira mágica que absorve dano como escudo.");
 		DESCRICOES.put("Barreira de Mana", "Escudo de mana que absorve dano.");
 		DESCRICOES.put("Marca do Deserto", "Marca mística do deserto. Enfraquece o alvo marcado.");
-		DESCRICOES.put("Sussurro Sombrio", "Sussurro que enfraquece a mente do alvo.");
+		DESCRICOES.put("Sussurro Sombrio", "Concede 25% de chance de agir novamente após o turno.");
 		DESCRICOES.put("Seek and Destroy", "Alvo localizado! Bônus de dano contra o inimigo marcado.");
 		DESCRICOES.put("Adaptando", "Adaptação em progresso. Modificadores sendo ajustados continuamente.");
 		DESCRICOES.put("Enfraquecido (-30%)", "O alvo foi enfraquecido. Redução de dano em 30%.");
@@ -149,6 +166,7 @@ public class EffectTooltipBuilder {
 		NOMES_MODIFICADORES.put("ARMADURA_TOTAL", "Armadura");
 		NOMES_MODIFICADORES.put("BONUS_ARMADURA_PERCENTUAL", "Bônus de Armadura");
 		NOMES_MODIFICADORES.put("MOVIMENTO", "Movimento");
+		NOMES_MODIFICADORES.put("MOVIMENTO_PERCENTUAL", "Movimento (%)");
 		NOMES_MODIFICADORES.put("REDUCAO_CURA", "Redução de Cura");
 		NOMES_MODIFICADORES.put("REDUCAO_DANO_MODIFICADOR", "Redução de Dano");
 		NOMES_MODIFICADORES.put("PERCENTUAL_HP_MAX", "% Vida Máx/tick");
@@ -159,6 +177,7 @@ public class EffectTooltipBuilder {
 		NOMES_MODIFICADORES.put("CONSTITUICAO", "Constituição");
 		NOMES_MODIFICADORES.put("CARISMA", "Carisma");
 		NOMES_MODIFICADORES.put("TAXA_CRITICA", "Taxa Crítica");
+		NOMES_MODIFICADORES.put("DANO_CRITICO", "Dano Crítico");
 	}
 
 	/**
@@ -242,10 +261,16 @@ public class EffectTooltipBuilder {
 
 				// Formatação inteligente
 				if (mod.getKey().contains("PERCENTUAL") || mod.getKey().contains("REDUCAO")
-						|| mod.getKey().contains("TAXA") || mod.getKey().contains("BONUS_PERCENTUAL")) {
+						|| mod.getKey().contains("TAXA") || mod.getKey().contains("BONUS_PERCENTUAL")
+						|| mod.getKey().equals("DANO_CRITICO")) {
 					// Valores percentuais
-					int pct = (int) Math.round(valor * 100);
-					sb.append(pct > 0 ? "+" : "").append(pct).append("%");
+					double pct = valor * 100.0;
+					if (Math.abs(pct - Math.round(pct)) > 0.01) {
+						sb.append(String.format(java.util.Locale.US, "%+.1f%%", pct));
+					} else {
+						int pctInt = (int) Math.round(pct);
+						sb.append(pctInt > 0 ? "+" : "").append(pctInt).append("%");
+					}
 				} else {
 					// Valores absolutos
 					int intVal = (int) valor;

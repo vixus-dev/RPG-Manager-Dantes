@@ -35,10 +35,17 @@ public class MapMetadata {
 
 	public static class Ponto {
 		public int x, y;
+		public Integer hp;
 
 		public Ponto(int x, int y) {
 			this.x = x;
 			this.y = y;
+		}
+
+		public Ponto(int x, int y, Integer hp) {
+			this.x = x;
+			this.y = y;
+			this.hp = hp;
 		}
 	}
 
