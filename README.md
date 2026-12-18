@@ -58,15 +58,20 @@ src/main/java/br/com/dantesrpg/
 ├── model/                  # Regras de negócio e representação das entidades
 │   ├── classes/            # Definição das classes jogáveis
 │   ├── racas/              # Lógicas e hooks de eventos raciais
-│   ├── habilidades/        # Habilidades genéricas, de classe, raça e bosses
+│   ├── habilidades/        # HabilidadeFactory e implementações de habilidades
 │   ├── fantasmasnobres/    # Fantasmas Nobres
-│   ├── combat/             # Subsistemas de combate (DamageCalculator, Applicator, etc.)
-│   ├── map/                # Sistema de mapa e dados de terreno
-│   └── util/               # Utilitários (FileLoader, factories e ImageCache)
-├── controller/             # Lógica e coordenação das telas do JavaFX
-│   ├── service/            # Serviços delegados (BestiarioSpawn, CatalogoItens, UI)
-│   └── map/                # Renderizadores e manipuladores do mapa tático
-│
+│   ├── combat/             # Dano em damage/ e efeitos em effects/
+│   ├── items/equipamentos/ # Equipamentos comuns e seus auxiliares
+│   ├── armas/              # Armas especiais em unicas/ e boss/
+│   ├── map/                # Estado, geração em generation/ e persistência em persistence/
+│   ├── party/              # Presets do grupo
+│   ├── resources/          # FileLoader e serviços de imagem em images/
+│   └── util/               # Auxiliares de regras e rolagens
+└── controller/             # Lógica e coordenação das telas do JavaFX
+    ├── bestiario/          # BestiarioController e BestiarioSpawnService
+    ├── service/            # Serviços e coordenadores das telas
+    └── map/                # Controles do mapa e renderizadores em render2d/ e render3d/
+
 src/main/resources/
 ├── br/com/dantesrpg/view/  # Arquivos FXML e style.css global
 └── data/                   # Arquivos de persistência e catálogos (JSON)
