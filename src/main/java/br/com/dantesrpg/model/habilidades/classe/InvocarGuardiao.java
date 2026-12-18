@@ -38,7 +38,7 @@ public class InvocarGuardiao extends Habilidade {
 		guardiao.setPosX(alvoX);
 		guardiao.setPosY(alvoY);
 
-		br.com.dantesrpg.model.ArmaMelee espadinha = new br.com.dantesrpg.model.ArmaMelee("Espada Do Guardião",
+		br.com.dantesrpg.model.items.equipamentos.ArmaMelee espadinha = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("Espada Do Guardião",
 				"Espada", "Espada Fodator 1.0", Raridade.EPICO, 0, 10, 1, Atributo.FORCA, 115, 2);
 		espadinha.setTipoAlvo(TipoAlvo.CONE);
 		espadinha.setTamanhoArea(90);

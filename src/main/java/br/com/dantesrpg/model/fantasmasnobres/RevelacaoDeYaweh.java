@@ -1,5 +1,7 @@
 package br.com.dantesrpg.model.fantasmasnobres;
 
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Grimorio;
 import br.com.dantesrpg.model.*;
 import br.com.dantesrpg.model.armas.unicas.Yaweh;
 import br.com.dantesrpg.model.enums.*;
@@ -244,7 +246,7 @@ public class RevelacaoDeYaweh extends FantasmaNobre {
 					if (prop.startsWith("YAWEH_MAGIAS_BACKUP:")) {
 						String[] nomes = prop.substring("YAWEH_MAGIAS_BACKUP:".length()).split(",");
 						for (String nome : nomes) {
-							Habilidade h = br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(nome.trim());
+							Habilidade h = br.com.dantesrpg.model.habilidades.HabilidadeFactory.criarHabilidadePorNome(nome.trim());
 							if (h != null) {
 								grimorio.aprenderMagia(h);
 							}

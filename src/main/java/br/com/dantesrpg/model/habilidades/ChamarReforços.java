@@ -33,7 +33,7 @@ public class ChamarReforços extends Habilidade {
 		tentaculo.setPosX(alvoX); // Spawna onde clicou
 		tentaculo.setPosY(alvoY);
 
-		br.com.dantesrpg.model.ArmaMelee chicote = new br.com.dantesrpg.model.ArmaMelee("Metralhadora Drone",
+		br.com.dantesrpg.model.items.equipamentos.ArmaMelee chicote = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("Metralhadora Drone",
 				"Metralhadora", "tararararara", Raridade.COMUM, 0, 10, 1, Atributo.FORCA, 80, 2);
 		chicote.setTipoAlvo(TipoAlvo.INDIVIDUAL);
 		chicote.addHabilidadeConcedida("Rajada de Drone II");

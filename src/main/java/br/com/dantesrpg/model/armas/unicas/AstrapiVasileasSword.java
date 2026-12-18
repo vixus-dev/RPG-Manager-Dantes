@@ -1,6 +1,6 @@
 package br.com.dantesrpg.model.armas.unicas;
 
-import br.com.dantesrpg.model.ArmaMelee;
+import br.com.dantesrpg.model.items.equipamentos.ArmaMelee;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Personagem;
@@ -8,7 +8,7 @@ import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.fantasmasnobres.AstrapiVasileas;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 
 /** Espada única vinculada ao Fantasma Nobre Astrapí Vasiléas. */
 public class AstrapiVasileasSword extends ArmaMelee {

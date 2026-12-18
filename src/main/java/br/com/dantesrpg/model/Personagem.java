@@ -1,5 +1,8 @@
 package br.com.dantesrpg.model;
 
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.classes.Alquimista;
 import br.com.dantesrpg.model.classes.Feiticeiro;
 import br.com.dantesrpg.model.classes.Invocador;
@@ -11,7 +14,7 @@ import br.com.dantesrpg.model.racas.HalfAngel;
 import br.com.dantesrpg.model.racas.HalfDemon;
 import br.com.dantesrpg.model.racas.Humano;
 import br.com.dantesrpg.model.racas.Marionette;
-import br.com.dantesrpg.model.util.ArmaduraUtils;
+import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -743,12 +746,12 @@ public class Personagem {
 			combinadas.addAll(fantasmaNobre.getHabilidadesConcedidas());
 
 		for (Arma arma : getArmasEquipadas()) {
-			if (arma instanceof br.com.dantesrpg.model.Grimorio) {
-				br.com.dantesrpg.model.Grimorio grimorio = (br.com.dantesrpg.model.Grimorio) arma;
+			if (arma instanceof br.com.dantesrpg.model.items.equipamentos.Grimorio) {
+				br.com.dantesrpg.model.items.equipamentos.Grimorio grimorio = (br.com.dantesrpg.model.items.equipamentos.Grimorio) arma;
 				combinadas.addAll(grimorio.getMagiasArmazenadas());
 			} else {
 				for (String nomeHab : arma.getHabilidadesConcedidasNomes()) {
-					Habilidade h = br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
+					Habilidade h = br.com.dantesrpg.model.habilidades.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
 					if (h != null) {
 						combinadas.add(h);
 					}
@@ -758,21 +761,21 @@ public class Personagem {
 
 		if (this.armaduraEquipada != null && !this.armaduraEquipada.getHabilidadesConcedidasNomes().isEmpty()) {
 			for (String nomeHab : this.armaduraEquipada.getHabilidadesConcedidasNomes()) {
-				Habilidade h = br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
+				Habilidade h = br.com.dantesrpg.model.habilidades.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
 				if (h != null) combinadas.add(h);
 			}
 		}
 
 		if (this.amuleto1 != null && !this.amuleto1.getHabilidadesConcedidasNomes().isEmpty()) {
 			for (String nomeHab : this.amuleto1.getHabilidadesConcedidasNomes()) {
-				Habilidade h = br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
+				Habilidade h = br.com.dantesrpg.model.habilidades.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
 				if (h != null) combinadas.add(h);
 			}
 		}
 
 		if (this.amuleto2 != null && !this.amuleto2.getHabilidadesConcedidasNomes().isEmpty()) {
 			for (String nomeHab : this.amuleto2.getHabilidadesConcedidasNomes()) {
-				Habilidade h = br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
+				Habilidade h = br.com.dantesrpg.model.habilidades.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
 				if (h != null) combinadas.add(h);
 			}
 		}

@@ -41,7 +41,7 @@ public class Sanctum extends Habilidade {
 			filth.setPosX(spawnX);
 			filth.setPosY(spawnY);
 
-			br.com.dantesrpg.model.ArmaMelee mandibula = new br.com.dantesrpg.model.ArmaMelee(
+			br.com.dantesrpg.model.items.equipamentos.ArmaMelee mandibula = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee(
 					"MandibulaSangue", "Mandibula", "mandibulas cobertas de sangue coagulado",
 					Raridade.COMUM, 0, 6, 1, Atributo.FORCA, 80, 2);
 			mandibula.setTipoAlvo(TipoAlvo.INDIVIDUAL);

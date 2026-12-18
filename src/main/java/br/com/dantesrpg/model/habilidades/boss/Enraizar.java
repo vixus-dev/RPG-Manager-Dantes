@@ -7,7 +7,7 @@ import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.enums.TipoHabilidade;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 import java.util.Collections;
 import java.util.List;
 

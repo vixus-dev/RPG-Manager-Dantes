@@ -1,12 +1,13 @@
 package br.com.dantesrpg.model;
 
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.controller.MapController;
 import br.com.dantesrpg.model.combat.AuraManager;
-import br.com.dantesrpg.model.combat.DamageApplicator;
-import br.com.dantesrpg.model.combat.DamageCalculator;
+import br.com.dantesrpg.model.combat.damage.DamageApplicator;
+import br.com.dantesrpg.model.combat.damage.DamageCalculator;
 import br.com.dantesrpg.model.combat.DomainManager;
-import br.com.dantesrpg.model.combat.EffectProcessor;
+import br.com.dantesrpg.model.combat.effects.EffectProcessor;
 import br.com.dantesrpg.model.combat.KnockbackProcessor;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.ModoAtaque;
@@ -533,7 +534,7 @@ public class CombatManager {
 						if (lentoTu >= 100) {
 							p.getPropriedades().removeIf(prop -> prop.startsWith("AGUA_LENTO_TU:"));
 							System.out.println(">>> " + p.getNome() + " permaneceu na água por 100 TU e recebeu Lento!");
-							Efeito lento = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Lento", 300, 0);
+							Efeito lento = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Lento", 300, 0);
 							effectProcessor.aplicarEfeito(p, lento);
 						}
 
@@ -1697,7 +1698,7 @@ for (Personagem p : jogadoresVivos) {
 					existente.setDuracaoTURestante(Math.max(existente.getDuracaoTURestante(), 100));
 					System.out.println(">>> Debuff Queimação renovado.");
 				} else {
-					Efeito queimacao = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Queimação", 200, 10);
+					Efeito queimacao = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Queimação", 200, 10);
 					effectProcessor.aplicarEfeito(ator, queimacao);
 				}
 			}
@@ -1717,7 +1718,7 @@ for (Personagem p : jogadoresVivos) {
 					existente.setDuracaoTURestante(300);
 					System.out.println(">>> Debuff Lento renovado.");
 				} else {
-					Efeito lento = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Lento", 300, 0);
+					Efeito lento = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Lento", 300, 0);
 					effectProcessor.aplicarEfeito(ator, lento);
 				}
 
@@ -1738,7 +1739,7 @@ for (Personagem p : jogadoresVivos) {
 					existente.setDuracaoTURestante(200);
 					System.out.println(">>> Debuff Toxina renovado.");
 				} else {
-					Efeito toxina = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Toxina", 200,
+					Efeito toxina = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Toxina", 200,
 							Math.max(10, efeitoSolo.getDanoPorTick() > 0 ? efeitoSolo.getDanoPorTick() * 2 : 20));
 					effectProcessor.aplicarEfeito(ator, toxina);
 				}
@@ -1754,7 +1755,7 @@ for (Personagem p : jogadoresVivos) {
 					System.out.println(">>> Debuff Veneno renovado.");
 				} else {
 					int danoVeneno = efeitoSolo.getDanoPorTick() > 0 ? efeitoSolo.getDanoPorTick() : 10;
-					Efeito veneno = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Veneno", 600, danoVeneno);
+					Efeito veneno = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Veneno", 600, danoVeneno);
 					effectProcessor.aplicarEfeito(ator, veneno);
 				}
 			}
@@ -1762,7 +1763,7 @@ for (Personagem p : jogadoresVivos) {
 			// --- LÓGICA DA ELETRICIDADE ---
 			if (efeitoSolo.getTipo() == TipoEfeitoSolo.ELETRICIDADE) {
 				int choqueTU = efeitoSolo.getDanoPorTick() > 0 ? efeitoSolo.getDanoPorTick() : 15;
-				Efeito choque = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Choque", 1, choqueTU);
+				Efeito choque = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Choque", 1, choqueTU);
 				effectProcessor.aplicarEfeito(ator, choque);
 			}
 		}

@@ -33,7 +33,7 @@ public class InvocarImp extends Habilidade {
 		tentaculo.setPosX(alvoX); // Spawna onde clicou
 		tentaculo.setPosY(alvoY);
 
-		br.com.dantesrpg.model.ArmaMelee chicote = new br.com.dantesrpg.model.ArmaMelee("Chicote de prazer", "chicote",
+		br.com.dantesrpg.model.items.equipamentos.ArmaMelee chicote = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("Chicote de prazer", "chicote",
 				"toma safada, pirocada de bandido", Raridade.COMUM, 0, 6, 1, Atributo.FORCA, 80, 2);
 		chicote.setTipoAlvo(TipoAlvo.INDIVIDUAL);
 		tentaculo.setArmaEquipada(chicote);

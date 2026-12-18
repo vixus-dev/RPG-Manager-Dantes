@@ -1,7 +1,7 @@
 package br.com.dantesrpg.model.racas;
 
 import br.com.dantesrpg.controller.CombatController;
-import br.com.dantesrpg.model.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.EstadoCombate;
@@ -11,7 +11,7 @@ import br.com.dantesrpg.model.Raça;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import br.com.dantesrpg.model.enums.TipoEfeito;
 import br.com.dantesrpg.model.habilidades.raciais.FormaDeMorcego;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 
 import java.util.ArrayList;
 import java.util.List;

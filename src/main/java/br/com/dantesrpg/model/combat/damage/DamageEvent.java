@@ -1,4 +1,4 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.combat.damage;
 
 import java.util.function.Consumer;
 import java.util.List;

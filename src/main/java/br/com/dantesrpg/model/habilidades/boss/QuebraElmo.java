@@ -1,8 +1,9 @@
 package br.com.dantesrpg.model.habilidades.boss;
 
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.*;
 import br.com.dantesrpg.model.enums.*;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 import java.util.*;
 
 /**

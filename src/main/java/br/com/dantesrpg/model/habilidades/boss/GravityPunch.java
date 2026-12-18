@@ -10,7 +10,7 @@ import br.com.dantesrpg.model.combat.KnockbackProcessor;
 import br.com.dantesrpg.model.combat.KnockbackResult;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.enums.TipoHabilidade;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;

@@ -50,7 +50,7 @@ public class Coagular extends Habilidade {
 		tentaculo.setGrau(1);
 
 		// Arma tentaculoSangue: AOE Linha, 10 dano, TOPOR, 100TU, alcance 4
-		br.com.dantesrpg.model.ArmaMelee tentaculoSangue = new br.com.dantesrpg.model.ArmaMelee("tentaculoSangue",
+		br.com.dantesrpg.model.items.equipamentos.ArmaMelee tentaculoSangue = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("tentaculoSangue",
 				"Natural", "Tentáculo de sangue coagulado que se ergue do chão.", Raridade.LENDARIO, 0, 10, 1,
 				Atributo.TOPOR, 100, 4);
 		tentaculoSangue.setTipoAlvo(TipoAlvo.LINHA);

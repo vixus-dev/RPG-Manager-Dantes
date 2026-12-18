@@ -1,6 +1,6 @@
 package br.com.dantesrpg.model.armas.unicas;
 
-import br.com.dantesrpg.model.ArmaMelee;
+import br.com.dantesrpg.model.items.equipamentos.ArmaMelee;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;

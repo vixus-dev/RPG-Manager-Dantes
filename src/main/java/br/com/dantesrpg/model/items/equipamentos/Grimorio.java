@@ -1,5 +1,6 @@
-package br.com.dantesrpg.model;
+package br.com.dantesrpg.model.items.equipamentos;
 
+import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import java.util.ArrayList;

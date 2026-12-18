@@ -45,7 +45,7 @@ public class InvocarGolem extends Habilidade {
 		golem.setPosX(alvoX);
 		golem.setPosY(alvoY);
 
-		br.com.dantesrpg.model.ArmaMelee espadinha = new br.com.dantesrpg.model.ArmaMelee("Espada", "Espada",
+		br.com.dantesrpg.model.items.equipamentos.ArmaMelee espadinha = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("Espada", "Espada",
 				"blouw baby", Raridade.COMUM, 0, 10, 1, Atributo.FORCA, 80, 1);
 		espadinha.setTipoAlvo(TipoAlvo.INDIVIDUAL);
 		golem.setArmaEquipada(espadinha);

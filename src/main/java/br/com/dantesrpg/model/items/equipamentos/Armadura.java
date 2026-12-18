@@ -1,5 +1,9 @@
-package br.com.dantesrpg.model;
+package br.com.dantesrpg.model.items.equipamentos;
 
+import br.com.dantesrpg.model.Efeito;
+import br.com.dantesrpg.model.EstadoCombate;
+import br.com.dantesrpg.model.Item;
+import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import java.util.Map;
@@ -96,7 +100,7 @@ public class Armadura extends Item {
 				if (target != null && target.isVivo()) {
 					int danoDaSource = Math.max(1, (int) dano);
 					// Usando 200 TU como duração padrão para buffs/debuffs gerais
-					Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito(nomeEfeitoOnDamageTaken, 200, danoDaSource);
+					Efeito efeito = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito(nomeEfeitoOnDamageTaken, 200, danoDaSource);
 					if (efeito != null) {
 						efeito.setStacks(1);
 						if (estado != null && estado.getCombatManager() != null) {

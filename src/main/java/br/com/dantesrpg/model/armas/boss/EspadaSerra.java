@@ -5,7 +5,7 @@ import br.com.dantesrpg.model.enums.*;
 import br.com.dantesrpg.model.habilidades.DoubleDown;
 import java.util.*;
 
-public class EspadaSerra extends br.com.dantesrpg.model.ArmaMelee {
+public class EspadaSerra extends br.com.dantesrpg.model.items.equipamentos.ArmaMelee {
 
 	private boolean modoEngagedAtivo = false;
 

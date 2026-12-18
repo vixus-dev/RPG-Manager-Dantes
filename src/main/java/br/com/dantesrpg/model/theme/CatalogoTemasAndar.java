@@ -13,7 +13,7 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
 import br.com.dantesrpg.model.EstadoAndarParty;
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 
 public class CatalogoTemasAndar {
 	private static final String CAMINHO_CONFIGURACAO = "/data/andares.json";

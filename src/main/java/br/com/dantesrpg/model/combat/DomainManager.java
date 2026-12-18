@@ -1,7 +1,7 @@
 package br.com.dantesrpg.model.combat;
 
 import br.com.dantesrpg.controller.CombatController;
-import br.com.dantesrpg.model.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.EstadoCombate;
@@ -19,7 +19,7 @@ import br.com.dantesrpg.model.map.Dominio;
 import br.com.dantesrpg.model.map.EstadoMapa;
 import br.com.dantesrpg.model.map.TerrainData;
 import br.com.dantesrpg.model.map.TileDefinition;
-import br.com.dantesrpg.model.map.TileRegistry;
+import br.com.dantesrpg.model.map.persistence.TileRegistry;
 import br.com.dantesrpg.model.util.ContratoDeVidaUtils;
 import br.com.dantesrpg.model.util.CorrupcaoUtils;
 import br.com.dantesrpg.model.util.DiceRoller;

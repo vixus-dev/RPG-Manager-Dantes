@@ -142,7 +142,7 @@ public class Fimbulwinter extends FantasmaNobre {
 		}
 		if (conjurador != null && conjurador.getUltimaHabilidadeUsada() != null
 				&& "Ragnarok do Norte".equalsIgnoreCase(conjurador.getUltimaHabilidadeUsada().getNome())) {
-			Efeito hemorragia = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Hemorragia", 0, 0);
+			Efeito hemorragia = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Hemorragia", 0, 0);
 			if (manager != null) {
 				manager.getEffectProcessor().aplicarEfeito(alvo, hemorragia);
 			} else {
@@ -177,7 +177,7 @@ public class Fimbulwinter extends FantasmaNobre {
 
 		if (stacks >= 5) {
 			alvo.removerEfeito("Congelamento");
-			Efeito congelado = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Congelado", 600, 0);
+			Efeito congelado = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Congelado", 600, 0);
 			if (manager != null && manager.getEffectProcessor() != null) {
 				manager.getEffectProcessor().aplicarEfeito(alvo, congelado);
 			} else {
@@ -186,7 +186,7 @@ public class Fimbulwinter extends FantasmaNobre {
 			System.out.println(">>> " + alvo.getNome() + " fica CONGELADO por 600 TU!");
 		} else {
 			if (congelamento == null) {
-				congelamento = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Congelamento", 1000, 0);
+				congelamento = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Congelamento", 1000, 0);
 				congelamento.setStacks(stacks);
 				if (manager != null && manager.getEffectProcessor() != null) {
 					manager.getEffectProcessor().aplicarEfeito(alvo, congelamento);
@@ -233,7 +233,7 @@ public class Fimbulwinter extends FantasmaNobre {
 				+ " TU. Stacks atuais: " + novosStacks);
 
 		if (congelando == null) {
-			congelando = br.com.dantesrpg.model.util.EffectFactory.criarEfeito(EFEITO_CONGELANDO, 1000, 0);
+			congelando = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito(EFEITO_CONGELANDO, 1000, 0);
 			congelando.setStacks(novosStacks);
 			if (manager != null && manager.getEffectProcessor() != null) {
 				manager.getEffectProcessor().aplicarEfeito(alvo, congelando);
@@ -250,7 +250,7 @@ public class Fimbulwinter extends FantasmaNobre {
 		}
 
 		if (stacksAntes < 5 && novosStacks >= 5) {
-			Efeito congelado = br.com.dantesrpg.model.util.EffectFactory.criarEfeito(EFEITO_CONGELADO, 600, 0);
+			Efeito congelado = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito(EFEITO_CONGELADO, 600, 0);
 			if (manager != null && manager.getEffectProcessor() != null) {
 				manager.getEffectProcessor().aplicarEfeito(alvo, congelado);
 			} else {

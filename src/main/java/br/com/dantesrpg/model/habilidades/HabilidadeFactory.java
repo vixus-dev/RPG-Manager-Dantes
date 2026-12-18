@@ -1,7 +1,6 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.habilidades;
 
 import br.com.dantesrpg.model.Habilidade;
-import br.com.dantesrpg.model.habilidades.*;
 import br.com.dantesrpg.model.habilidades.boss.*;
 import br.com.dantesrpg.model.habilidades.classe.*;
 import br.com.dantesrpg.model.habilidades.fantasmasnobres.DestruirSangue;
@@ -9,7 +8,6 @@ import br.com.dantesrpg.model.habilidades.fantasmasnobres.DobrarSangue;
 import br.com.dantesrpg.model.habilidades.fantasmasnobres.PrenderSangue;
 import br.com.dantesrpg.model.habilidades.fantasmasnobres.DancaMetamoru;
 import br.com.dantesrpg.model.habilidades.fantasmasnobres.Kamehameha;
-import br.com.dantesrpg.model.habilidades.PaletaDeCores;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;

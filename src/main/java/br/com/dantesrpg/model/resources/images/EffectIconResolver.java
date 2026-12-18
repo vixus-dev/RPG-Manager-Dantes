@@ -1,9 +1,19 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.resources.images;
 
 import java.text.Normalizer;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import br.com.dantesrpg.model.resources.FileLoader;
+import br.com.dantesrpg.model.util.CorrupcaoUtils;
 import br.com.dantesrpg.model.enums.TipoEfeito;
 
 public class EffectIconResolver {
+
+	private static final Map<String, String> CACHE_CAMINHOS = new ConcurrentHashMap<>();
+
+	public static void limparCache() {
+		CACHE_CAMINHOS.clear();
+	}
 
 	/**
 	 * Resolve o caminho do recurso para a imagem correspondente ao nome do efeito.
@@ -18,6 +28,10 @@ public class EffectIconResolver {
 		}
 
 		String nomeOriginal = nomeEfeito.trim();
+		return CACHE_CAMINHOS.computeIfAbsent(nomeOriginal, EffectIconResolver::resolverIconPathSemCache);
+	}
+
+	private static String resolverIconPathSemCache(String nomeOriginal) {
 		if (CorrupcaoUtils.NOME.equals(nomeOriginal)) return "/effects/debuff_generico.png";
 		String nomeSanitized = sanitizarNome(nomeOriginal);
 
@@ -55,7 +69,7 @@ public class EffectIconResolver {
 		String caminhoEfeito = "/effects/" + nomeSanitized + ".png";
 
 		// Verifica se a imagem existe no classpath antes de retorná-la
-		try (java.io.InputStream is = FileLoader.carregarArquivo(caminhoEfeito)) {
+		try (java.io.InputStream is = FileLoader.carregarArquivoOpcional(caminhoEfeito)) {
 			if (is != null) {
 				return caminhoEfeito;
 			}

@@ -42,7 +42,7 @@ public class GolpeDevastador extends Habilidade {
 			hemorragiaExistente.setDuracaoTURestante(Math.max(hemorragiaExistente.getDuracaoTURestante(), 500));
 		} else {
 			// Cria via Factory (já inclui PERCENTUAL_HP_MAX e REDUCAO_CURA)
-			Efeito hemorragia = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Hemorragia", 500, 0);
+			Efeito hemorragia = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Hemorragia", 500, 0);
 			alvo.adicionarEfeito(hemorragia);
 		}
 

@@ -1,10 +1,10 @@
-package br.com.dantesrpg.model.combat;
+package br.com.dantesrpg.model.combat.damage;
 import br.com.dantesrpg.model.util.ComboUtils;
 
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.AcaoMestreInput;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.ArmaRanged;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.ArmaRanged;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
@@ -15,9 +15,8 @@ import br.com.dantesrpg.model.enums.TipoAcao;
 import br.com.dantesrpg.model.racas.Marionette;
 import br.com.dantesrpg.model.racas.HalfAngel;
 import br.com.dantesrpg.model.fantasmasnobres.GrandeRegente;
-import br.com.dantesrpg.model.util.DamageEvent;
 import br.com.dantesrpg.model.util.DiceRoller;
-import br.com.dantesrpg.model.util.ArmaduraUtils;
+import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
 import br.com.dantesrpg.model.util.LadinoUtils;
 
 import java.util.ArrayList;

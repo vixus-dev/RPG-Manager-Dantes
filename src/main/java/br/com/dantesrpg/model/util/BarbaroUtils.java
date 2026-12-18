@@ -1,5 +1,6 @@
 package br.com.dantesrpg.model.util;
 
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.EstadoCombate;

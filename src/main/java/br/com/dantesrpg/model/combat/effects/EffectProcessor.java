@@ -1,12 +1,12 @@
-package br.com.dantesrpg.model.combat;
+package br.com.dantesrpg.model.combat.effects;
 import br.com.dantesrpg.model.util.ComboUtils;
 
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.AcaoMestreInput;
-import br.com.dantesrpg.model.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.Efeito;
-import br.com.dantesrpg.model.EfeitoOnHit;
+import br.com.dantesrpg.model.items.equipamentos.EfeitoOnHit;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
@@ -121,7 +121,7 @@ public class EffectProcessor {
 				System.out.println(">>> Yaweh On-Hit: Chama Divina ativado contra " + alvo.getNome()
 						+ "!" + (despertarAtivo ? " (Despertar Divino: 40%)" : ""));
 				int danoDaSource = Math.max(1, (int) danoCausado);
-				Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Chama Divina", 0, danoDaSource);
+				Efeito efeito = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Chama Divina", 0, danoDaSource);
 				efeito.setStacks(1);
 				aplicarEfeito(alvo, efeito);
 			}
@@ -153,7 +153,7 @@ public class EffectProcessor {
 					}
 
 				} else if (nomeEfeito.equalsIgnoreCase("Choque")) {
-					Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Choque", 1, 20);
+					Efeito efeito = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Choque", 1, 20);
 					efeito.setStacks(1);
 					aplicarEfeito(alvo, efeito);
 				} else if (nomeEfeito.equalsIgnoreCase("Maldição") || nomeEfeito.equalsIgnoreCase("Maldicao")) {
@@ -164,7 +164,7 @@ public class EffectProcessor {
 					aplicarLjosstigurOnHit(ator, alvo, arma, estado);
 				} else {
 					int danoDaSource = Math.max(1, (int) danoCausado);
-					Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito(nomeEfeito, 0, danoDaSource);
+					Efeito efeito = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito(nomeEfeito, 0, danoDaSource);
 					efeito.setStacks(1);
 					aplicarEfeito(alvo, efeito);
 				}
@@ -207,7 +207,7 @@ public class EffectProcessor {
 		}
 
 		if (nomeEfeito.equalsIgnoreCase("Choque")) {
-			Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Choque", 1, 20);
+			Efeito efeito = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Choque", 1, 20);
 			efeito.setStacks(1);
 			aplicarEfeito(alvo, efeito);
 			return;
@@ -229,7 +229,7 @@ public class EffectProcessor {
 		}
 
 		int danoDaSource = Math.max(1, (int) danoCausado);
-		Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito(nomeEfeito, 0, danoDaSource);
+		Efeito efeito = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito(nomeEfeito, 0, danoDaSource);
 		efeito.setStacks(1);
 		aplicarEfeito(alvo, efeito);
 	}
@@ -240,7 +240,7 @@ public class EffectProcessor {
 			danoArma = Math.max(0.0, arma.getDanoBase() * arma.getBonusDanoArma(ator, alvo, estado, null));
 		}
 		int valorAuxiliar = Math.max(1, (int) Math.round(danoArma));
-		Efeito efeito = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Ljósstígur", 0, valorAuxiliar);
+		Efeito efeito = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Ljósstígur", 0, valorAuxiliar);
 		efeito.setStacks(1);
 		aplicarEfeito(alvo, efeito);
 	}

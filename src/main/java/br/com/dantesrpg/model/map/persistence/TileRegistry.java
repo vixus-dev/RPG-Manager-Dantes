@@ -1,6 +1,7 @@
-package br.com.dantesrpg.model.map;
+package br.com.dantesrpg.model.map.persistence;
 
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.map.TileDefinition;
+import br.com.dantesrpg.model.resources.FileLoader;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 

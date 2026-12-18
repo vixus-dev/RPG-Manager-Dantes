@@ -1,5 +1,6 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.combat.effects;
 
+import br.com.dantesrpg.model.util.CorrupcaoUtils;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.enums.TipoEfeito;
 import br.com.dantesrpg.model.racas.Orc;

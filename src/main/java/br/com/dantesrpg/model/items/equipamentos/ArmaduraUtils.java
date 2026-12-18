@@ -1,4 +1,4 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.items.equipamentos;
 
 /**
  * Conversoes centralizadas entre pontos de armadura e reducao percentual.

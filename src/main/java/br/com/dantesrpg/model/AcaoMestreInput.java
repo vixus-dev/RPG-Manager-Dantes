@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
 
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.enums.ModoAtaque;
 import br.com.dantesrpg.model.map.CoordenadaMapa;
 

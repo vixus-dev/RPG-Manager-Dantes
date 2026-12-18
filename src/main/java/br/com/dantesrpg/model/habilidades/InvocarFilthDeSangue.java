@@ -39,7 +39,7 @@ public class InvocarFilthDeSangue extends Habilidade {
 			filth.setPosY(spawnY);
 
 			// Arma com Bash Strike concedida
-			br.com.dantesrpg.model.ArmaMelee mandibula = new br.com.dantesrpg.model.ArmaMelee(
+			br.com.dantesrpg.model.items.equipamentos.ArmaMelee mandibula = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee(
 					"MandibulaSangue", "Mandíbula", "mandíbulas cobertas de sangue coagulado",
 					Raridade.COMUM, 0, 6, 1, Atributo.FORCA, 80, 2);
 			mandibula.setTipoAlvo(TipoAlvo.INDIVIDUAL);

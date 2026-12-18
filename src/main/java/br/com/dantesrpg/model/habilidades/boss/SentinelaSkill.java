@@ -1,5 +1,6 @@
 package br.com.dantesrpg.model.habilidades.boss;
 
+import br.com.dantesrpg.model.items.equipamentos.ArmaMelee;
 import br.com.dantesrpg.model.*;
 import br.com.dantesrpg.model.enums.*;
 import java.util.*;

@@ -19,7 +19,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane prefHeight="720.0" prefWidth="1120.0" styleClass="root, bestiary-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="br.com.dantesrpg.controller.BestiarioController">
+<BorderPane prefHeight="720.0" prefWidth="1120.0" styleClass="root, bestiary-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="br.com.dantesrpg.controller.bestiario.BestiarioController">
     <stylesheets>
         <URL value="@style.css" />
     </stylesheets>

@@ -1,5 +1,8 @@
-package br.com.dantesrpg.model.combat;
+package br.com.dantesrpg.model.combat.damage;
 
+import br.com.dantesrpg.model.combat.FusaoMetamoru;
+import br.com.dantesrpg.model.combat.KnockbackProcessor;
+import br.com.dantesrpg.model.combat.KnockbackResult;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.controller.MapController;
 import br.com.dantesrpg.model.CombatManager;
@@ -605,7 +608,7 @@ if (getController() != null)
 		if (atacante == null || atacante == alvo || !atacante.isAtivoNoCombate()) return;
 		int chance = alvo.getValorPropriedade("CHOQUE_REATIVO");
 		if (chance <= 0 || Math.random() * 100.0 >= chance) return;
-		Efeito choque = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Choque", 1, 20);
+		Efeito choque = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Choque", 1, 20);
 		combatManager.getEffectProcessor().aplicarEfeito(atacante, choque);
 		System.out.println(">>> CHOQUE REATIVO: " + atacante.getNome() + " foi eletrocutado ao atacar "
 				+ alvo.getNome() + ".");

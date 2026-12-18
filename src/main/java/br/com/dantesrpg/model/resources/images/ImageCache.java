@@ -1,9 +1,12 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.resources.images;
+
+import br.com.dantesrpg.model.resources.FileLoader;
 
 import javafx.scene.image.Image;
 import java.io.InputStream;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Cache central de imagens para otimização de memória RAM e CPU.
@@ -11,7 +14,8 @@ import java.util.Map;
  */
 public class ImageCache {
 
-	private static final Map<String, Image> cache = new HashMap<>();
+	private static final Map<String, Image> cache = new ConcurrentHashMap<>();
+	private static final Set<String> ausentesOpcionais = ConcurrentHashMap.newKeySet();
 
 	/**
 	 * Recupera uma imagem em cache ou carrega a partir do disco/classpath se necessário.
@@ -37,13 +41,20 @@ public class ImageCache {
 
 		String chaveCache = caminhoRelativo + "_" + larguraDesejada + "x" + alturaDesejada;
 
-		if (cache.containsKey(chaveCache)) {
-			return cache.get(chaveCache);
+		Image existente = cache.get(chaveCache);
+		if (existente != null) {
+			return existente;
+		}
+		if (opcional && ausentesOpcionais.contains(chaveCache)) {
+			return null;
 		}
 
 		try (InputStream is = opcional ? FileLoader.carregarArquivoOpcional(caminhoRelativo)
 				: FileLoader.carregarArquivo(caminhoRelativo)) {
 			if (is == null) {
+				if (opcional) {
+					ausentesOpcionais.add(chaveCache);
+				}
 				return null;
 			}
 
@@ -58,6 +69,9 @@ public class ImageCache {
 			if (!imagem.isError()) {
 				cache.put(chaveCache, imagem);
 				return imagem;
+			}
+			if (opcional) {
+				ausentesOpcionais.add(chaveCache);
 			}
 		} catch (Exception e) {
 			System.err.println("[ImageCache] Erro ao carregar imagem: " + caminhoRelativo + " -> " + e.getMessage());
@@ -78,5 +92,7 @@ public class ImageCache {
 	 */
 	public static void limpar() {
 		cache.clear();
+		ausentesOpcionais.clear();
+		EffectIconResolver.limparCache();
 	}
 }

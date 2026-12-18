@@ -41,7 +41,7 @@ public class Cardial extends Habilidade {
 			verme.setPosX(spawnX);
 			verme.setPosY(spawnY);
 
-			br.com.dantesrpg.model.ArmaMelee mandibula = new br.com.dantesrpg.model.ArmaMelee(
+			br.com.dantesrpg.model.items.equipamentos.ArmaMelee mandibula = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee(
 					"MandibulaSangue", "Mandibula", "dentes cobertos de sangue coagulado",
 					Raridade.COMUM, 0, 8, 1, Atributo.FORCA, 90, 2);
 			mandibula.setTipoAlvo(TipoAlvo.INDIVIDUAL);

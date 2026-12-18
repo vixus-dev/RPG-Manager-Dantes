@@ -1,5 +1,6 @@
 package br.com.dantesrpg.model.map;
 
+import br.com.dantesrpg.model.map.persistence.TileRegistry;
 import br.com.dantesrpg.model.map.TerrainData.CategoriaTerreno;
 import br.com.dantesrpg.model.map.TerrainData.EfeitoInstance;
 import br.com.dantesrpg.model.map.TerrainData.TipoEfeitoSolo;

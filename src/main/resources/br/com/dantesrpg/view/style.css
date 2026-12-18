@@ -171,7 +171,7 @@
 
 .map-floor6 {
     -fx-background-color: #222222; 
-    -fx-background-image: url('../textures/ChaoCap42.png'); 
+    -fx-background-image: url('../textures/chaoCap42.png');
     -fx-background-size: cover; 
     -fx-background-repeat: no-repeat;
 }

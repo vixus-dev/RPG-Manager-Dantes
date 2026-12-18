@@ -101,7 +101,7 @@
       "walkable": true,
       "wall": false,
       "category": "Chão",
-      "texturePath": "ChaoCap42.png",
+      "texturePath": "chaoCap42.png",
       "effect": null
     },
     {

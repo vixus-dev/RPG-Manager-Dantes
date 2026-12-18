@@ -1,5 +1,6 @@
 package br.com.dantesrpg.model.util;
 
+import br.com.dantesrpg.model.combat.damage.DamageEvent;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.classes.Pugilista;

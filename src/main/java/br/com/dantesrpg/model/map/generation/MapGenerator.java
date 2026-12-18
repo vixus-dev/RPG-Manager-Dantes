@@ -1,4 +1,7 @@
-package br.com.dantesrpg.model.map;
+package br.com.dantesrpg.model.map.generation;
+
+import br.com.dantesrpg.model.map.TileDefinition;
+import br.com.dantesrpg.model.map.persistence.TileRegistry;
 
 import java.util.Random;
 

@@ -1,4 +1,4 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.party;
 
 import java.util.List;
 

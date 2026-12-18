@@ -1,4 +1,4 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.resources;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -9,12 +9,45 @@ import java.nio.file.*;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 public class FileLoader {
 
+	private static final long TTL_LISTAGEM_DEV_MS = 5_000L;
+
+	private record EntradaListagem(List<String> arquivos, long expiraEmMs) {
+	}
+
+	private static final ConcurrentHashMap<String, EntradaListagem> CACHE_LISTAGEM = new ConcurrentHashMap<>();
+
 	// Cache dos diretórios de desenvolvimento que existem (resolvido na primeira chamada)
-	private static List<String> diretoriosDevValidos = null;
+	private static volatile List<String> diretoriosDevValidos = null;
+
+	public static void limparCaches() {
+		CACHE_LISTAGEM.clear();
+	}
+
+	private static List<String> obterDiretoriosDevValidos() {
+		List<String> atual = diretoriosDevValidos;
+		if (atual != null) {
+			return atual;
+		}
+		synchronized (FileLoader.class) {
+			if (diretoriosDevValidos == null) {
+				List<String> validos = new ArrayList<>();
+				String[] candidatos = { "src/main/resources/", "resources/", "src/" };
+				for (String candidato : candidatos) {
+					if (new File(candidato).isDirectory()) {
+						validos.add(candidato);
+					}
+				}
+				diretoriosDevValidos = List.copyOf(validos);
+			}
+			return diretoriosDevValidos;
+		}
+	}
 
 	public static InputStream carregarArquivo(String caminhoRelativo) {
 		return carregarArquivo(caminhoRelativo, true);
@@ -35,19 +68,8 @@ public class FileLoader {
 		try {
 			String caminhoLimpo = caminhoRelativo.startsWith("/") ? caminhoRelativo.substring(1) : caminhoRelativo;
 
-			// Resolve quais diretórios de dev existem apenas UMA VEZ
-			if (diretoriosDevValidos == null) {
-				diretoriosDevValidos = new ArrayList<>();
-				String[] candidatos = { "src/main/resources/", "resources/", "src/" };
-				for (String candidato : candidatos) {
-					if (new File(candidato).isDirectory()) {
-						diretoriosDevValidos.add(candidato);
-					}
-				}
-			}
-
 			// Tenta cada diretório de dev válido
-			for (String diretorio : diretoriosDevValidos) {
+			for (String diretorio : obterDiretoriosDevValidos()) {
 				File arquivo = new File(diretorio + caminhoLimpo);
 				if (arquivo.exists()) {
 					return new FileInputStream(arquivo);
@@ -125,19 +147,16 @@ public class FileLoader {
 			pastaBusca = pastaBusca + "/";
 		}
 
-		// 1. TENTA LER DO DISCO FÍSICO DE DEV PRIMEIRO (Evita abrir o ZIP se estamos no IDE)
-		if (diretoriosDevValidos == null) {
-			diretoriosDevValidos = new ArrayList<>();
-			String[] candidatos = { "src/main/resources/", "resources/", "src/" };
-			for (String candidato : candidatos) {
-				if (new File(candidato).isDirectory()) {
-					diretoriosDevValidos.add(candidato);
-				}
-			}
+		String chaveCache = pastaBusca + "|" + (sufixo == null ? "" : sufixo.toLowerCase(Locale.ROOT)) + "|" + recursivo;
+		long agora = System.currentTimeMillis();
+		EntradaListagem emCache = CACHE_LISTAGEM.get(chaveCache);
+		if (emCache != null && agora < emCache.expiraEmMs()) {
+			return new ArrayList<>(emCache.arquivos());
 		}
 
+		// 1. TENTA LER DO DISCO FÍSICO DE DEV PRIMEIRO (Evita abrir o ZIP se estamos no IDE)
 		String caminhoLimpo = pastaBusca.substring(1);
-		for (String devDir : diretoriosDevValidos) {
+		for (String devDir : obterDiretoriosDevValidos()) {
 			File pastaDev = new File(devDir + caminhoLimpo);
 			if (pastaDev.exists() && pastaDev.isDirectory()) {
 				if (recursivo) {
@@ -153,12 +172,14 @@ public class FileLoader {
 					}
 				}
 				if (!resultados.isEmpty()) {
+					CACHE_LISTAGEM.put(chaveCache, new EntradaListagem(List.copyOf(resultados), agora + TTL_LISTAGEM_DEV_MS));
 					return resultados;
 				}
 			}
 		}
 
 		// 2. SE NÃO ACHOU NO DEV OU RETORNOU VAZIO, TENTA PELO CLASSPATH (dentro do JAR)
+		boolean veioDoJar = false;
 		try {
 			URL url = FileLoader.class.getResource(pastaBusca);
 			if (url != null) {
@@ -166,6 +187,7 @@ public class FileLoader {
 				Path meuPath;
 
 				if (uri.getScheme().equals("jar")) {
+					veioDoJar = true;
 					// Rodando dentro do JAR: precisamos abrir/obter o FileSystem virtual
 					FileSystem fs;
 					try {
@@ -194,6 +216,8 @@ public class FileLoader {
 			System.err.println("[FileLoader] Erro ao listar arquivos do classpath em " + pastaBusca + ": " + e.getMessage());
 		}
 
+		long expiraEm = veioDoJar ? Long.MAX_VALUE : (agora + TTL_LISTAGEM_DEV_MS);
+		CACHE_LISTAGEM.put(chaveCache, new EntradaListagem(List.copyOf(resultados), expiraEm));
 		return resultados;
 	}
 

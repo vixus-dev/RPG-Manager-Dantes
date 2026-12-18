@@ -1,4 +1,4 @@
-package br.com.dantesrpg.model;
+package br.com.dantesrpg.model.items.equipamentos;
 
 public class EfeitoOnHit {
 	private String nome;

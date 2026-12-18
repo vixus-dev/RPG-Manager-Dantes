@@ -1,4 +1,4 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.party;
 
 import java.io.File;
 import java.io.FileWriter;
@@ -12,6 +12,8 @@ import java.util.List;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+
+import br.com.dantesrpg.model.resources.FileLoader;
 
 public class PartyPresetsData {
 	private String equippedSlotName;

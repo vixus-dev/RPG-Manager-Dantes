@@ -1,4 +1,4 @@
-package br.com.dantesrpg.model.map;
+package br.com.dantesrpg.model.map.persistence;
 
 import java.util.ArrayList;
 import java.util.List;

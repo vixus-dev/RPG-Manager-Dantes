@@ -34,7 +34,7 @@ public class InvocarTentaculo extends Habilidade {
 		tentaculo.setPosX(alvoX); // Spawna onde clicou
 		tentaculo.setPosY(alvoY);
 
-		br.com.dantesrpg.model.ArmaMelee chicote = new br.com.dantesrpg.model.ArmaMelee("Chicote de Tinta", "Natural",
+		br.com.dantesrpg.model.items.equipamentos.ArmaMelee chicote = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("Chicote de Tinta", "Natural",
 				"Tentaculo delicioso", Raridade.COMUM, 0, 6, 1, Atributo.FORCA, 100, 2);
 		chicote.setTipoAlvo(TipoAlvo.CONE);
 		chicote.setTamanhoArea(45); // Cone estreito

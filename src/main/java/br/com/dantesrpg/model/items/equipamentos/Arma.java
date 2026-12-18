@@ -1,4 +1,4 @@
-package br.com.dantesrpg.model;
+package br.com.dantesrpg.model.items.equipamentos;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -6,6 +6,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import br.com.dantesrpg.model.AcaoMestreInput;
+import br.com.dantesrpg.model.CombatManager;
+import br.com.dantesrpg.model.EstadoCombate;
+import br.com.dantesrpg.model.Habilidade;
+import br.com.dantesrpg.model.Item;
+import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;

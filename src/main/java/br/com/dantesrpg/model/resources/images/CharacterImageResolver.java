@@ -1,4 +1,4 @@
-package br.com.dantesrpg.model.util;
+package br.com.dantesrpg.model.resources.images;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 
+import br.com.dantesrpg.model.resources.FileLoader;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.racas.HalfAngel;
 import javafx.scene.image.Image;
@@ -83,7 +84,9 @@ public final class CharacterImageResolver {
 					caminhos.add(pasta + arquivo);
 				}
 			}
-			caminhos.add(pasta + base + ".png");
+			if (arquivos.isEmpty()) {
+				caminhos.add(pasta + base + ".png");
+			}
 		}
 
 		return new ArrayList<>(caminhos);

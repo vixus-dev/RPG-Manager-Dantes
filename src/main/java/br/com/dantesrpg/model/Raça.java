@@ -3,6 +3,7 @@ package br.com.dantesrpg.model;
 import java.util.List;
 import java.util.Map;
 
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.TipoAcao;
