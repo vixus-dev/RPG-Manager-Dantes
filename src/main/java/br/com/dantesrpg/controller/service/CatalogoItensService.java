@@ -13,19 +13,19 @@ import java.util.stream.Collectors;
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
-import br.com.dantesrpg.model.Amuleto;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.Classe;
-import br.com.dantesrpg.model.Grimorio;
+import br.com.dantesrpg.model.items.equipamentos.Grimorio;
 import br.com.dantesrpg.model.Habilidade;
-import br.com.dantesrpg.model.ImplementoMagico;
+import br.com.dantesrpg.model.items.equipamentos.ImplementoMagico;
 import br.com.dantesrpg.model.Item;
 import br.com.dantesrpg.model.Personagem;
-import br.com.dantesrpg.model.ArmaMelee;
-import br.com.dantesrpg.model.ArmaRanged;
+import br.com.dantesrpg.model.items.equipamentos.ArmaMelee;
+import br.com.dantesrpg.model.items.equipamentos.ArmaRanged;
 import br.com.dantesrpg.model.classes.ClassePlaceholder;
-import br.com.dantesrpg.model.EfeitoOnHit;
+import br.com.dantesrpg.model.items.equipamentos.EfeitoOnHit;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
@@ -33,9 +33,9 @@ import br.com.dantesrpg.model.items.Consumivel;
 import br.com.dantesrpg.model.items.EssenciaInimigo;
 import br.com.dantesrpg.model.items.PocaoAlquimica;
 import br.com.dantesrpg.model.racas.RaçaPlaceholder;
-import br.com.dantesrpg.model.util.ArmaduraUtils;
-import br.com.dantesrpg.model.util.FileLoader;
-import br.com.dantesrpg.model.util.HabilidadeFactory;
+import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
+import br.com.dantesrpg.model.resources.FileLoader;
+import br.com.dantesrpg.model.habilidades.HabilidadeFactory;
 
 public class CatalogoItensService {
 

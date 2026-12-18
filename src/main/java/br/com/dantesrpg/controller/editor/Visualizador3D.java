@@ -1,6 +1,6 @@
 package br.com.dantesrpg.controller.editor;
 
-import br.com.dantesrpg.controller.map.MotorAnimacao3D;
+import br.com.dantesrpg.controller.map.render3d.MotorAnimacao3D;
 import javafx.animation.AnimationTimer;
 import javafx.application.ConditionalFeature;
 import javafx.application.Platform;
@@ -44,13 +44,22 @@ public final class Visualizador3D extends StackPane {
     private final AnimationTimer relogio;
     private final MotorAnimacao3D motorAnimacoes = new MotorAnimacao3D();
 
+    private final boolean animarSomenteEmHover;
     private long ultimoQuadro;
     private long pausadoAte;
     private double ultimoMouseX;
     private boolean temConteudo;
+    private boolean arrastandoMouse;
+    private boolean quadroInicialRenderizado;
 
     public Visualizador3D(double largura, double altura, double velocidadeGrausPorSegundo, Color luzDestaque) {
+        this(largura, altura, velocidadeGrausPorSegundo, luzDestaque, false);
+    }
+
+    public Visualizador3D(double largura, double altura, double velocidadeGrausPorSegundo, Color luzDestaque,
+            boolean modoMiniaturaCard) {
         this.velocidadeGrausPorSegundo = velocidadeGrausPorSegundo;
+        this.animarSomenteEmHover = modoMiniaturaCard;
         getStyleClass().add("viewer3d");
         setMinSize(0, 0);
         setPrefSize(largura, altura);
@@ -84,7 +93,8 @@ public final class Visualizador3D extends StackPane {
         contraluz.setTranslateZ(1.4);
 
         Group raiz3D = new Group(inclinado, ambiente, chave, contraluz);
-        cena = new SubScene(raiz3D, largura, altura, true, SceneAntialiasing.BALANCED);
+        cena = new SubScene(raiz3D, largura, altura, true,
+                modoMiniaturaCard ? SceneAntialiasing.DISABLED : SceneAntialiasing.BALANCED);
         cena.setFill(Color.TRANSPARENT);
         cena.setCamera(camera);
         cena.setManaged(false);
@@ -100,6 +110,7 @@ public final class Visualizador3D extends StackPane {
 
         setCursor(Cursor.OPEN_HAND);
         setOnMousePressed(evento -> {
+            arrastandoMouse = true;
             ultimoMouseX = evento.getSceneX();
             setCursor(Cursor.CLOSED_HAND);
         });
@@ -109,7 +120,10 @@ public final class Visualizador3D extends StackPane {
             giro.setAngle(giro.getAngle() + delta * 0.9);
             pausadoAte = System.nanoTime() + PAUSA_APOS_ARRASTE_NS;
         });
-        setOnMouseReleased(evento -> setCursor(Cursor.OPEN_HAND));
+        setOnMouseReleased(evento -> {
+            arrastandoMouse = false;
+            setCursor(Cursor.OPEN_HAND);
+        });
 
         relogio = new AnimationTimer() {
             @Override
@@ -123,6 +137,10 @@ public final class Visualizador3D extends StackPane {
                 if (!temConteudo || !visivelNaArvore()) {
                     return;
                 }
+                if (animarSomenteEmHover && quadroInicialRenderizado && !isHover() && !arrastandoMouse && agora >= pausadoAte) {
+                    return;
+                }
+                quadroInicialRenderizado = true;
                 if (motorAnimacoes.temAnimacoes()) {
                     motorAnimacoes.avancar(Math.min(segundos, 0.05));
                 }
@@ -150,6 +168,7 @@ public final class Visualizador3D extends StackPane {
         motorAnimacoes.limpar();
         raizConteudo.getChildren().clear();
         temConteudo = false;
+        quadroInicialRenderizado = false;
         if (cena == null || modelo == null) {
             return;
         }
@@ -174,6 +193,9 @@ public final class Visualizador3D extends StackPane {
         escala.setY(fator);
         escala.setZ(fator);
         motorAnimacoes.registrar(modelo, 0.0);
+        if (motorAnimacoes.temAnimacoes()) {
+            motorAnimacoes.aplicarTempo(0.0);
+        }
         temConteudo = true;
     }
 

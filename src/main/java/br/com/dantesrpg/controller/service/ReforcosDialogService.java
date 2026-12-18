@@ -16,18 +16,19 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+import br.com.dantesrpg.controller.bestiario.BestiarioSpawnService;
 import br.com.dantesrpg.model.enums.PesoEntidade;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.SelectionMode;
-import br.com.dantesrpg.model.util.PartyPreset;
-import br.com.dantesrpg.model.util.PartyPresetsData;
-import br.com.dantesrpg.model.util.ArmaduraUtils;
+import br.com.dantesrpg.model.party.PartyPreset;
+import br.com.dantesrpg.model.party.PartyPresetsData;
+import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
 
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.controller.MapController;
-import br.com.dantesrpg.model.Amuleto;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.Classe;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.FantasmaNobre;
@@ -167,7 +168,7 @@ public class ReforcosDialogService {
 				imgView.setFitHeight(32);
 				String tokenName = personagem.getNome().toLowerCase().replace(" ", "_") + ".png";
 				try {
-					javafx.scene.image.Image img = br.com.dantesrpg.model.util.ImageCache.get("/tokens/" + tokenName, 32, 32);
+					javafx.scene.image.Image img = br.com.dantesrpg.model.resources.images.ImageCache.get("/tokens/" + tokenName, 32, 32);
 					if (img != null && !img.isError()) imgView.setImage(img);
 				} catch (Exception e) {}
 
@@ -399,7 +400,7 @@ public class ReforcosDialogService {
 					
 					String tokenName = tfName.getText().toLowerCase().replace(" ", "_") + ".png";
 					try {
-						javafx.scene.image.Image img = br.com.dantesrpg.model.util.ImageCache.get("/tokens/" + tokenName, 128, 128);
+						javafx.scene.image.Image img = br.com.dantesrpg.model.resources.images.ImageCache.get("/tokens/" + tokenName, 128, 128);
 						if (img != null && !img.isError()) {
 							imgTokenEnemy.setImage(img);
 						} else {
@@ -540,7 +541,7 @@ public class ReforcosDialogService {
 		p.setManaMaxima(mana);
 		p.setManaAtual(mana);
 		
-		br.com.dantesrpg.controller.service.BestiarioSpawnService.aplicarFantasmaNobreMonstro(nome, p);
+		br.com.dantesrpg.controller.bestiario.BestiarioSpawnService.aplicarFantasmaNobreMonstro(nome, p);
 		
 		return p;
 	}

@@ -1,17 +1,22 @@
 package br.com.dantesrpg.controller;
 
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Grimorio;
 import br.com.dantesrpg.model.*;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.items.Consumivel;
-import br.com.dantesrpg.model.util.CharacterImageResolver;
+import br.com.dantesrpg.model.resources.images.CharacterImageResolver;
 import br.com.dantesrpg.controller.editor.DossieOrigemOverlay;
 import br.com.dantesrpg.controller.editor.EditorPaineis;
 import br.com.dantesrpg.controller.editor.ModelosEquipamento3D;
 import br.com.dantesrpg.controller.editor.TextoRico;
 import br.com.dantesrpg.controller.editor.Visualizador3D;
 import br.com.dantesrpg.controller.hud.VidasPortraitRenderer;
-import br.com.dantesrpg.controller.map.MiniaturaPersonagem3D;
+import br.com.dantesrpg.controller.map.render3d.MiniaturaPersonagem3D;
+import br.com.dantesrpg.controller.map.render3d.Modelo3DCatalogo;
 import br.com.dantesrpg.controller.util.ItemVisualUtils;
 import br.com.dantesrpg.controller.util.MolduraGotica;
 import br.com.dantesrpg.controller.util.ResponsiveGridPane;
@@ -240,6 +245,8 @@ public class EditorJogadorController {
     private Visualizador3D avatarViewer;
     private Visualizador3D itemPreviewViewer;
     private final List<Visualizador3D> visualizadoresEquipamento = new ArrayList<>();
+    private Personagem ultimoJogadorAvatar;
+    private String ultimaAssinaturaAvatar;
 
     private record ModificadorAtributoExibicao(
         int valor,
@@ -498,10 +505,25 @@ public class EditorJogadorController {
             dashboardKpiStrip.getChildren().setAll(EditorPaineis.criarIndicadores(jogadorSelecionado));
         }
         if (avatarViewer != null) {
-            Node modelo = MiniaturaPersonagem3D.construir(jogadorSelecionado)
-                .<Node>map(g -> g)
-                .orElseGet(() -> ModelosEquipamento3D.figuraGenerica(jogadorSelecionado));
-            avatarViewer.setConteudo(modelo);
+            if (jogadorSelecionado == null) {
+                ultimoJogadorAvatar = null;
+                ultimaAssinaturaAvatar = null;
+                avatarViewer.setConteudo(null);
+            } else {
+                Armadura arm = jogadorSelecionado.getArmaduraEquipada();
+                String sigArmadura = arm == null ? "" : (arm.getNome() + "|" + ItemVisualUtils.obterCorRaridade(arm));
+                String assinaturaAvatar = Modelo3DCatalogo.getInstance().resolverChaveModelo(jogadorSelecionado)
+                        + "|" + MiniaturaPersonagem3D.assinaturaEstadoVisual(jogadorSelecionado)
+                        + "|" + sigArmadura;
+                if (ultimoJogadorAvatar != jogadorSelecionado || !assinaturaAvatar.equals(ultimaAssinaturaAvatar)) {
+                    ultimoJogadorAvatar = jogadorSelecionado;
+                    ultimaAssinaturaAvatar = assinaturaAvatar;
+                    Node modelo = MiniaturaPersonagem3D.construir(jogadorSelecionado)
+                        .<Node>map(g -> g)
+                        .orElseGet(() -> ModelosEquipamento3D.figuraGenerica(jogadorSelecionado));
+                    avatarViewer.setConteudo(modelo);
+                }
+            }
         }
         if (avatarEquipContainer != null) {
             avatarEquipContainer.getChildren().setAll(EditorPaineis.criarChipsEquipados(jogadorSelecionado));
@@ -1028,7 +1050,8 @@ public class EditorJogadorController {
             76,
             76,
             32,
-            ModelosEquipamento3D.corDestaque(item)
+            ModelosEquipamento3D.corDestaque(item),
+            true
         );
         viewer.setMaxSize(Double.MAX_VALUE, Double.MAX_VALUE);
         viewer.setAnguloInicial(visualizadoresEquipamento.size() * 35.0);
@@ -1765,7 +1788,7 @@ public class EditorJogadorController {
 
     private void abrirDialogoAdicionarMagia(Grimorio grimorio) {
         List<String> opcoes = new ArrayList<>(
-            br.com.dantesrpg.model.util.HabilidadeFactory.getNomesDisponiveis()
+            br.com.dantesrpg.model.habilidades.HabilidadeFactory.getNomesDisponiveis()
         );
 
         ChoiceDialog<String> dialog = new ChoiceDialog<>(null, opcoes);
@@ -1782,7 +1805,7 @@ public class EditorJogadorController {
         Optional<String> result = dialog.showAndWait();
         result.ifPresent(nomeMagia -> {
             Habilidade novaMagia =
-                br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(
+                br.com.dantesrpg.model.habilidades.HabilidadeFactory.criarHabilidadePorNome(
                     nomeMagia
                 );
             if (novaMagia != null) {

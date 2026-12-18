@@ -35,6 +35,7 @@ import java.util.Map;
 import java.util.Optional;
 
 // Imports do seu Model
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.*;
 import br.com.dantesrpg.model.classes.ClassePlaceholder;
 import br.com.dantesrpg.model.classes.Alquimista;
@@ -72,7 +73,7 @@ import br.com.dantesrpg.model.FantasmaNobre;
 import br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
 
 import br.com.dantesrpg.model.AcaoMestreInput;
-import br.com.dantesrpg.controller.service.BestiarioSpawnService;
+import br.com.dantesrpg.controller.bestiario.BestiarioSpawnService;
 import br.com.dantesrpg.controller.service.CatalogoItensService;
 import br.com.dantesrpg.controller.service.CombatUiRefresher;
 import br.com.dantesrpg.controller.service.CriadorLojasService;
@@ -258,6 +259,14 @@ public class CombatController {
 	 */
 	public void inicializacaoTardia() {
 		System.out.println("COMBATE: Iniciando carregamento de dados...");
+		Thread prewarm3d = new Thread(() -> {
+			br.com.dantesrpg.controller.map.render3d.Modelo3DCatalogo.getInstance().carregar();
+			br.com.dantesrpg.controller.map.render3d.ModeloArma3DCatalogo.getInstance().carregar();
+			br.com.dantesrpg.controller.map.render3d.ModeloArmadura3DCatalogo.getInstance().carregar();
+			br.com.dantesrpg.controller.map.render3d.ModeloAmuleto3DCatalogo.getInstance().carregar();
+		}, "prewarm-catalogos-3d");
+		prewarm3d.setDaemon(true);
+		prewarm3d.start();
 		carregarTemaDoPresetEquipado();
 
 		// --- Cria overlay de loading ---
@@ -436,9 +445,6 @@ public class CombatController {
 	private void atualizarInterfaceRoster() {
 		popularListasDeCombatentes();
 		atualizarTimelineTU();
-		if (estadoCombate != null) {
-			forEachMap(m -> m.desenharPeoes(estadoCombate.getCombatentes()));
-		}
 	}
 
 	private void loadArmoryDatabase() {
@@ -453,7 +459,7 @@ public class CombatController {
 	}
 
 	public void abrirJanelaResolucao(Personagem atacante, List<Personagem> alvos, Habilidade habilidade,
-			Map<Personagem, List<br.com.dantesrpg.model.util.DamageEvent>> mapaDanos) {
+			Map<Personagem, List<br.com.dantesrpg.model.combat.damage.DamageEvent>> mapaDanos) {
 		janelasCombateCoordinator.abrirJanelaResolucao(atacante, alvos, habilidade, mapaDanos);
 	}
 
@@ -1156,7 +1162,6 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 
 				popularListasDeCombatentes();
 				atualizarTimelineTU();
-				forEachMap(m -> m.desenharPeoes(this.estadoCombate.getCombatentes()));
 				System.out.println(">>> Clone spawnado em (" + clone.getPosX() + "," + clone.getPosY() + ")");
 			} else {
 				System.out.println(">>> FALHA AO SPAWNAR CLONE: Sem espaço livre!");
@@ -1167,7 +1172,6 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 	public void atualizarInterfaceAposMorte() {
 		popularListasDeCombatentes();
 		atualizarTimelineTU();
-		forEachMap(m -> m.desenharPeoes(estadoCombate.getCombatentes())); // Remove peões mortos
 	}
 
 	public void avancarTurnoAposAcao() {
@@ -1267,7 +1271,6 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 	public void atualizarInterfaceTotal() {
 		popularListasDeCombatentes();
 		atualizarTimelineTU();
-		forEachMap(m -> m.desenharPeoes(estadoCombate.getCombatentes()));
 		// Notifica o Painel do Mestre para sincronização em tempo real
 		notificarGerenciadorCombate();
 	}

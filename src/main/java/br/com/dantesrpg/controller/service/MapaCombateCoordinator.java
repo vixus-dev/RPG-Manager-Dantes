@@ -25,7 +25,7 @@ import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
 import br.com.dantesrpg.model.map.Dominio;
-import br.com.dantesrpg.model.map.MapMetadata;
+import br.com.dantesrpg.model.map.persistence.MapMetadata;
 import br.com.dantesrpg.model.racas.Anao;
 import br.com.dantesrpg.model.racas.Humano;
 import br.com.dantesrpg.model.util.ContratoDeVidaUtils;
@@ -39,7 +39,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import br.com.dantesrpg.model.map.TileDefinition;
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 
 public class MapaCombateCoordinator {
 

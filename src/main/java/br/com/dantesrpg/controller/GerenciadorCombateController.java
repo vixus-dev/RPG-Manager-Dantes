@@ -2,11 +2,11 @@ package br.com.dantesrpg.controller;
 
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.Item;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
-import br.com.dantesrpg.model.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
 import br.com.dantesrpg.model.EstadoCombate;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 import br.com.dantesrpg.model.util.EffectTooltipBuilder;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.enums.Raridade;

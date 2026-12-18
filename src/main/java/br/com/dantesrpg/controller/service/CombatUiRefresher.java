@@ -15,9 +15,9 @@ import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.enums.TipoEfeito;
-import br.com.dantesrpg.model.util.CharacterImageResolver;
-import br.com.dantesrpg.model.util.ImageCache;
-import br.com.dantesrpg.model.util.EffectIconResolver;
+import br.com.dantesrpg.model.resources.images.CharacterImageResolver;
+import br.com.dantesrpg.model.resources.images.ImageCache;
+import br.com.dantesrpg.model.resources.images.EffectIconResolver;
 import br.com.dantesrpg.model.util.IdoloUtils;
 import javafx.animation.FadeTransition;
 import javafx.animation.ParallelTransition;
@@ -77,8 +77,6 @@ public class CombatUiRefresher {
 				|| estado.getCombatentes() == null) {
 			return;
 		}
-
-		controller.forEachMap(m -> m.desenharPeoes(new ArrayList<>()));
 
 		List<Personagem> jogadoresAtivos = new ArrayList<>();
 		List<Personagem> inimigosAtivos = new ArrayList<>();

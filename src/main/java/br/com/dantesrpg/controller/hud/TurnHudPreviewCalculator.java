@@ -1,26 +1,26 @@
 package br.com.dantesrpg.controller.hud;
 
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.Efeito;
-import br.com.dantesrpg.model.EfeitoOnHit;
+import br.com.dantesrpg.model.items.equipamentos.EfeitoOnHit;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.armas.unicas.MachadoJotunbani;
 import br.com.dantesrpg.model.armas.unicas.Murasame;
 import br.com.dantesrpg.model.armas.unicas.Yaweh;
-import br.com.dantesrpg.model.combat.DamageCalculator;
+import br.com.dantesrpg.model.combat.damage.DamageCalculator;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.TipoEfeito;
 import br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter;
 import br.com.dantesrpg.model.racas.Elfo;
 import br.com.dantesrpg.model.racas.Marionette;
 import br.com.dantesrpg.model.racas.Vampiro;
-import br.com.dantesrpg.model.util.ArmaduraUtils;
+import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
 import br.com.dantesrpg.model.util.DiceRoller;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;

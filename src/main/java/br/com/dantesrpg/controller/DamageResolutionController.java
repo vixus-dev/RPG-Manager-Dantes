@@ -5,7 +5,7 @@ import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.habilidades.classe.BashStrike;
 import br.com.dantesrpg.model.habilidades.classe.Retaliacao;
-import br.com.dantesrpg.model.util.DamageEvent;
+import br.com.dantesrpg.model.combat.damage.DamageEvent;
 import br.com.dantesrpg.model.util.LadinoUtils;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import javafx.fxml.FXML;

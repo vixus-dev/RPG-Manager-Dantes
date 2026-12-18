@@ -27,7 +27,7 @@ import br.com.dantesrpg.model.combat.KnockbackResult;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import br.com.dantesrpg.model.enums.TipoEfeito;
 import br.com.dantesrpg.model.enums.TipoHabilidade;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;

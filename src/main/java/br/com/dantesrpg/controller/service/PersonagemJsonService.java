@@ -22,12 +22,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 import br.com.dantesrpg.controller.CombatController;
-import br.com.dantesrpg.model.Amuleto;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.Classe;
 import br.com.dantesrpg.model.FantasmaNobre;
-import br.com.dantesrpg.model.Grimorio;
+import br.com.dantesrpg.model.items.equipamentos.Grimorio;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Item;
 import br.com.dantesrpg.model.Personagem;
@@ -41,7 +41,7 @@ import br.com.dantesrpg.model.fantasmasnobres.RingOfTheUndyingWill;
 import br.com.dantesrpg.model.fantasmasnobres.RevelacaoDeYaweh;
 import br.com.dantesrpg.model.fantasmasnobres.VigiliaEterna;
 import br.com.dantesrpg.model.racas.Humano;
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 import br.com.dantesrpg.model.util.CorrupcaoUtils;
 
 public class PersonagemJsonService {

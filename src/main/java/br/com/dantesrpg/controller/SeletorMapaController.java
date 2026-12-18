@@ -12,9 +12,9 @@ import javafx.stage.FileChooser;
 import javafx.stage.Stage;
 
 import br.com.dantesrpg.controller.service.MapaCombateCoordinator;
-import br.com.dantesrpg.model.map.MapGenerator;
+import br.com.dantesrpg.model.map.generation.MapGenerator;
 import br.com.dantesrpg.model.map.TileDefinition;
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 
 public class SeletorMapaController {
 

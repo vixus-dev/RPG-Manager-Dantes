@@ -4,11 +4,11 @@ import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Inventario;
 import br.com.dantesrpg.model.Item;
 import br.com.dantesrpg.model.Personagem;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
-import br.com.dantesrpg.model.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
 import br.com.dantesrpg.model.items.Consumivel;
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 import br.com.dantesrpg.controller.editor.ModelosEquipamento3D;
 import br.com.dantesrpg.controller.editor.Visualizador3D;
 import br.com.dantesrpg.controller.util.ItemVisualUtils;
@@ -58,7 +58,7 @@ import java.util.ArrayList;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.enums.TipoHabilidade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
-import br.com.dantesrpg.model.util.HabilidadeFactory;
+import br.com.dantesrpg.model.habilidades.HabilidadeFactory;
 import javafx.util.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -232,7 +232,7 @@ public class LojaController {
 			imgView.setPreserveRatio(true);
 			
 			try {
-				javafx.scene.image.Image portrait = br.com.dantesrpg.model.util.ImageCache.get(imagePath, 36, 36);
+				javafx.scene.image.Image portrait = br.com.dantesrpg.model.resources.images.ImageCache.get(imagePath, 36, 36);
 				if (portrait != null && !portrait.isError()) {
 					imgView.setImage(portrait);
 				}
@@ -547,7 +547,7 @@ public class LojaController {
 					if ("2 Mãos".equals(wieldingSelecionado) && !a.isDuasMaos()) return false;
 				}
 				if (!"Ambos".equals(tipoArmaSelecionado)) {
-					boolean isRanged = (a instanceof br.com.dantesrpg.model.ArmaRanged) || "Ranged".equalsIgnoreCase(a.getTipo());
+					boolean isRanged = (a instanceof br.com.dantesrpg.model.items.equipamentos.ArmaRanged) || "Ranged".equalsIgnoreCase(a.getTipo());
 					if ("Melee".equals(tipoArmaSelecionado) && isRanged) return false;
 					if ("Ranged".equals(tipoArmaSelecionado) && !isRanged) return false;
 				}
@@ -1458,7 +1458,7 @@ mainController.salvarEstadoJogadores();
 			return null;
 		}
 		String nomeImg = item.getNome().toLowerCase(Locale.ROOT).replace(" ", "_").replace("'", "");
-		Image img = br.com.dantesrpg.model.util.ImageCache.getOpcional("/items/" + nomeImg + ".png", 150, 150);
+		Image img = br.com.dantesrpg.model.resources.images.ImageCache.getOpcional("/items/" + nomeImg + ".png", 150, 150);
 		return (img != null && !img.isError()) ? img : null;
 	}
 
