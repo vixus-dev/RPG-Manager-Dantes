@@ -11,6 +11,7 @@ import br.com.dantesrpg.model.combat.effects.EffectProcessor;
 import br.com.dantesrpg.model.combat.KnockbackProcessor;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.ModoAtaque;
+import br.com.dantesrpg.model.combat.ModoAtaqueArma;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.enums.TipoEfeito;
@@ -752,7 +753,7 @@ public class CombatManager {
 							if (mainController != null) {
 								if (p instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
 									if (mainController.getMapController() != null) {
-										mainController.getMapController().atualizarCelulaParaChao(p.getPosX(),
+										mainController.getMapController().romperPorDano(p.getPosX(),
 												p.getPosY());
 									}
 								}
@@ -813,17 +814,46 @@ public class CombatManager {
 
 	// ========== RESOLUÇÃO DE AÇÃO ==========
 
+	private ModoAtaqueArma validarAtaqueBasico(AcaoMestreInput input, List<Arma> armas, boolean viraFulgor) {
+		Personagem ator = input.getAtor();
+		if (armas.isEmpty()) {
+			if (viraFulgor) return null;
+			throw new IllegalArgumentException(ator.getNome() + " está desarmado!");
+		}
+		Arma arma = armas.getFirst();
+		if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado) {
+			machado.vincularPortador(ator);
+		}
+		ModoAtaqueArma modo = arma.getModoAtaque(input.getIdModoAtaque());
+		if (viraFulgor) return modo;
+		if (ator.getManaAtual() < calcularCustoManaFinal(ator, null, modo.custoMana())) {
+			throw new IllegalArgumentException("mana insuficiente para " + modo.nome());
+		}
+		if (input.getModoAtaque() != ModoAtaque.CORONHADA
+				&& armas.stream().anyMatch(a -> a.isRequerMunicao() && a.getMunicaoAtual() <= 0)) {
+			throw new IllegalArgumentException("CLIQUE SECO! " + ator.getNome() + " tentou atirar sem munição.");
+		}
+		return modo;
+	}
+
 	public void resolverAcao(AcaoMestreInput input, EstadoCombate estado) {
-		iniciarRastreamentoAcao(input);
 		if (input == null || input.getAtor() == null)
 			return;
 		Personagem ator = input.getAtor();
+		boolean restricaoCelestial = input.getHabilidade() == null && ator.getEfeitosAtivos().containsKey("Restrição Celestial");
+		Optional<Habilidade> fulgorOpt = restricaoCelestial ? ator.getHabilidadesDeClasse().stream()
+				.filter(h -> "Fulgor Negro".equals(h.getNome())).findFirst() : Optional.empty();
+		List<Arma> armasSelecionadas = input.getHabilidade() == null ? input.getArmasSelecionadas() : List.of();
+		ModoAtaqueArma modo = null;
 		try {
+			// Um ataque inválido não deve ativar a aposta de Lyria nem gastar recursos.
+			if (input.getHabilidade() == null) modo = validarAtaqueBasico(input, armasSelecionadas, fulgorOpt.isPresent());
 			if (ator.getRaca() != null) ator.getRaca().prepararDadosAcao(input);
 		} catch (IllegalArgumentException erro) {
 			System.out.println(">>> AÇÃO BLOQUEADA: " + erro.getMessage());
 			return;
 		}
+		iniciarRastreamentoAcao(input);
 		if (input.getHabilidade() != null
 				&& ator.isHabilidadeBloqueadaPorCoral(input.getHabilidade().getNome())) {
 			System.out.println(">>> AÇÃO BLOQUEADA: o coral impede o uso de ["
@@ -844,8 +874,6 @@ public class CombatManager {
 				return;
 			}
 		}
-
-		String acaoNome = (input.getHabilidade() != null) ? input.getHabilidade().getNome() : "Ataque Básico";
 
 		List<Personagem> alvos = input.getAlvos();
 		Habilidade habilidade = input.getHabilidade();
@@ -924,10 +952,8 @@ public class CombatManager {
 		int custoManaBase;
 
 		// --- REGRA 1 (Restrição Celestial): Transforma Ataque Básico em Fulgor Negro
-		if (habilidade == null && ator.getEfeitosAtivos().containsKey("Restrição Celestial")) {
+		if (restricaoCelestial) {
 			System.out.println(">>> Restrição Celestial transforma Ataque Básico em Fulgor Negro!");
-			Optional<Habilidade> fulgorOpt = ator.getHabilidadesDeClasse().stream()
-					.filter(h -> "Fulgor Negro".equals(h.getNome())).findFirst();
 			if (fulgorOpt.isPresent()) {
 				habilidade = fulgorOpt.get();
 
@@ -945,32 +971,19 @@ public class CombatManager {
 
 		if (habilidade == null) {
 			tipoAcaoAtual = TipoAcao.ATAQUE_BASICO;
-			custoManaBase = 0;
-			Arma arma = ator.getArmaEquipada();
-			List<Arma> armasSelecionadas = input.getArmasSelecionadas();
-			if (armasSelecionadas.isEmpty()) {
-				System.out.println(ator.getNome() + " esta desarmado!");
-				return;
+			Arma arma = armasSelecionadas.getFirst();
+			custoManaBase = modo.custoMana();
+			if (!modo.legado() && modo.areas().getFirst().tipoAlvo().isFormatoAreaComEpicentro()) {
+				alvos = alvos.stream().distinct().toList();
 			}
-			arma = armasSelecionadas.get(0);
-			if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado) {
-				machado.vincularPortador(ator);
-			}
-			if (arma.isRequerMunicao()) {
-				if (arma.getMunicaoAtual() <= 0) {
-					System.out.println(">>> CLIQUE SECO! " + ator.getNome() + " tentou atirar sem munição.");
-					return;
-				}
-				System.out.println(
-						">>> Bala disparada. Restam: " + arma.getMunicaoAtual() + "/" + arma.getMunicaoMaxima());
-			}
-			custoTUBase = calcularCustoTUAtaqueBasico(armasSelecionadas);
+			custoTUBase = calcularCustoTUAtaqueBasico(armasSelecionadas, modo);
 			int rolagemDadoAtributo = input.getResultadoDado("DADO_ATRIBUTO");
 			if (rolagemDadoAtributo == -1) {
 				System.err.println("Erro: Ataque básico sem Resultado Dado Atributo.");
 				return;
 			}
 
+			System.out.println(">>> Ataque de " + ator.getNome() + " com " + arma.getNome() + " [" + modo.id() + "]");
 			damageCalculator.resolverDanoPadrao(ator, arma, rolagemDadoAtributo, alvos, 1.0, tipoAcaoAtual, null, estado, input);
 
 		} else {
@@ -1027,7 +1040,7 @@ public class CombatManager {
 					damageCalculator.resolverRetaliacao(ator, alvos, habilidade, input, estado);
 
 				} else if (habilidade.getMultiplicadorDeDano() > 0) {
-					Arma arma = ator.getArmaEquipada();
+					Arma arma = ator.armaParaHabilidade(habilidade);
 					if (arma == null) {
 						System.out.println(ator.getNome() + " está desarmado!");
 						return;
@@ -1235,11 +1248,7 @@ public class CombatManager {
 		if (arma == null) {
 			return TipoAlvo.INDIVIDUAL;
 		}
-		if (input.getModoAtaque() == ModoAtaque.CORONHADA && arma.hasAtaqueAlternativoBasico()) {
-			TipoAlvo alt = arma.getTipoAlvoAtaqueAlternativoBasico();
-			return alt != null ? alt : TipoAlvo.INDIVIDUAL;
-		}
-		TipoAlvo padrao = arma.getTipoAlvo();
+		TipoAlvo padrao = arma.getModoAtaque(input.getIdModoAtaque()).areas().getFirst().tipoAlvo();
 		return padrao != null ? padrao : TipoAlvo.INDIVIDUAL;
 	}
 
@@ -1831,13 +1840,10 @@ for (Personagem p : jogadoresVivos) {
 		return calcularCustoTUFinal(conjurador, custoTUBase, null, TipoAcao.OUTRO, estado);
 	}
 
-	private int calcularCustoTUAtaqueBasico(List<Arma> armasSelecionadas) {
-		if (armasSelecionadas == null || armasSelecionadas.isEmpty()) {
-			return 0;
-		}
-		int somaCusto = armasSelecionadas.stream()
-				.mapToInt(Arma::getCustoTU)
-				.sum();
+	private int calcularCustoTUAtaqueBasico(List<Arma> armasSelecionadas, ModoAtaqueArma modo) {
+		// O alternativo legado mantém o multiplicador TU sobre a soma após o desconto de duas armas.
+		int somaCusto = modo.legado() ? armasSelecionadas.getFirst().getCustoTU() : modo.custoTU();
+		somaCusto += armasSelecionadas.stream().skip(1).mapToInt(Arma::getCustoTU).sum();
 		if (armasSelecionadas.size() >= 2) {
 			return (int) (somaCusto * 0.65);
 		}
@@ -1957,7 +1963,17 @@ for (Personagem p : jogadoresVivos) {
 			if (global) {
 				alvosEncontrados.add(p);
 			} else {
-				int dist = Math.abs(p.getPosX() - ator.getPosX()) + Math.abs(p.getPosY() - ator.getPosY());
+				int atorMinX = ator.getPosX();
+				int atorMaxX = atorMinX + Math.max(1, ator.getTamanhoX()) - 1;
+				int atorMinY = ator.getPosY();
+				int atorMaxY = atorMinY + Math.max(1, ator.getTamanhoY()) - 1;
+				int alvoMinX = p.getPosX();
+				int alvoMaxX = alvoMinX + Math.max(1, p.getTamanhoX()) - 1;
+				int alvoMinY = p.getPosY();
+				int alvoMaxY = alvoMinY + Math.max(1, p.getTamanhoY()) - 1;
+				int dx = Math.max(0, Math.max(atorMinX - alvoMaxX, alvoMinX - atorMaxX));
+				int dy = Math.max(0, Math.max(atorMinY - alvoMaxY, alvoMinY - atorMaxY));
+				int dist = dx + dy;
 				if (dist <= alcance) {
 					alvosEncontrados.add(p);
 				}

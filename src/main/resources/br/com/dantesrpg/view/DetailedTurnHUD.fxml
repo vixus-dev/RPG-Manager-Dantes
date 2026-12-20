@@ -182,7 +182,11 @@
                                     <ComboBox fx:id="comboArmasAtaque" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
                                 </HBox>
 
-                                <HBox spacing="6.0" alignment="CENTER_LEFT">
+                                <HBox fx:id="boxModosAtaque" spacing="8.0" alignment="CENTER_LEFT" visible="false" managed="false">
+                                    <Label text="Ataque" minWidth="-Infinity" styleClass="hud-section-label"/>
+                                    <ComboBox fx:id="comboModosAtaque" accessibleText="Modo de ataque" maxWidth="Infinity" HBox.hgrow="ALWAYS"/>
+                                </HBox>
+                                <HBox fx:id="boxIntensidade" spacing="6.0" alignment="CENTER_LEFT">
                                     <ToggleButton fx:id="toggleFraco" text="Fraco" maxWidth="Infinity" HBox.hgrow="ALWAYS"
                                                   styleClass="hud-mode-toggle">
                                         <toggleGroup><ToggleGroup fx:id="grupoModo"/></toggleGroup>
@@ -196,7 +200,7 @@
                                                   styleClass="hud-mode-toggle"/>
                                 </HBox>
 
-                                <Label fx:id="lblInfoModo" text="Dano Normal, TU Normal"
+                                <Label fx:id="lblInfoModo" text="Dano Normal, TU Normal" wrapText="true"
                                        styleClass="hud-text-muted, hud-small-label"/>
                             </VBox>
 

@@ -1,0 +1,21 @@
+{
+  "Zeraphon - O Zero": {
+    "nome": "Zeraphon - O Zero",
+    "raca": "Corte Infernal",
+    "andar": "9",
+    "grau": 4.0,
+    "vida": 2500.0,
+    "mana": 10.0,
+    "agilidade": 10.0,
+    "defesa": 20.0,
+    "segmentos": 10.0,
+    "arma": "Gadanha da Tolice",
+    "xpReward": 500.0,
+    "peso": "muito pesado",
+    "propriedades": [
+      "IMUNIDADE_CONTROLE",
+      "VAMPIRISMO"
+    ],
+    "poderoso": true
+  }
+}

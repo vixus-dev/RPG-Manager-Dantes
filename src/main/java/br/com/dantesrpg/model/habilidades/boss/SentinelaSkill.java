@@ -35,13 +35,10 @@ public class SentinelaSkill extends Habilidade {
 		stats.put(Atributo.DESTREZA, 5);
 		stats.put(Atributo.TOPOR, 10);
 
-		Personagem sentinela = new Personagem("Sentinela Falso",
+		Personagem sentinela = FabricaCriaturas.criar("Sentinela Falso",
 				new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
-				new br.com.dantesrpg.model.classes.ClassePlaceholder(), 1, stats, 150, 0);
-
-		sentinela.setFaccao(conjurador.getFaccao());
-		sentinela.setPosX(alvoX);
-		sentinela.setPosY(alvoY);
+				new br.com.dantesrpg.model.classes.ClassePlaceholder(), stats, 150, 0,
+				conjurador.getFaccao(), alvoX, alvoY);
 
 		ArmaMelee punhos = new ArmaMelee("Punhos", "Punhos", "Ataques corpo-a-corpo",
 				Raridade.COMUM, 0, 5, 1, Atributo.FORCA, 80, 1);

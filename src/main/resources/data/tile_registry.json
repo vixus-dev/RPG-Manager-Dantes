@@ -780,6 +780,41 @@
       "category": "Parede",
       "texturePath": "bloco_gelo.png",
       "effect": null
+    },
+    {
+      "id": "piso_gelo",
+      "name": "Piso de Gelo",
+      "cssClass": "map-piso-gelo",
+      "rgb": {
+        "r": 91,
+        "g": 154,
+        "b": 173
+      },
+      "terrainType": "PADRAO",
+      "terrainCategory": "CHAO",
+      "walkable": true,
+      "wall": false,
+      "category": "Chão",
+      "texturePath": "piso_gelo.png",
+      "effect": null
+    },
+    {
+      "id": "parede_gelo",
+      "name": "Parede de Gelo",
+      "cssClass": "map-parede-gelo",
+      "rgb": {
+        "r": 43,
+        "g": 105,
+        "b": 151
+      },
+      "terrainType": "PAREDE",
+      "terrainCategory": "PAREDE",
+      "walkable": false,
+      "wall": true,
+      "hp": 120,
+      "category": "Parede",
+      "texturePath": "parede_gelo.png",
+      "effect": null
     }
   ]
 }

@@ -1,9 +1,9 @@
 package br.com.dantesrpg.controller.service;
 
-import java.io.InputStream;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
-import java.lang.reflect.Type;
+import br.com.dantesrpg.model.resources.JsonCatalogo;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -14,6 +14,8 @@ import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
 
 import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.DefinicaoEquipamento;
+import br.com.dantesrpg.model.items.equipamentos.DistribuicaoEquipamentos;
 import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.Classe;
@@ -31,6 +33,7 @@ import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.items.Consumivel;
 import br.com.dantesrpg.model.items.EssenciaInimigo;
+import br.com.dantesrpg.model.FabricaCriaturas;
 import br.com.dantesrpg.model.items.PocaoAlquimica;
 import br.com.dantesrpg.model.racas.RaçaPlaceholder;
 import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
@@ -41,48 +44,60 @@ public class CatalogoItensService {
 
 	private Map<String, Map<String, Object>> armoryDatabase = new HashMap<>();
 	private Map<String, Map<String, Object>> itempediaDatabase = new HashMap<>();
+	private DistribuicaoEquipamentos distribuicao;
 
 	public void carregarArmaria() {
-		this.armoryDatabase = new HashMap<>();
-		Gson gson = new Gson();
-		String resourcePath = "/data/armas.json";
-
-		try (InputStream is = FileLoader.carregarArquivo(resourcePath)) {
-			if (is == null) {
-				System.err.println("Erro Crítico: Arquivo da Armaria não encontrado: " + resourcePath);
-				return;
-			}
-			try (InputStreamReader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
-				Type mapType = new TypeToken<Map<String, Map<String, Object>>>() {
-				}.getType();
-				this.armoryDatabase = gson.fromJson(reader, mapType);
-				System.out.println("ARMORIA: Carregada com sucesso.");
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
+		this.armoryDatabase = lerCatalogo("/data/armas.json", true);
+		distribuicao = null;
+		System.out.println("ARMORIA: Carregada com sucesso.");
 	}
 
 	public void carregarItempedia() {
-		this.itempediaDatabase = new HashMap<>();
-		Gson gson = new Gson();
-		String[] arquivos = { "/data/consumiveis.json", "/data/armaduras.json", "/data/amuletos.json" };
+		var itens = lerCatalogo("/data/consumiveis.json", false);
+		for (String arquivo : List.of("/data/armaduras.json", "/data/amuletos.json")) {
+			lerCatalogo(arquivo, true).forEach((id, dados) -> {
+				if (itens.putIfAbsent(id, dados) != null)
+					throw new IllegalArgumentException(arquivo + " [" + id + "] duplicado na itempedia");
+			});
+		}
+		this.itempediaDatabase = itens;
+		distribuicao = null;
+	}
 
-		for (String resourcePath : arquivos) {
-			try (InputStream is = FileLoader.carregarArquivo(resourcePath)) {
-				if (is == null) {
-					continue;
-				}
+	public DistribuicaoEquipamentos getDistribuicaoEquipamentos() {
+		if (distribuicao == null) {
+			var unicas = lerCatalogo("/data/disponibilidadeArmasJava.json", false);
+			distribuicao = new DistribuicaoEquipamentos(armoryDatabase, itempediaDatabase, unicas,
+					this::instanciarArmaJava);
+		}
+		return distribuicao;
+	}
 
-				try (InputStreamReader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
-					Type mapType = new TypeToken<Map<String, Map<String, Object>>>() {
-					}.getType();
-					Map<String, Map<String, Object>> dados = gson.fromJson(reader, mapType);
-					this.itempediaDatabase.putAll(dados);
+	// Só publica o mapa depois de ler todas as definições. Recarga com erro mantém a versão anterior.
+	private Map<String, Map<String, Object>> lerCatalogo(String arquivo, boolean equipamentos) {
+		var fluxo = FileLoader.carregarArquivo(arquivo);
+		if (fluxo == null) throw new IllegalStateException("Catálogo ausente: " + arquivo);
+		try (var leitor = new InputStreamReader(fluxo, StandardCharsets.UTF_8)) {
+			var raiz = JsonCatalogo.ler(arquivo, leitor);
+			var gson = new Gson();
+			var tipo = new TypeToken<Map<String, Object>>() {};
+			Map<String, Map<String, Object>> dados = new java.util.LinkedHashMap<>();
+			for (var entrada : raiz.entrySet()) {
+				String id = entrada.getKey();
+				if (id.isBlank() || !entrada.getValue().isJsonObject())
+					throw new IllegalArgumentException(arquivo + " [" + id + "]: esperado ID e objeto");
+				var item = gson.fromJson(entrada.getValue(), tipo);
+				try {
+					var plano = equipamentos ? DefinicaoEquipamento.normalizar(item) : item;
+					if (equipamentos && item.containsKey("ataque")) mapearArma(plano, id);
+					dados.put(id, plano);
+				} catch (RuntimeException e) {
+					throw new IllegalArgumentException(arquivo + " [" + id + "]." + e.getMessage(), e);
 				}
-			} catch (Exception e) {
-				e.printStackTrace();
 			}
+			return dados;
+		} catch (IOException e) {
+			throw new IllegalStateException("Erro ao ler " + arquivo, e);
 		}
 	}
 
@@ -117,6 +132,13 @@ public class CatalogoItensService {
 	}
 
 	private Arma instanciarArma(String nomeArma) {
+		Arma unica = instanciarArmaJava(nomeArma);
+		if (unica != null) return unica;
+		var dados = armoryDatabase.get(nomeArma);
+		return dados == null ? null : mapearArma(dados, nomeArma);
+	}
+
+	private Arma instanciarArmaJava(String nomeArma) {
 		if (nomeArma.equals("Punho Infinito"))
 			return new br.com.dantesrpg.model.armas.unicas.PunhoInfinito();
 		if (nomeArma.equals("Astrapí Vasiléas Sword"))
@@ -144,11 +166,6 @@ public class CatalogoItensService {
 			return new br.com.dantesrpg.model.armas.boss.LivroDeMalkaresh();
 		if (nomeArma.equals("Justiça & Esplendor"))
 			return new br.com.dantesrpg.model.armas.boss.JusticaESplendor();
-
-		if (armoryDatabase.containsKey(nomeArma)) {
-			Map<String, Object> armaData = armoryDatabase.get(nomeArma);
-			return mapearArma(armaData);
-		}
 
 		return null;
 	}
@@ -186,14 +203,14 @@ public class CatalogoItensService {
 				String classeItem = (String) data.getOrDefault("classeItem", "Consumivel");
 				String descricao = (String) data.getOrDefault("descricao", "Sem descrição.");
 				String tipoMoeda = (String) data.getOrDefault("tipoMoeda", "BRONZE");
-				int valor = ((Double) data.getOrDefault("valorMoedas", 0.0)).intValue();
+				int valor = ((Number) data.getOrDefault("valorMoedas", 0.0)).intValue();
 
 				String nome = (String) data.getOrDefault("nome", tipoItem);
 				Map<String, Double> modStatus = parseModificadoresStatus(
 						(Map<String, Double>) data.get("modificadoresStatus"));
 
 				if ("Consumivel".equalsIgnoreCase(classeItem)) {
-					int custoTU = ((Double) data.getOrDefault("custoTU", 100.0)).intValue();
+					int custoTU = ((Number) data.getOrDefault("custoTU", 100.0)).intValue();
 					boolean usavel = (Boolean) data.getOrDefault("usavelEmCombate", false);
 					Map<String, Double> efeitos = (Map<String, Double>) data.get("efeitos");
 					Consumivel consumivel = new Consumivel(tipoItem, nome, descricao, valor, custoTU, usavel, efeitos);
@@ -202,11 +219,15 @@ public class CatalogoItensService {
 				}
 
 				if ("Armadura".equalsIgnoreCase(classeItem)) {
-					return mapearArmadura(data);
+					Armadura armadura = mapearArmadura(data);
+					if (armadura != null) armadura.setChaveCatalogo(tipoItem);
+					return armadura;
 				}
 
 				if ("Amuleto".equalsIgnoreCase(classeItem)) {
-					return mapearAmuleto(data);
+					Amuleto amuleto = mapearAmuleto(data);
+					if (amuleto != null) amuleto.setChaveCatalogo(tipoItem);
+					return amuleto;
 				}
 			} catch (Exception e) {
 				System.err.println("Erro ao mapear Item da Itempedia: " + tipoItem);
@@ -233,12 +254,14 @@ public class CatalogoItensService {
 		String nomeMonstroAlvo = tipoItem.substring("Essência de ".length());
 		String nomeLimpo = nomeSujo.replaceAll("[0-9]+$", "").trim();
 		System.out.println("DEBUG ESSÊNCIA: Sujo='" + nomeSujo + "' -> Limpo='" + nomeLimpo + "'");
+		String idMonstro = null;
 		Map<String, Object> dadosMonstro = null;
 
 		if (bestiarioDatabase != null) {
 			for (Map.Entry<String, Map<String, Object>> entry : bestiarioDatabase.entrySet()) {
 				String nomeNoBestiario = (String) entry.getValue().get("nome");
 				if (nomeNoBestiario != null && nomeNoBestiario.trim().equalsIgnoreCase(nomeLimpo)) {
+					idMonstro = entry.getKey();
 					dadosMonstro = entry.getValue();
 					break;
 				}
@@ -248,7 +271,7 @@ public class CatalogoItensService {
 		if (dadosMonstro != null) {
 			int vida = ((Double) dadosMonstro.getOrDefault("vida", 10.0)).intValue();
 			int def = ((Double) dadosMonstro.getOrDefault("defesa", 0.0)).intValue();
-			int agilidade = ((Number) dadosMonstro.getOrDefault("agilidade", 1.0)).intValue();
+			int agilidade = ((Double) dadosMonstro.getOrDefault("agilidade", 1.0)).intValue();
 			String nomeArma = (String) dadosMonstro.getOrDefault("arma", null);
 
 			Map<Atributo, Integer> atr = new HashMap<>();
@@ -259,6 +282,7 @@ public class CatalogoItensService {
 
 			Classe classe = new ClassePlaceholder();
 			Personagem dummy = new Personagem(nomeMonstroAlvo, new RaçaPlaceholder(), classe, 1, atr, vida, 0);
+			FabricaCriaturas.aplicarIdentidade(dummy, idMonstro, dadosMonstro, this::getArma);
 			dummy.setArmaduraNatural(ArmaduraUtils.calcularPontosParaReducaoPercentual(def));
 			if (nomeArma != null) {
 				dummy.setArmaEquipada(getArma(nomeArma));
@@ -318,11 +342,11 @@ public class CatalogoItensService {
 			return null;
 		}
 		if (!(arma instanceof Grimorio) && !arma.isRequerMunicao() && arma.getGrauOverclock() <= 0) {
-			return arma.getNome();
+			return arma.getChaveCatalogo();
 		}
 
 		Map<String, Object> armaData = new HashMap<>();
-		armaData.put("nome", arma.getNome());
+		armaData.put("nome", arma.getChaveCatalogo());
 		if (arma.getGrauOverclock() > 0) {
 			armaData.put("overclock", arma.getGrauOverclock());
 		}
@@ -332,7 +356,7 @@ public class CatalogoItensService {
 		if (arma instanceof Grimorio) {
 			Grimorio grimorio = (Grimorio) arma;
 			List<String> nomesMagias = grimorio.getMagiasArmazenadas().stream()
-					.map(Habilidade::getNome)
+					.map(Habilidade::getIdCatalogo)
 					.collect(Collectors.toList());
 			armaData.put("magiasSalvas", nomesMagias);
 		}
@@ -340,40 +364,34 @@ public class CatalogoItensService {
 	}
 
 	public Arma mapearArma(Map<String, Object> armaData) {
+		return mapearArma(DefinicaoEquipamento.normalizar(armaData), (String) armaData.get("nome"));
+	}
+
+	private Arma mapearArma(Map<String, Object> armaData, String id) {
 		try {
 			String nome = (String) armaData.getOrDefault("nome", "Arma Desconhecida");
 			String categoria = (String) armaData.getOrDefault("categoria", "Desconhecida");
 			String descricao = (String) armaData.getOrDefault("descricao", "Uma arma.");
 			String tipoMoeda = (String) armaData.getOrDefault("tipoMoeda", "BRONZE");
 			Raridade raridade = Raridade.valueOf(((String) armaData.getOrDefault("raridade", "COMUM")).toUpperCase());
-			int danoBase = ((Double) armaData.getOrDefault("danoBase", 1.0)).intValue();
-			int valorMoedas = ((Double) armaData.getOrDefault("valorMoedas", 0.0)).intValue();
-			int ticks = ((Double) armaData.getOrDefault("ticksDeDano", 1.0)).intValue();
+			int danoBase = ((Number) armaData.getOrDefault("danoBase", 1.0)).intValue();
+			int valorMoedas = ((Number) armaData.getOrDefault("valorMoedas", 0.0)).intValue();
+			int ticks = ((Number) armaData.getOrDefault("ticksDeDano", 1.0)).intValue();
 			Atributo atributo = Atributo
 					.valueOf(((String) armaData.getOrDefault("atributoMultiplicador", "FORCA")).toUpperCase());
-			int custoTU = ((Double) armaData.getOrDefault("custoTU", 100.0)).intValue();
-			int wielding = ((Double) armaData.getOrDefault("wielding", 1.0)).intValue();
+			int custoTU = ((Number) armaData.getOrDefault("custoTU", 100.0)).intValue();
+			int wielding = ((Number) armaData.getOrDefault("wielding", 1.0)).intValue();
 
 			List<EfeitoOnHit> efeitosOnHit = parseEfeitosOnHit(armaData);
 
 			int alcanceJson = -1;
 			if (armaData.containsKey("alcance")) {
-				alcanceJson = ((Double) armaData.get("alcance")).intValue();
+				alcanceJson = ((Number) armaData.get("alcance")).intValue();
 			}
 
 			String tipo = (String) armaData.getOrDefault("tipo", "Melee");
-			Map<String, Double> modsJson = (Map<String, Double>) armaData.get("modificadoresDeAtributo");
-			Map<Atributo, Integer> modsFinais = null;
-			if (modsJson != null) {
-				modsFinais = new HashMap<>();
-				for (Map.Entry<String, Double> entry : modsJson.entrySet()) {
-					try {
-						modsFinais.put(Atributo.valueOf(entry.getKey().toUpperCase()), entry.getValue().intValue());
-					} catch (Exception e) {
-						e.printStackTrace();
-					}
-				}
-			}
+			Map<String, ? extends Number> modsJson = (Map<String, ? extends Number>) armaData.get("modificadoresDeAtributo");
+			Map<Atributo, Integer> modsFinais = modsJson == null ? null : parseModificadores(modsJson);
 
 			Map<String, Double> modsStatusJson = (Map<String, Double>) armaData.get("modificadoresStatus");
 			Map<String, Double> modsStatusFinais = parseModificadoresStatus(modsStatusJson);
@@ -385,7 +403,7 @@ public class CatalogoItensService {
 						danoBase, ticks, atributo, custoTU, alcanceFinal);
 			} else if ("Ranged".equalsIgnoreCase(tipo)) {
 				int alcanceFinal = (alcanceJson != -1) ? alcanceJson : 5;
-				int municao = ((Double) armaData.getOrDefault("municaoMaxima", 6.0)).intValue();
+				int municao = ((Number) armaData.getOrDefault("municaoMaxima", 6.0)).intValue();
 				armaFinal = new ArmaRanged(nome, categoria, descricao, raridade, valorMoedas,
 						danoBase, ticks, atributo, custoTU, alcanceFinal, municao);
 			} else if ("Magico".equalsIgnoreCase(tipo)) {
@@ -393,7 +411,7 @@ public class CatalogoItensService {
 				armaFinal = new ImplementoMagico(nome, categoria, descricao, raridade,
 						valorMoedas, danoBase, atributo, custoTU, alcanceFinal);
 			} else if ("Grimorio".equalsIgnoreCase(tipo)) {
-				int maxSlots = ((Double) armaData.getOrDefault("maxSlots", 3.0)).intValue();
+				int maxSlots = ((Number) armaData.getOrDefault("maxSlots", 3.0)).intValue();
 				int alcanceFinal = (alcanceJson != -1) ? alcanceJson : 4;
 
 				Grimorio grimorio = new Grimorio(nome, categoria, descricao, raridade, valorMoedas, danoBase, atributo,
@@ -422,25 +440,11 @@ public class CatalogoItensService {
 					armaFinal.setPenetracaoArmadura(penetracao);
 				}
 
-				String habilidadeUnica = (String) armaData.getOrDefault("habilidadeConcedida", null);
-				if (habilidadeUnica != null) {
-					armaFinal.addHabilidadeConcedida(habilidadeUnica);
-				}
+				adicionarHabilidades(armaFinal, armaData);
+				String tipoAlvoStr = (String) armaData.getOrDefault("tipoAlvo", "INDIVIDUAL");
+				armaFinal.setTipoAlvo(TipoAlvo.valueOf(tipoAlvoStr.toUpperCase(java.util.Locale.ROOT)));
 
-				List<String> listaHabilidades = (List<String>) armaData.get("habilidadesConcedidas");
-				if (listaHabilidades != null) {
-					for (String habilidade : listaHabilidades) {
-						armaFinal.addHabilidadeConcedida(habilidade);
-					}
-				}
-
-				try {
-					String tipoAlvoStr = (String) armaData.getOrDefault("tipoAlvo", "INDIVIDUAL");
-					armaFinal.setTipoAlvo(TipoAlvo.valueOf(tipoAlvoStr.toUpperCase()));
-				} catch (Exception e) {
-				}
-
-				int tamanhoArea = ((Double) armaData.getOrDefault("tamanhoArea", 0.0)).intValue();
+				int tamanhoArea = ((Number) armaData.getOrDefault("tamanhoArea", 0.0)).intValue();
 				armaFinal.setTamanhoArea(tamanhoArea);
 
 				armaFinal.setTipoMoeda(tipoMoeda);
@@ -496,12 +500,14 @@ public class CatalogoItensService {
 							+ armaFinal.getSpecialAttackName());
 				}
 
+				armaFinal.setChaveCatalogo(id);
+				armaFinal.configurarAtaques(armaData);
 				return armaFinal;
 			}
 
-			System.err.println("Tipo de arma não reconhecido: " + tipo);
-			return null;
+			throw new IllegalArgumentException("Tipo de arma não reconhecido: " + tipo);
 		} catch (Exception e) {
+			if (armaData.containsKey("ataque")) throw new IllegalArgumentException("Arma [" + id + "]: " + e.getMessage(), e);
 			System.err.println("Erro ao mapear dados da arma do JSON:");
 			e.printStackTrace();
 			return null;
@@ -512,12 +518,13 @@ public class CatalogoItensService {
 		if (data == null)
 			return null;
 		try {
+			data = DefinicaoEquipamento.normalizar(data);
 			String nome = (String) data.getOrDefault("nome", "Armadura Desconhecida");
 			String descricao = (String) data.getOrDefault("descricao", "Uma armadura resistente.");
 			String tipoMoeda = (String) data.getOrDefault("tipoMoeda", "BRONZE");
 			Raridade raridade = parseRaridade(data.get("raridade"));
-			int valor = data.containsKey("valorMoedas") ? ((Double) data.get("valorMoedas")).intValue() : 0;
-			int armaduraBase = ((Double) data.getOrDefault("armaduraBase", 0.0)).intValue();
+			int valor = data.containsKey("valorMoedas") ? ((Number) data.get("valorMoedas")).intValue() : 0;
+			int armaduraBase = ((Number) data.getOrDefault("armaduraBase", 0.0)).intValue();
 
 			Map<Atributo, Integer> modificadores = parseModificadores(
 					(Map<String, Double>) data.get("modificadoresDeAtributo"));
@@ -538,15 +545,7 @@ public class CatalogoItensService {
 				armadura.setAlvoEfeitoOnDamageTaken((String) data.get("alvoEfeitoAoTomarDano"));
 			}
 
-			if (data.containsKey("habilidadesConcedidas")) {
-				List<String> habs = (List<String>) data.get("habilidadesConcedidas");
-				if (habs != null) {
-					for (String h : habs) {
-						armadura.addHabilidadeConcedida(h);
-					}
-				}
-			}
-
+			adicionarHabilidades(armadura, data);
 			return armadura;
 		} catch (Exception e) {
 			System.err.println("Erro ao mapear dados da Armadura do JSON:");
@@ -559,12 +558,13 @@ public class CatalogoItensService {
 		if (data == null)
 			return null;
 		try {
+			data = DefinicaoEquipamento.normalizar(data);
 			String nome = (String) data.getOrDefault("nome", "Amuleto Desconhecido");
 			String descricao = (String) data.getOrDefault("descricao", "Sem descrição.");
 			String tipoMoeda = (String) data.getOrDefault("tipoMoeda", "BRONZE");
 			Raridade raridade = parseRaridade(data.get("raridade"));
-			int valor = data.containsKey("valorMoedas") ? ((Double) data.get("valorMoedas")).intValue() : 0;
-			int armaduraBonus = ((Double) data.getOrDefault("armaduraBonus", 0.0)).intValue();
+			int valor = data.containsKey("valorMoedas") ? ((Number) data.get("valorMoedas")).intValue() : 0;
+			int armaduraBonus = ((Number) data.getOrDefault("armaduraBonus", 0.0)).intValue();
 
 			Map<Atributo, Integer> modificadores = parseModificadores(
 					(Map<String, Double>) data.get("modificadoresDeAtributo"));
@@ -575,20 +575,19 @@ public class CatalogoItensService {
 			amuleto.setShiny(Boolean.TRUE.equals(data.get("shiny")));
 			amuleto.setTipoMoeda(tipoMoeda);
 
-			if (data.containsKey("habilidadesConcedidas")) {
-				List<String> habs = (List<String>) data.get("habilidadesConcedidas");
-				if (habs != null) {
-					for (String h : habs) {
-						amuleto.addHabilidadeConcedida(h);
-					}
-				}
-			}
-
+			adicionarHabilidades(amuleto, data);
 			return amuleto;
 		} catch (Exception e) {
 			System.err.println("Erro ao mapear dados do Amuleto do JSON:");
 			e.printStackTrace();
 			return null;
+		}
+	}
+
+	private static void adicionarHabilidades(Item item, Map<String, Object> dados) {
+		if (dados.get("habilidadeConcedida") instanceof String id) item.addHabilidadeConcedida(id);
+		if (dados.get("habilidadesConcedidas") instanceof List<?> ids) {
+			for (Object id : ids) item.addHabilidadeConcedida((String) id);
 		}
 	}
 
@@ -641,28 +640,19 @@ public class CatalogoItensService {
 		if (original == null)
 			return null;
 
-		Arma copia = getArma(original.getNome());
-		if (copia == null)
-			return null;
-
-		if (copia.isRequerMunicao()) {
-			copia.recarregar();
+		Arma copia = mapearArmaEquipadaSalva(criarDadosArmaEquipada(original));
+		// Clones recebem o carregador cheio, como no fluxo anterior de invocação.
+		if (copia != null) {
+			copia.copiarAtaquesDe(original);
+			if (copia.isRequerMunicao()) copia.recarregar();
 		}
-
-		if (original instanceof Grimorio && copia instanceof Grimorio) {
-			Grimorio originalGrimorio = (Grimorio) original;
-			Grimorio copiaGrimorio = (Grimorio) copia;
-			copiaGrimorio.getMagiasArmazenadas().clear();
-			copiaGrimorio.getMagiasArmazenadas().addAll(originalGrimorio.getMagiasArmazenadas());
-		}
-
 		return copia;
 	}
 
-	private Map<Atributo, Integer> parseModificadores(Map<String, Double> modsJson) {
+	private Map<Atributo, Integer> parseModificadores(Map<String, ? extends Number> modsJson) {
 		Map<Atributo, Integer> mods = new HashMap<>();
 		if (modsJson != null) {
-			for (Map.Entry<String, Double> entry : modsJson.entrySet()) {
+			for (var entry : modsJson.entrySet()) {
 				try {
 					mods.put(Atributo.valueOf(entry.getKey().toUpperCase()), entry.getValue().intValue());
 				} catch (Exception e) {

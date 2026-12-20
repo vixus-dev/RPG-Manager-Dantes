@@ -1,0 +1,37 @@
+{
+  "ArcanjoExecutor": {
+    "nome": "Arcanjo - o Executor",
+    "raca": "Arcanjo",
+    "andar": "Céu 4",
+    "grau": 5.0,
+    "vida": 10000.0,
+    "mana": 20.0,
+    "agilidade": 20.0,
+    "defesa": 0.0,
+    "segmentos": 1.0,
+    "arma": "Justiça & Esplendor",
+    "xpReward": 0.0,
+    "peso": "imovel",
+    "propriedades": [],
+    "poderoso": false
+  },
+  "O mais forte": {
+    "nome": "O mais forte",
+    "raca": "Arcanjo",
+    "andar": "Céu 4",
+    "grau": 5.0,
+    "vida": 5000000000.0,
+    "mana": 10.0,
+    "agilidade": 20.0,
+    "defesa": 0.0,
+    "arma": "Paz & Guerra",
+    "xpReward": 50.0,
+    "peso": "imovel",
+    "poderoso": true,
+    "tamanhoY": 1.0,
+    "tamanhoX": 1.0,
+    "segmentos": 0.0,
+    "id": "O mais forte",
+    "propriedades": []
+  }
+}

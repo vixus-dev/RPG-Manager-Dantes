@@ -66,7 +66,7 @@ public class Armadura extends Item {
 
 	@Override
 	public String getTipo() {
-		return this.getNome();
+		return getChaveCatalogo();
 	}
 
 	public String getNomeEfeitoOnDamageTaken() {

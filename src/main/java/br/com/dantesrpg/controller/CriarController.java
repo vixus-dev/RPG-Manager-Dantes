@@ -1,6 +1,7 @@
 package br.com.dantesrpg.controller;
 
 import br.com.dantesrpg.model.enums.Atributo;
+import br.com.dantesrpg.model.items.equipamentos.DefinicaoEquipamento;
 import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import com.google.gson.Gson;
@@ -369,7 +370,6 @@ public class CriarController {
 
 			if ("Arma".equals(categoria)) {
 				data.put("nome", nome);
-				data.put("categoria", "Custom");
 				data.put("descricao", desc);
 				data.put("raridade", raridade);
 				data.put("andar", andar);
@@ -514,7 +514,7 @@ public class CriarController {
 	}
 
 	private void salvarItemNoBancoDeDados(String categoria, String nome, Map<String, Object> data) {
-		Gson gson = new GsonBuilder().setPrettyPrinting().create();
+		Gson gson = new GsonBuilder().serializeNulls().setPrettyPrinting().create();
 		String projectPath = System.getProperty("user.dir");
 		String filename;
 
@@ -554,6 +554,16 @@ public class CriarController {
 			}
 
 			// Adicionar/Sobrescrever item
+			if (!"Consumivel".equals(categoria)) {
+				if ("Arma".equals(categoria) && !database.containsKey(nome)) {
+					data.putIfAbsent("tipoAlvo", TipoAlvo.INDIVIDUAL.name());
+					data.putIfAbsent("tamanhoArea", 0);
+				}
+				data = DefinicaoEquipamento.editar(database.get(nome), data);
+				// O formulário não edita a categoria de arma. Preserve, em especial, a exclusividade NPC.
+				if ("Arma".equals(categoria)) data.putIfAbsent("categoria", "Custom");
+				DefinicaoEquipamento.normalizar(data);
+			}
 			database.put(nome, data);
 
 			// Gravar
@@ -564,7 +574,7 @@ public class CriarController {
 
 			// Salvar no diretório BIN (Hotfix para execução em IDE sem recompilar na hora)
 			URL urlBin = getClass().getResource("/data/" + filename);
-			if (urlBin != null) {
+			if (urlBin != null && "file".equals(urlBin.getProtocol())) {
 				try {
 					File fileBin = new File(urlBin.toURI());
 					try (Writer writerBin = new FileWriter(fileBin, StandardCharsets.UTF_8)) {
@@ -572,7 +582,7 @@ public class CriarController {
 						System.out.println("Salvo também na pasta compilada BIN.");
 					}
 				} catch (Exception ex) {
-					// Ignora falhas menores no BIN se ocorrerem
+					System.err.println("Falha ao atualizar cópia compilada de " + filename + ": " + ex);
 				}
 			}
 

@@ -12,13 +12,14 @@ import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Item;
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.combat.ModoAtaqueArma;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 
 public abstract class Arma extends Item {
-	private String chaveCatalogo;
+	private List<ModoAtaqueArma> ataquesConfigurados = List.of();
 	private String categoria;
 	private Raridade raridade;
 
@@ -87,12 +88,36 @@ public abstract class Arma extends Item {
 	}
 
 	// --- Getters ---
-	public String getChaveCatalogo() {
-		return chaveCatalogo;
+	public void configurarAtaques(Map<String, ?> armaData) {
+		if (!armaData.containsKey("ataque")) return;
+		var modos = LeitorAtaquesArma.ler(this, armaData.get("ataque"));
+		var principal = modos.getFirst();
+		var area = principal.areas().getFirst();
+		setTipoAlvo(area.tipoAlvo());
+		setTamanhoArea(area.tipoAlvo() == TipoAlvo.CONE ? area.anguloGraus() : area.tamanhoArea());
+		// O ataque básico legado acompanha mudanças nos atributos da arma durante o combate.
+		ataquesConfigurados = principal.legado() ? modos.subList(1, modos.size()) : modos;
 	}
 
-	public void setChaveCatalogo(String chaveCatalogo) {
-		this.chaveCatalogo = chaveCatalogo;
+	public void copiarAtaquesDe(Arma origem) {
+		ataquesConfigurados = origem.ataquesConfigurados;
+	}
+
+	public List<ModoAtaqueArma> getModosAtaque() {
+		List<ModoAtaqueArma> modos = new ArrayList<>(ataquesConfigurados);
+		if (modos.isEmpty() || !"principal".equals(modos.getFirst().id()))
+			modos.addFirst(ModoAtaqueArma.legado(this, false));
+		if (hasAtaqueAlternativoBasico()) modos.add(ModoAtaqueArma.legado(this, true));
+		return List.copyOf(modos);
+	}
+
+	public ModoAtaqueArma getModoAtaque(String id) {
+		for (ModoAtaqueArma modo : ataquesConfigurados) {
+			if (modo.id().equals(id)) return modo;
+		}
+		if ("principal".equals(id)) return ModoAtaqueArma.legado(this, false);
+		if ("alternativo".equals(id) && hasAtaqueAlternativoBasico()) return ModoAtaqueArma.legado(this, true);
+		throw new IllegalArgumentException("Modo [" + id + "] ausente na arma " + getChaveCatalogo());
 	}
 
 	public String getCategoria() {
@@ -129,7 +154,7 @@ public abstract class Arma extends Item {
 
 	@Override
 	public String getTipo() {
-		return this.getNome();
+		return getChaveCatalogo();
 	}
 
 	public int getAlcance() {

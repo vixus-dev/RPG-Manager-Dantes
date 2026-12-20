@@ -8,6 +8,7 @@ import br.com.dantesrpg.model.habilidades.fantasmasnobres.DobrarSangue;
 import br.com.dantesrpg.model.habilidades.fantasmasnobres.PrenderSangue;
 import br.com.dantesrpg.model.habilidades.fantasmasnobres.DancaMetamoru;
 import br.com.dantesrpg.model.habilidades.fantasmasnobres.Kamehameha;
+import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -15,18 +16,25 @@ import java.util.function.Supplier;
 
 public class HabilidadeFactory {
 
-	// Mapa que guarda "Nome da Habilidade" -> "Como criar ela"
-	private static final Map<String, Supplier<Habilidade>> registro = new TreeMap<>();
+	private static final Map<String, Supplier<Habilidade>> CONSTRUTORES = new TreeMap<>();
+
+	private static class RegistroJava {
+		void put(String id, Supplier<Habilidade> construtor) {
+			if (CONSTRUTORES.putIfAbsent(id, () -> construtor.get().vincularIdCatalogo(id)) != null) {
+				throw new IllegalStateException("HabilidadeFactory.java: ID duplicado [" + id + "]");
+			}
+		}
+	}
 
 	static {
+		RegistroJava registro = new RegistroJava();
 		// Genéricas
-		registro.put("Rotacionar", Rotacionar::new);
 		registro.put("Baforada", Baforada::new);
 		registro.put("O desbravador", ODesbravador::new);
 		registro.put("Whirlwind", Whirlwind::new);
 		registro.put("Grito de Honra", GritoDeHonra::new);
-		registro.put("Rotacionar+", RotacionarPlus::new);
 		registro.put("Baforada sombria", BaforadaSombria::new);
+		registro.put("Estilhaços Glaciais", EstilhacosGlaciais::new);
 		registro.put("????", () -> new AtaqueCorruptor(false));
 		registro.put("????+", () -> new AtaqueCorruptor(true));
 		registro.put("Whirlwind+", WhirlwindPlus::new);
@@ -34,8 +42,6 @@ public class HabilidadeFactory {
 		registro.put("Paleta de Cores", PaletaDeCores::new);
 		registro.put("Iaijutsu", Iaijutsu::new);
 		registro.put("Passo Sombrio", PassoSombrio::new);
-		registro.put("Rajada de Drone", RajadaDrone::new);
-		registro.put("Rajada de Drone II", RajadaDrone2::new);
 		registro.put("Investida Flamejante", InvestidaDeChamas::new);
 		registro.put("Nano-Guarda", NanoGuarda::new);
 		registro.put("Campo de Força", CampoDeForça::new);
@@ -46,9 +52,7 @@ public class HabilidadeFactory {
 		registro.put("Rodar Serra-Espada", RodarDeSerraEspada::new);
 		registro.put("Arremesso Serra-Espada", ArremessoDeSerraEspada::new);
 		registro.put("DoubleDown", DoubleDown::new);
-		registro.put("Arremesso de Orb", ArremessoDeOrb::new);
 		registro.put("Pisotear", PisarOrb::new);
-		registro.put("Bola de Fogo", BolaDeFogo::new);
 		registro.put("Morte Viltrumita", MorteViltrumita::new);
 		registro.put("Barragem de Espadas", LaminasDaJustiça::new);
 		registro.put("Cura Suprema", CuraSuprema::new);
@@ -73,7 +77,6 @@ public class HabilidadeFactory {
 		registro.put("Facho de Gjallar", FachoDeGjallar::new);
 		registro.put("Travessia dos Nove Reinos", TravessiaDosNoveReinos::new);
 		registro.put("Julgamento", Julgamento::new);
-		registro.put("Arremesso de Sol", ArremessoDeSol::new);
 		registro.put("Rodar Sol", RodarSol::new);
 		registro.put("Destruição Sísmica", DestruicaoSismica::new);
 		registro.put("Sex in the air", SexInTheAir::new);
@@ -225,17 +228,19 @@ public class HabilidadeFactory {
 		// A Torre Devastada - XVI
 		registro.put("Multiplos Detritos", MultiplosDetritos::new);
 		registro.put("Gravity Punch", GravityPunch::new);
+
+		CONSTRUTORES.putAll(CatalogoHabilidades.carregar(CONSTRUTORES.keySet()));
 	}
 
 	public static Habilidade criarHabilidadePorNome(String nome) {
-		if (nome == null || !registro.containsKey(nome)) {
+		if (nome == null || !CONSTRUTORES.containsKey(nome)) {
 			System.err.println("Factory: Habilidade '" + nome + "' não encontrada.");
 			return null;
 		}
-		return registro.get(nome).get();
+		return CONSTRUTORES.get(nome).get();
 	}
 
 	public static Set<String> getNomesDisponiveis() {
-		return registro.keySet();
+		return Collections.unmodifiableSet(CONSTRUTORES.keySet());
 	}
 }

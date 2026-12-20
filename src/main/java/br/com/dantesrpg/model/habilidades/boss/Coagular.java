@@ -37,13 +37,9 @@ public class Coagular extends Habilidade {
 		for (Atributo a : Atributo.values())
 			stats.put(a, 1);
 
-		Personagem tentaculo = new Personagem("Tentáculo de Sangue", new RaçaPlaceholder(), new ClassePlaceholder(), 1,
-				stats, 100, 1);
-
-		tentaculo.setFaccao(conjurador.getFaccao());
+		Personagem tentaculo = FabricaCriaturas.criar("Tentáculo de Sangue", new RaçaPlaceholder(), new ClassePlaceholder(), stats, 100, 1,
+				conjurador.getFaccao(), alvoX, alvoY);
 		tentaculo.setMestreInvocador(conjurador);
-		tentaculo.setPosX(alvoX);
-		tentaculo.setPosY(alvoY);
 		tentaculo.setManaMaxima(4);
 		tentaculo.setManaAtual(4);
 		tentaculo.setPesoEntidade(PesoEntidade.IMOVEL);

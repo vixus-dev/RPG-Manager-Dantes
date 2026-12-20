@@ -27,6 +27,8 @@ public class AcaoMestreInput {
 	private FantasmaNobre fantasmaNobre;
 	private List<Arma> armasSelecionadas = new ArrayList<>();
 	private ModoAtaque modoAtaque = ModoAtaque.NORMAL;
+	private String idModoAtaque = "principal";
+	private Map<Personagem, Double> multiplicadoresPorAlvo = Map.of();
 	private int tirosExtras = 0;
 	/** Movimento separado para potencializar uma ação, sem confundir com rajadas. */
 	private int movimentoReservado = 0;
@@ -170,6 +172,30 @@ public class AcaoMestreInput {
 
 	public void setModoAtaque(ModoAtaque modo) {
 		this.modoAtaque = modo;
+		idModoAtaque = modo == ModoAtaque.CORONHADA ? "alternativo" : "principal";
+	}
+
+	public String getIdModoAtaque() {
+		return idModoAtaque;
+	}
+
+	public void setIdModoAtaque(String id) {
+		if (id == null || id.isBlank()) throw new IllegalArgumentException("ID de ataque vazio");
+		idModoAtaque = id;
+		if ("alternativo".equals(id)) modoAtaque = ModoAtaque.CORONHADA;
+		else if (!"principal".equals(id) || modoAtaque == ModoAtaque.CORONHADA) modoAtaque = ModoAtaque.NORMAL;
+	}
+
+	/** Resultado da mesma seleção que alimentou a prévia, por entidade e não por célula ocupada. */
+	public void setMultiplicadoresPorAlvo(Map<Personagem, Double> valores) {
+		for (double valor : valores.values()) {
+			if (!Double.isFinite(valor) || valor <= 0) throw new IllegalArgumentException("Multiplicador inválido");
+		}
+		multiplicadoresPorAlvo = Map.copyOf(valores);
+	}
+
+	public double getMultiplicadorAlvo(Personagem alvo) {
+		return multiplicadoresPorAlvo.getOrDefault(alvo, 1.0);
 	}
 
 	public int getTirosExtras() {

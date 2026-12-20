@@ -1,5 +1,6 @@
 package br.com.dantesrpg.model.habilidades.classe;
 
+import br.com.dantesrpg.model.FabricaCriaturas;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,14 +30,11 @@ public class InvocarGuardiao extends Habilidade {
 			CombatManager manager) {
 		Map<Atributo, Integer> stats = new HashMap<>(conjurador.getAtributosFinais());
 
-		Personagem guardiao = new Personagem("Guardião de " + conjurador.getNome(),
+		Personagem guardiao = FabricaCriaturas.criar("Guardião de " + conjurador.getNome(),
 				new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
-				new br.com.dantesrpg.model.classes.ClassePlaceholder(), 1, stats, conjurador.getVidaMaxima(),
-				conjurador.getPlacarIniciativa());
-
-		guardiao.setFaccao(conjurador.getFaccao());
-		guardiao.setPosX(alvoX);
-		guardiao.setPosY(alvoY);
+				new br.com.dantesrpg.model.classes.ClassePlaceholder(), stats, conjurador.getVidaMaxima(),
+				conjurador.getPlacarIniciativa(),
+				conjurador.getFaccao(), alvoX, alvoY);
 
 		br.com.dantesrpg.model.items.equipamentos.ArmaMelee espadinha = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("Espada Do Guardião",
 				"Espada", "Espada Fodator 1.0", Raridade.EPICO, 0, 10, 1, Atributo.FORCA, 115, 2);

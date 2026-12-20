@@ -20,34 +20,29 @@ public class InvocarImp extends Habilidade {
 	public void executar(Personagem conjurador, int alvoX, int alvoY, List<Personagem> alvos, EstadoCombate estado,
 			CombatManager manager) {
 
-		// Criação do Tentáculo
+		var mapa = manager.getMainController().getMapController();
+		if (mapa != null && mapa.getEfeitoNoSolo(alvoX, alvoY) == null) {
+			estado.getCombatentes().add(criarDiabrete(conjurador, alvoX, alvoY));
+			manager.getMainController().atualizarInterfaceTotal();
+		}
+	}
+
+	static Personagem criarDiabrete(Personagem conjurador, int alvoX, int alvoY) {
 		Map<Atributo, Integer> stats = new HashMap<>();
 		for (Atributo a : Atributo.values())
 			stats.put(a, 1);
 		stats.put(Atributo.FORCA, 6); // Dano razoável
 
-		Personagem tentaculo = new Personagem("Diabrete", new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
-				new br.com.dantesrpg.model.classes.ClassePlaceholder(), 1, stats, 40, 5);
-
-		tentaculo.setFaccao(conjurador.getFaccao());
-		tentaculo.setPosX(alvoX); // Spawna onde clicou
-		tentaculo.setPosY(alvoY);
+		Personagem diabrete = FabricaCriaturas.criar("Diabrete", new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
+				new br.com.dantesrpg.model.classes.ClassePlaceholder(), stats, 40, 5,
+				conjurador.getFaccao(), alvoX, alvoY);
 
 		br.com.dantesrpg.model.items.equipamentos.ArmaMelee chicote = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("Chicote de prazer", "chicote",
 				"toma safada, pirocada de bandido", Raridade.COMUM, 0, 6, 1, Atributo.FORCA, 80, 2);
 		chicote.setTipoAlvo(TipoAlvo.INDIVIDUAL);
-		tentaculo.setArmaEquipada(chicote);
-
-		// Adiciona ao combate
-		if (manager.getMainController().getMapController() != null) {
-			// Verifica se a célula exata está livre, senão procura perto
-			if (manager.getMainController().getMapController().getEfeitoNoSolo(alvoX, alvoY) == null) { // simplificação
-				estado.getCombatentes().add(tentaculo);
-				tentaculo.setContadorTU(conjurador.getContadorTU() + 50);
-				manager.getMainController().atualizarInterfaceTotal();
-				System.out.println(">>> Tentáculo surgiu!");
-			}
-		}
+		diabrete.setArmaEquipada(chicote);
+		diabrete.setContadorTU(conjurador.getContadorTU() + 50);
+		return diabrete;
 	}
 
 	@Override

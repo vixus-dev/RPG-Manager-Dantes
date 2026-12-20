@@ -11,6 +11,7 @@ import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.ModoAtaque;
+import br.com.dantesrpg.model.combat.ModoAtaqueArma;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import br.com.dantesrpg.model.racas.Marionette;
 import br.com.dantesrpg.model.racas.HalfAngel;
@@ -59,9 +60,8 @@ public class DamageCalculator {
 			}
 			return (int) Math.ceil(Math.max(0.0, acumulado));
 		}
-		if (ator.getArmaEquipada() == null)
-			return 0;
-		Arma arma = ator.getArmaEquipada();
+		Arma arma = ator.armaParaHabilidade(habilidade);
+		if (arma == null) return 0;
 
 		double multiplicadorHabilidade = 1.0;
 		if (habilidade != null) {
@@ -139,14 +139,21 @@ public class DamageCalculator {
 
 		boolean isAtaqueBasico = habilidade == null;
 		int ticksHabilidade = isAtaqueBasico ? 0 : habilidade.getTicksModificados(ator, input);
-		boolean estavaEmStealth = processarStealthInicial(ator);
-		boolean isTiroEspecial = processarTiroEspecial(ator);
 		List<Arma> armasDaAcao = resolverArmasDaAcao(ator, arma, habilidade, input);
 		if (armasDaAcao.isEmpty()) {
 			System.out.println(ator.getNome() + " esta desarmado!");
 			return;
 		}
 		Arma armaPrincipal = armasDaAcao.get(0);
+		// Espada de Mil Sóis também usa os ticks da arma, mas não seleciona um modo básico.
+		ModoAtaqueArma modo = null;
+		if (isAtaqueBasico) {
+			modo = tipoAcaoDano == TipoAcao.ATAQUE_BASICO
+					? armaPrincipal.getModoAtaque(input.getIdModoAtaque())
+					: ModoAtaqueArma.legado(armaPrincipal, false);
+		}
+		boolean estavaEmStealth = processarStealthInicial(ator);
+		boolean isTiroEspecial = processarTiroEspecial(ator);
 
 		Map<Personagem, List<DamageEvent>> matrizDeDanos = new LinkedHashMap<>();
 
@@ -157,7 +164,6 @@ public class DamageCalculator {
 				: -1.0;
 
 		boolean isModoCoronhada = (input.getModoAtaque() == ModoAtaque.CORONHADA);
-		double multiplicadorAtaqueAlternativo = armaPrincipal.getMultiplicadorAtaqueAlternativoBasico();
 
 		int tirosExtrasSolicitados = input.getTirosExtras();
 		Map<Arma, Integer> tirosExtrasPorArma = new HashMap<>();
@@ -222,7 +228,11 @@ public class DamageCalculator {
 			}
 
 			if (isAtaqueBasico) {
+				double fatorArea = modo.areas().size() == 1
+						? modo.areas().getFirst().multiplicador() : input.getMultiplicadorAlvo(alvo);
+				double fatorAtaque = modo.multiplicador() * fatorArea;
 				for (Arma armaDoTick : armasDaAcao) {
+					ModoAtaqueArma modoDoTick = armaDoTick == armaPrincipal ? modo : null;
 					int baseTicksDaArma = Math.max(1, armaDoTick.getTicksDeDano());
 					for (int i = 0; i < baseTicksDaArma; i++) {
 						double modModo = 1.0;
@@ -230,10 +240,7 @@ public class DamageCalculator {
 							modModo = 0.75;
 						if (input.getModoAtaque() == ModoAtaque.FORTE)
 							modModo = 1.25;
-						if (isModoCoronhada)
-							modModo = multiplicadorAtaqueAlternativo;
-
-						double multiplicadorFinal = multiplicadorHabilidade * modModo;
+						double multiplicadorFinal = multiplicadorHabilidade * modModo * fatorAtaque;
 
 						Boolean criticoManual = (input != null) ? input.getCriticoManual() : null;
 						ResultadoCritico resultadoCritico = calcularModificadorCritico(ator, rolagemDadoAtributo,
@@ -251,10 +258,10 @@ public class DamageCalculator {
 						String labelTick = (armasDaAcao.size() > 1 || baseTicksDaArma > 1)
 								? "Hit - " + armaDoTick.getNome() + (baseTicksDaArma > 1 ? " (" + (i + 1) + ")" : "")
 								: "Ataque";
-						labelTick = prefixoArea + labelTick;
+						labelTick = prefixoArea + (modo.legado() ? "" : modo.nome() + " · ") + labelTick;
 
 						eventosDoAlvo.add(criarEventoDano(danoLiquido, labelTick, isCrit, ator, alvo, armaDoTick, input, estado,
-								isTiroEspecial, multiplicadorHabilidade));
+								isTiroEspecial, multiplicadorHabilidade, modoDoTick));
 
 						// Eco (Combo)
 						if (ator.getEfeitosAtivos().containsKey("Combo!") && !ComboUtils.isPermanente(ator)) {
@@ -269,7 +276,7 @@ public class DamageCalculator {
 
 					int extras = tirosExtrasPorArma.getOrDefault(armaDoTick, 0);
 					if (extras > 0) {
-						double danoBaseRajada = calcularDanoFinalTick(ator, armaDoTick, rolagemDadoAtributo, alvo, estado, input, 1.0,
+						double danoBaseRajada = calcularDanoFinalTick(ator, armaDoTick, rolagemDadoAtributo, alvo, estado, input, fatorAtaque,
 								1.0, fatorSorte, isTiroEspecial);
 						double danoRajadaUnitario = danoBaseRajada * 0.25;
 
@@ -289,7 +296,7 @@ public class DamageCalculator {
 							labelRajada = prefixoArea + labelRajada;
 
 							eventosDoAlvo.add(criarEventoDano(danoLiquidoRajada, labelRajada, isCritRajada, ator, alvo,
-									armaDoTick, input, estado, isTiroEspecial, multiplicadorHabilidade));
+									armaDoTick, input, estado, isTiroEspecial, multiplicadorHabilidade, modoDoTick));
 
 							// Eco (Combo)
 							if (ator.getEfeitosAtivos().containsKey("Combo!") && !ComboUtils.isPermanente(ator)) {
@@ -318,7 +325,7 @@ public class DamageCalculator {
 
 					String labelTick = prefixoArea + ((ticksBase > 1) ? "Hit " + (i + 1) : "Ataque");
 					eventosDoAlvo.add(criarEventoDano(danoLiquido, labelTick, isCrit, ator, alvo, armaPrincipal, input, estado,
-							isTiroEspecial, multiplicadorHabilidadeAlvo));
+							isTiroEspecial, multiplicadorHabilidadeAlvo, null));
 
 					// Eco (Combo)
 					if (ator.getEfeitosAtivos().containsKey("Combo!") && !ComboUtils.isPermanente(ator)) {
@@ -366,7 +373,7 @@ public class DamageCalculator {
 			double danoLiquido = aplicarReducaoArmadura(danoBruto, ator, alvo, estado, arma);
 			List<DamageEvent> eventos = new ArrayList<>();
 			eventos.add(criarEventoDano(danoLiquido, "DeadEye", true, ator, alvo, arma, input, estado,
-					isTiroEspecial, habilidade.getMultiplicadorDeDano()));
+					isTiroEspecial, habilidade.getMultiplicadorDeDano(), null));
 					
 			// Eco (Combo)
 			if (ator.getEfeitosAtivos().containsKey("Combo!") && !ComboUtils.isPermanente(ator)) {
@@ -670,10 +677,10 @@ public class DamageCalculator {
 
 	private DamageEvent criarEventoDano(double danoEstimado, String label, boolean isCritico, Personagem ator,
 			Personagem alvo, Arma arma, AcaoMestreInput input, EstadoCombate estado, boolean isTiroEspecial,
-			double modHab) {
+			double modHab, ModoAtaqueArma modo) {
 		java.util.function.Consumer<Double> onHit = (danoRealPosResolucao) -> {
 			combatManager.getEffectProcessor().processarEfeitosOnHit(ator, alvo, arma, danoRealPosResolucao, estado,
-					isTiroEspecial);
+					isTiroEspecial, modo);
 			combatManager.getEffectProcessor().processarHooksDeSistema(ator, alvo, arma, input, danoRealPosResolucao,
 					estado, modHab, isCritico);
 			if (input != null && input.getHabilidade() != null) {

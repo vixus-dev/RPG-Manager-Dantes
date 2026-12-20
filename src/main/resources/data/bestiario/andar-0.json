@@ -1,0 +1,46 @@
+{
+  "Diabrete": {
+    "nome": "Diabrete",
+    "raca": "Demônio-Menor",
+    "andar": "0",
+    "grau": 0.0,
+    "vida": 25.0,
+    "mana": 1.0,
+    "agilidade": 4.0,
+    "defesa": 1.0,
+    "arma": "Punhos",
+    "xpReward": 5.0,
+    "peso": "leve",
+    "propriedades": [],
+    "poderoso": false
+  },
+  "grupo de diabretes": {
+    "nome": "grupo de diabretes",
+    "raca": "Demônio-Menor",
+    "andar": "0",
+    "grau": 1.0,
+    "vida": 60.0,
+    "mana": 1.0,
+    "agilidade": 5.0,
+    "defesa": 1.0,
+    "arma": "Punhos3x",
+    "xpReward": 15.0,
+    "peso": "leve",
+    "propriedades": [],
+    "poderoso": false
+  },
+  "Filth": {
+    "nome": "Humano Transfigurado",
+    "raca": "Casca-Menor",
+    "andar": "0",
+    "grau": 1.0,
+    "vida": 60.0,
+    "mana": 1.0,
+    "agilidade": 4.0,
+    "defesa": 1.0,
+    "arma": "Punhos",
+    "xpReward": 5.0,
+    "peso": "leve",
+    "poderoso": false
+  }
+}

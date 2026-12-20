@@ -1,9 +1,5 @@
 package br.com.dantesrpg.controller.bestiario;
 
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.lang.reflect.Type;
-import java.nio.charset.StandardCharsets;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -12,9 +8,6 @@ import java.util.Map;
 import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-
-import com.google.gson.Gson;
-import com.google.gson.reflect.TypeToken;
 
 import br.com.dantesrpg.controller.service.CatalogoItensService;
 import br.com.dantesrpg.controller.CombatController;
@@ -26,7 +19,8 @@ import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.PesoEntidade;
 import br.com.dantesrpg.model.racas.RaçaPlaceholder;
 import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
-import br.com.dantesrpg.model.resources.FileLoader;
+import br.com.dantesrpg.model.resources.CatalogoBestiario;
+import br.com.dantesrpg.model.FabricaCriaturas;
 import br.com.dantesrpg.model.util.IdoloUtils;
 import javafx.application.Platform;
 import javafx.scene.control.Alert;
@@ -54,22 +48,7 @@ public class BestiarioSpawnService {
 	}
 
 	public void carregarBestiario() {
-		this.bestiarioDatabase = new HashMap<>();
-		Gson gson = new Gson();
-		String resourcePath = "/data/bestiario.json";
-		try (InputStream is = FileLoader.carregarArquivo(resourcePath)) {
-			if (is == null) {
-				return;
-			}
-			try (InputStreamReader reader = new InputStreamReader(is, StandardCharsets.UTF_8)) {
-				Type mapType = new TypeToken<Map<String, Map<String, Object>>>() {
-				}.getType();
-				this.bestiarioDatabase = gson.fromJson(reader, mapType);
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
-			System.err.println("Erro ao ler bestiario.json:");
-		}
+		this.bestiarioDatabase = CatalogoBestiario.carregar();
 	}
 
 	public Map<String, Map<String, Object>> getBestiarioDatabase() {
@@ -124,7 +103,7 @@ public class BestiarioSpawnService {
 
 		String nomeMaldito = (String) dadosMalditos.getOrDefault("nome", monstro.getNome() + " Maldito");
 		monstro.setNome(aplicarSufixoDeInstancia(monstro.getNome(), nomeMaldito));
-		monstro.setBestiarioId(entradaMaldita.getKey());
+		FabricaCriaturas.aplicarIdentidade(monstro, entradaMaldita.getKey(), dadosMalditos, catalogoItensService::getArma);
 		monstro.setNomeBaseImagem((String) dadosMalditos.getOrDefault("nomeBaseImagem", nomeMaldito));
 
 		String andar = (String) dadosMalditos.getOrDefault("andar", "Não informado");
@@ -281,71 +260,13 @@ public class BestiarioSpawnService {
 			return;
 		}
 
-		Map<String, Object> data = bestiarioDatabase.get(idMonstro);
-		String nomeBase = (String) data.getOrDefault("nome", idMonstro);
-		String nomeBaseImagem = (String) data.getOrDefault("nomeBaseImagem", nomeBase);
-		double vidaBase = ((Number) data.getOrDefault("vida", 10.0)).doubleValue();
-		double mana = ((Number) data.getOrDefault("mana", 0.0)).doubleValue();
-		int agilidade = ((Double) data.getOrDefault("agilidade", 1.0)).intValue();
-		int defesa = ((Double) data.getOrDefault("defesa", 0.0)).intValue();
-		String nomeArma = (String) data.getOrDefault("arma", null);
-		int xpReward = ((Double) data.getOrDefault("xpReward", 0.0)).intValue();
-		int tamanhoX = data.containsKey("tamanhoX") ? ((Number) data.get("tamanhoX")).intValue() : 1;
-		int tamanhoY = data.containsKey("tamanhoY") ? ((Number) data.get("tamanhoY")).intValue() : 1;
-		int segmentos = ((Number) data.getOrDefault("segmentos", 0.0)).intValue();
-		int grau = ((Number) data.getOrDefault("grau", 0.0)).intValue();
-		String pesoStr = (String) data.getOrDefault("peso", "medio_padrao");
-		String andar = (String) data.getOrDefault("andar", "Não informado");
-		double vidaMax = calcularVidaBalanceada(vidaBase, andar);
+		criarEInserir(idMonstro, bestiarioDatabase.get(idMonstro), x, y, estado, false);
+	}
 
-		boolean radiante = Boolean.TRUE.equals(data.get("radiante"));
-		Map<Atributo, Integer> atributos = atributosBase(agilidade);
-		String nomeFinal = definirNomeSpawnado(nomeBase, radiante, estado.getCombatentes());
-
-		String racaStr = (String) data.getOrDefault("raca", "Criatura");
-		Personagem monstro = new Personagem(nomeFinal, criarRaca(idMonstro, racaStr), new ClassePlaceholder(), 1, atributos,
-				vidaMax, 0);
-		monstro.setArmaduraNatural(ArmaduraUtils.calcularPontosParaReducaoPercentual(defesa));
-		monstro.setManaMaxima(mana);
-		monstro.setManaAtual(mana);
-		monstro.setFaccao("INIMIGO");
-		monstro.setAndar(andar);
-		monstro.setBestiarioId(idMonstro);
-		monstro.setNomeBaseImagem(nomeBaseImagem);
-		monstro.setXpReward(xpReward);
-		monstro.setPosX(x);
-		monstro.setPosY(y);
-		monstro.setTamanhoX(tamanhoX);
-		monstro.setTamanhoY(tamanhoY);
-		monstro.setAltura(lerAlturaOpcional(data.get("altura")));
-
-		if (idMonstro.equalsIgnoreCase("Nebrion")) {
-			monstro.setTamanhoX(7);
-			monstro.setTamanhoY(7);
-		}
-
-		aplicarFantasmaNobreMonstro(idMonstro, monstro);
-		monstro.setGrau(grau);
-		monstro.setSegmentosVida(segmentos);
-		monstro.setPesoEntidade(PesoEntidade.fromJsonId(pesoStr));
-		monstro.setPropriedades(lerPropriedades(data));
-		
-		boolean poderoso = data.containsKey("poderoso") && (Boolean) data.get("poderoso");
-		monstro.setPoderoso(poderoso);
-		monstro.setRadiante(radiante);
-		aplicarBalanceamentoDeDano(monstro, andar);
-		
-		equiparArma(monstro, nomeArma, data.containsKey("arma"));
-		aplicarEscudosDePropriedade(monstro, vidaMax);
-
-		monstro.recalcularAtributosEstatisticas();
-		monstro.setVidaAtual(monstro.getVidaMaxima());
-		estado.getCombatentes().add(monstro);
-		monstro.getRaca().onCombatStart(monstro, estado);
-
-		controller.atualizarInterfaceTotal();
-		solicitarAlvoParaBencaoDoIdolo(monstro, estado);
-		System.out.println("SPAWN: " + nomeFinal + " (Segmentos: " + segmentos + ")");
+	public Personagem criarParaSala(String id, int x, int y) {
+		var dados = bestiarioDatabase.get(id);
+		if (dados == null) throw new IllegalArgumentException("ID de bestiário ausente no mapa: " + id);
+		return criarEInserir(id, dados, x, y, getEstado(), false);
 	}
 
 	public void resolverSpawn(String idMonstro, int x, int y) {
@@ -363,6 +284,11 @@ public class BestiarioSpawnService {
 			return;
 		}
 
+		criarEInserir(idMonstro, dadosMonstro, x, y, estado, true);
+	}
+
+	private Personagem criarEInserir(String idMonstro, Map<String, Object> dadosMonstro, int x, int y,
+			EstadoCombate estado, boolean manual) {
 		String nome = (String) dadosMonstro.getOrDefault("nome", idMonstro);
 		String nomeBaseImagem = (String) dadosMonstro.getOrDefault("nomeBaseImagem", nome);
 		double vidaBase = ((Number) dadosMonstro.getOrDefault("vida", 10.0)).doubleValue();
@@ -372,7 +298,6 @@ public class BestiarioSpawnService {
 		int tamanhoX = dadosMonstro.containsKey("tamanhoX") ? ((Number) dadosMonstro.get("tamanhoX")).intValue() : 1;
 		int tamanhoY = dadosMonstro.containsKey("tamanhoY") ? ((Number) dadosMonstro.get("tamanhoY")).intValue() : 1;
 
-		System.out.println("DEBUG JSON KEYS: " + dadosMonstro.keySet());
 		int xp = ((Number) dadosMonstro.getOrDefault("xpReward", 0.0)).intValue();
 		int grau = ((Number) dadosMonstro.getOrDefault("grau", 0.0)).intValue();
 		int segmentos = ((Number) dadosMonstro.getOrDefault("segmentos", 0.0)).intValue();
@@ -384,7 +309,8 @@ public class BestiarioSpawnService {
 			tamanhoX = 7;
 			tamanhoY = 7;
 		}
-		if (idMonstro.startsWith("MinosFase")) {
+		// O mapa usa o porte do preset. O posicionamento manual de Minos usa 24×24.
+		if (manual && idMonstro.startsWith("MinosFase")) {
 			tamanhoX = 24;
 			tamanhoY = 24;
 		}
@@ -394,8 +320,8 @@ public class BestiarioSpawnService {
 		String nomeFinal = definirNomeSpawnado(nome, radiante, estado.getCombatentes());
 
 		String racaStr = (String) dadosMonstro.getOrDefault("raca", "Criatura");
-		Personagem monstro = new Personagem(nomeFinal, criarRaca(idMonstro, racaStr), new ClassePlaceholder(), 1,
-				atributosBase(agilidade), vida, 0);
+		Personagem monstro = FabricaCriaturas.criar(nomeFinal, criarRaca(idMonstro, racaStr),
+				new ClassePlaceholder(), atributosBase(agilidade), vida, 0, "INIMIGO", x, y);
 		monstro.setArmaduraNatural(ArmaduraUtils.calcularPontosParaReducaoPercentual(defesa));
 		monstro.setVidaMaxima(vida);
 		monstro.setVidaAtual(vida);
@@ -404,21 +330,17 @@ public class BestiarioSpawnService {
 		monstro.setXpReward(xp);
 		monstro.setGrau(grau);
 		monstro.setSegmentosVida(segmentos);
-		System.out.println("DEBUG SPAWN: " + nomeFinal + " criado com " + segmentos + " segmentos.");
 
 		monstro.setTamanhoX(tamanhoX);
 		monstro.setTamanhoY(tamanhoY);
 		monstro.setAltura(lerAlturaOpcional(dadosMonstro.get("altura")));
-		monstro.setPosX(x);
-		monstro.setPosY(y);
-		monstro.setFaccao("INIMIGO");
 		monstro.setAndar(andar);
-		monstro.setBestiarioId(idMonstro);
+		FabricaCriaturas.aplicarIdentidade(monstro, idMonstro, dadosMonstro, catalogoItensService::getArma);
 		monstro.setNomeBaseImagem(nomeBaseImagem);
 		monstro.setPropriedades(props);
 		monstro.setPesoEntidade(PesoEntidade.fromJsonId((String) dadosMonstro.getOrDefault("peso", "medio_padrao")));
 		
-		boolean poderoso = dadosMonstro.containsKey("poderoso") && (Boolean) dadosMonstro.get("poderoso");
+		boolean poderoso = Boolean.TRUE.equals(dadosMonstro.get("poderoso"));
 		monstro.setPoderoso(poderoso);
 		monstro.setRadiante(radiante);
 		aplicarBalanceamentoDeDano(monstro, andar);
@@ -436,6 +358,7 @@ public class BestiarioSpawnService {
 		solicitarAlvoParaBencaoDoIdolo(monstro, estado);
 		System.out.println("GM: Monstro spawnado: " + nomeFinal + " [Custom: "
 				+ (this.templateSpawnCustomizado != null) + "]");
+		return monstro;
 	}
 
 	private EstadoCombate getEstado() {

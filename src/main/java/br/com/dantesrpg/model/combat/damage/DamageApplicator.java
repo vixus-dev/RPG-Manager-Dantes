@@ -545,7 +545,7 @@ if (getController() != null)
 				if (alvo instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel) {
 					System.out.println(">>> ESTRUTURA DESTRUÍDA: " + alvo.getNome());
 					if (getController() != null && getController().getMapController() != null) {
-						getController().getMapController().atualizarCelulaParaChao(alvo.getPosX(), alvo.getPosY());
+						getController().getMapController().romperPorDano(alvo.getPosX(), alvo.getPosY());
 					}
 				}
 

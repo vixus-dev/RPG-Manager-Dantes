@@ -128,7 +128,7 @@
                     </VBox>
 
                     <VBox spacing="8.0" styleClass="bestiary-section">
-                        <Label styleClass="header-label" text="Habilidades da Arma" />
+                        <Label styleClass="header-label" text="Habilidades naturais e da arma" />
                         <Label fx:id="lblHabilidadesArma" styleClass="bestiary-weapon-skills" text="Nenhuma" wrapText="true" />
                     </VBox>
 

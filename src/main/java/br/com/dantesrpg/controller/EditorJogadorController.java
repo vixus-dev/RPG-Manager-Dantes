@@ -1,6 +1,7 @@
 package br.com.dantesrpg.controller;
 
 import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.HabilidadesEquipamento;
 import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.items.equipamentos.Grimorio;
@@ -1156,12 +1157,6 @@ public class EditorJogadorController {
             if (a.getPenetracaoArmadura() > 0.0) {
                 sb.append(String.format("Penetração de armadura: %.0f%%\n", a.getPenetracaoArmadura() * 100.0));
             }
-            List<String> habs = a.getHabilidadesConcedidasNomes();
-            if (habs != null) {
-                for (String hab : habs) {
-                    sb.append("Hab: ").append(hab).append("\n");
-                }
-            }
             appendModificadoresStatus(sb, a.getModificadoresStatus());
         } else if (item instanceof Armadura) {
             Armadura a = (Armadura) item;
@@ -1178,12 +1173,6 @@ public class EditorJogadorController {
                     .append(a.getAlvoEfeitoOnDamageTaken())
                     .append(")\n");
             }
-            List<String> habs = a.getHabilidadesConcedidasNomes();
-            if (habs != null) {
-                for (String hab : habs) {
-                    sb.append("Hab: ").append(hab).append("\n");
-                }
-            }
             appendModificadoresAtributo(sb, a.getModificadoresDeAtributo());
             appendModificadoresStatus(sb, a.getModificadoresStatus());
         } else if (item instanceof Amuleto) {
@@ -1191,16 +1180,11 @@ public class EditorJogadorController {
             if (a.getArmaduraBonus() > 0) sb.append("Defesa: +")
                 .append(a.getArmaduraBonus())
                 .append("\n");
-            List<String> habs = a.getHabilidadesConcedidasNomes();
-            if (habs != null) {
-                for (String hab : habs) {
-                    sb.append("Hab: ").append(hab).append("\n");
-                }
-            }
             appendModificadoresAtributo(sb, a.getModificadoresDeAtributo());
             appendModificadoresStatus(sb, a.getModificadoresStatus());
         }
 
+        for (String hab : HabilidadesEquipamento.nomes(item)) sb.append("Hab: ").append(hab).append("\n");
         return sb.toString().trim();
     }
 
@@ -2252,12 +2236,6 @@ public class EditorJogadorController {
                     .append(a.getAlvoEfeitoOnDamageTaken())
                     .append(")\n");
             }
-            if (!a.getHabilidadesConcedidasNomes().isEmpty()) {
-                sb.append("\nHabilidades Concedidas:\n");
-                for (String hab : a.getHabilidadesConcedidasNomes()) {
-                    sb.append("  * ").append(hab).append("\n");
-                }
-            }
             modAtr = a.getModificadoresDeAtributo();
             modStatus = a.getModificadoresStatus();
         } else if (item instanceof Amuleto) {
@@ -2265,12 +2243,6 @@ public class EditorJogadorController {
             if (a.getArmaduraBonus() > 0) sb.append("Defesa: +")
                 .append(a.getArmaduraBonus())
                 .append("\n");
-            if (!a.getHabilidadesConcedidasNomes().isEmpty()) {
-                sb.append("\nHabilidades Concedidas:\n");
-                for (String hab : a.getHabilidadesConcedidasNomes()) {
-                    sb.append("  * ").append(hab).append("\n");
-                }
-            }
             modAtr = a.getModificadoresDeAtributo();
             modStatus = a.getModificadoresStatus();
         } else if (item instanceof Arma) {
@@ -2285,14 +2257,13 @@ public class EditorJogadorController {
                 .append("\n");
             modAtr = a.getModificadoresDeAtributo();
             modStatus = a.getModificadoresStatus();
-            if (!a.getHabilidadesConcedidasNomes().isEmpty()) {
-                sb.append("\nHabilidades:\n");
-                for (String hab : a.getHabilidadesConcedidasNomes()) {
-                    sb.append("  ").append(hab).append("\n");
-                }
-            }
         }
 
+        var habilidades = HabilidadesEquipamento.nomes(item);
+        if (!habilidades.isEmpty()) {
+            sb.append("\nHabilidades Concedidas:\n");
+            for (String hab : habilidades) sb.append("  * ").append(hab).append("\n");
+        }
         if (modAtr != null && !modAtr.isEmpty()) {
             modAtr.forEach((atr, val) -> {
                 sb.append(atr.name().substring(0, 3))
@@ -2492,8 +2463,8 @@ public class EditorJogadorController {
             adicionarLinhaComparacao(diferenca > 0 ? ganhos : perdas, chave,
                 (diferenca > 0 ? "+" : "") + formatarComparacao(diferenca));
         }
-        java.util.Set<String> anteriores = new java.util.TreeSet<>(habilidadesDoItem(equipado));
-        java.util.Set<String> novas = new java.util.TreeSet<>(habilidadesDoItem(atual));
+        java.util.Set<String> anteriores = new java.util.TreeSet<>(HabilidadesEquipamento.nomes(equipado));
+        java.util.Set<String> novas = new java.util.TreeSet<>(HabilidadesEquipamento.nomes(atual));
         java.util.Set<String> ganhas = new java.util.TreeSet<>(novas);
         ganhas.removeAll(anteriores);
         anteriores.removeAll(novas);
@@ -2523,14 +2494,6 @@ public class EditorJogadorController {
         linha.setMinHeight(Region.USE_PREF_SIZE);
         linha.setAlignment(Pos.TOP_LEFT);
         tabela.getChildren().add(linha);
-    }
-
-    private List<String> habilidadesDoItem(Item item) {
-        List<String> habilidades = null;
-        if (item instanceof Arma a) habilidades = a.getHabilidadesConcedidasNomes();
-        else if (item instanceof Armadura a) habilidades = a.getHabilidadesConcedidasNomes();
-        else if (item instanceof Amuleto a) habilidades = a.getHabilidadesConcedidasNomes();
-        return habilidades == null ? List.of() : habilidades;
     }
 
     private String formatarComparacao(double valor) {

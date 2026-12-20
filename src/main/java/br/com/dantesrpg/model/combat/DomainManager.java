@@ -171,6 +171,23 @@ public class DomainManager {
 
 	// ========== CONSULTAS E ISOLAMENTO ==========
 
+	/** A expansão para norte/oeste move também o terreno que voltará ao encerrar o domínio. */
+	public void deslocarTerreno(int dx, int dy) {
+		for (var obj : objetosParedesTemporariamenteOcultas.values()) {
+			obj.setPosX(obj.getPosX()+dx);
+			obj.setPosY(obj.getPosY()+dy);
+		}
+		deslocarChaves(paredesTemporariamenteOcultas, dx, dy);
+		deslocarChaves(objetosParedesTemporariamenteOcultas, dx, dy);
+		deslocarChaves(neveFimbulwinterAplicada, dx, dy);
+	}
+
+	private static <T> void deslocarChaves(Map<CoordenadaMapa,T> dados, int dx, int dy) {
+		var antigos = new LinkedHashMap<>(dados);
+		dados.clear();
+		antigos.forEach((c,v) -> dados.put(new CoordenadaMapa(c.x()+dx, c.y()+dy), v));
+	}
+
 	public Map<String, Dominio> getDominiosAtivos() {
 		DomainMapPort port = getMapPort();
 		return port != null ? port.getDominiosAtivos() : Collections.emptyMap();
@@ -709,7 +726,7 @@ public class DomainManager {
 		for (Dominio dom : port.getDominiosAtivos().values()) {
 			if (dom != null && dom.isGrau1()) {
 				for (CoordenadaMapa coord : dom.getCoordenadasInteriorEDivisa()) {
-					if (mapa.contem(coord.x(), coord.y())) {
+					if (mapa.contem(coord.x(), coord.y()) && !mapa.foraDasSalas(coord.x(), coord.y())) {
 						coordsOcultasAtuais.add(coord);
 					}
 				}

@@ -347,6 +347,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
             List<GeometriaTabuleiro.Celula> copia=new ArrayList<>();
             for(int x=bloco.x()*16;x<Math.min(estado.getLargura(),bloco.x()*16+16);x++)
                 for(int y=bloco.y()*16;y<Math.min(estado.getAltura(),bloco.y()*16+16);y++) {
+                    if (estado.semSuperficie(x,y)) continue;
                     List<String> marcas=new ArrayList<>(estado.getMarcas(x,y));
                     marcas.addAll(resolverMarcasEfeitoSolo(x, y));
                     Set<String> cssOcultos = cssDominioOcultoPorCelula.get(Dominio.coordKey(x, y));
@@ -417,7 +418,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     }
 
     private boolean paredeVisual(int x,int y) {
-        return estado.contem(x,y) && estado.isParede(x,y)
+        return estado.contem(x,y) && !estado.semSuperficie(x,y) && estado.isParede(x,y)
                 && !celulasParedesConvertidas.contains(Dominio.coordKey(x, y));
     }
     private MeshView criarMalha(GeometriaTabuleiro.Dados d) {
@@ -876,6 +877,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
             if (!estado.contem(x, y)) {
                 continue;
             }
+            if (estado.semSuperficie(x,y)) continue;
             List<String> marcas = new ArrayList<>(estado.getMarcas(x, y));
             marcas.addAll(resolverMarcasEfeitoSolo(x, y));
             Set<String> cssOcultos = cssDominioOcultoPorCelula.get(key);
@@ -1131,12 +1133,14 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         token.setManaged(false); token.setPickOnBounds(false); token.setUserData(p);
         token.setOnMouseClicked(e -> {
             if(!arrastou && (modoArremessoAtivo.getAsBoolean() || !e.isAltDown())
-                    && !e.isControlDown() && e.getButton()!=MouseButton.MIDDLE)
-                clique.accept(new CoordenadaMapa(p.getPosX(),p.getPosY()),e);
+                    && !e.isControlDown() && e.getButton()!=MouseButton.MIDDLE) {
+                CoordenadaMapa coord = resolverCoordenadaPersonagem(p);
+                if (coord != null) clique.accept(coord, e);
+            }
             e.consume();
         });
         token.setOnMouseEntered(e -> {
-            ultimoHover=new CoordenadaMapa(p.getPosX(),p.getPosY()); hover.accept(ultimoHover);
+            ultimoHover=resolverCoordenadaPersonagem(p); hover.accept(ultimoHover);
         });
         token.getStyleClass().add("mapa3d-token");
         pecas.getChildren().add(g); legendas.getChildren().add(token);
@@ -1547,7 +1551,7 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
     public CoordenadaMapa coordenada(MouseEvent evento) {
         PickResult r=evento.getPickResult(); if(r==null || r.getIntersectedNode()==null)return null;
         Object objeto=r.getIntersectedNode().getUserData();
-        if(objeto instanceof Personagem p)return new CoordenadaMapa(p.getPosX(),p.getPosY());
+        if(objeto instanceof Personagem p)return resolverCoordenadaPersonagem(p, r);
         if(objeto instanceof String s && s.startsWith("dominio-esfera-exterior:")) {
             String domId = s.substring("dominio-esfera-exterior:".length());
             Dominio dom = buscarDominioGrau1PorId(domId);
@@ -1558,6 +1562,83 @@ public final class RenderizadorMapa3D implements RenderizadorMapa {
         if(objeto instanceof GeometriaTabuleiro.Dados d && r.getIntersectedFace()>=0
                 && r.getIntersectedFace()<d.coordenadasFaces().size()) return d.coordenadasFaces().get(r.getIntersectedFace());
         return null;
+    }
+
+    private CoordenadaMapa resolverCoordenadaPersonagem(Personagem p, PickResult r) {
+        if (p == null) {
+            return null;
+        }
+        int minX = p.getPosX();
+        int minY = p.getPosY();
+        int maxX = minX + Math.max(1, p.getTamanhoX()) - 1;
+        int maxY = minY + Math.max(1, p.getTamanhoY()) - 1;
+
+        if (r != null) {
+            Point3D ptPecas = converterParaEspacoPecas(r.getIntersectedNode(), r.getIntersectedPoint());
+            if (ptPecas != null && Double.isFinite(ptPecas.getX()) && Double.isFinite(ptPecas.getZ())) {
+                int cx = Math.max(minX, Math.min(maxX, (int) Math.floor(ptPecas.getX())));
+                int cy = Math.max(minY, Math.min(maxY, (int) Math.floor(ptPecas.getZ())));
+                if (dominioFocoInterior == null || dominioFocoInterior.contemCoordenada(cx, cy)) {
+                    return new CoordenadaMapa(cx, cy);
+                }
+                return resolverCoordenadaPersonagemNoDominio(p, dominioFocoInterior, cx, cy);
+            }
+        }
+        return resolverCoordenadaPersonagem(p);
+    }
+
+    private CoordenadaMapa resolverCoordenadaPersonagem(Personagem p) {
+        if (p == null) {
+            return null;
+        }
+        if (dominioFocoInterior != null) {
+            Personagem ativo = ator != null ? ator.get() : null;
+            double refX = (ativo != null && dominioFocoInterior.contemPersonagem(ativo))
+                    ? ativo.getPosX() + (Math.max(1, ativo.getTamanhoX()) - 1) / 2.0
+                    : dominioFocoInterior.getCentroX();
+            double refY = (ativo != null && dominioFocoInterior.contemPersonagem(ativo))
+                    ? ativo.getPosY() + (Math.max(1, ativo.getTamanhoY()) - 1) / 2.0
+                    : dominioFocoInterior.getCentroY();
+            return resolverCoordenadaPersonagemNoDominio(p, dominioFocoInterior, refX, refY);
+        }
+        return new CoordenadaMapa(p.getPosX(), p.getPosY());
+    }
+
+    private CoordenadaMapa resolverCoordenadaPersonagemNoDominio(Personagem p, Dominio dom, double refX, double refY) {
+        int minX = p.getPosX();
+        int minY = p.getPosY();
+        int maxX = minX + Math.max(1, p.getTamanhoX()) - 1;
+        int maxY = minY + Math.max(1, p.getTamanhoY()) - 1;
+        CoordenadaMapa melhor = null;
+        double menorDist2 = Double.POSITIVE_INFINITY;
+        for (int x = minX; x <= maxX; x++) {
+            for (int y = minY; y <= maxY; y++) {
+                if (!dom.contemCoordenada(x, y)) {
+                    continue;
+                }
+                double dx = x - refX;
+                double dy = y - refY;
+                double dist2 = dx * dx + dy * dy;
+                if (dist2 < menorDist2) {
+                    menorDist2 = dist2;
+                    melhor = new CoordenadaMapa(x, y);
+                }
+            }
+        }
+        return melhor != null ? melhor : new CoordenadaMapa(minX, minY);
+    }
+
+    private Point3D converterParaEspacoPecas(Node node, Point3D pt) {
+        if (node == null || pt == null) {
+            return null;
+        }
+        Point3D atual = pt;
+        Node cursor = node;
+        while (cursor != null && cursor != pecas) {
+            atual = cursor.localToParent(atual);
+            cursor = cursor.getParent();
+        }
+        return cursor == pecas ? atual : null;
     }
 
     private Dominio buscarDominioGrau1PorId(String id) {

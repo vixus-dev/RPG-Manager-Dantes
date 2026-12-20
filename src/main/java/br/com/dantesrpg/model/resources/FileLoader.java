@@ -26,6 +26,7 @@ public class FileLoader {
 	private static volatile List<String> diretoriosDevValidos = null;
 
 	public static void limparCaches() {
+		diretoriosDevValidos = null;
 		CACHE_LISTAGEM.clear();
 	}
 

@@ -93,7 +93,7 @@ public final class LadinoUtils {
 			return false;
 		}
 
-		if (alvo.isRadiante() || alvo.isPoderoso()) {
+		if (ClassificacaoCriatura.ehChefeOuCampeao(alvo::temTagCriatura) || alvo.isRadiante() || alvo.isPoderoso()) {
 			return true;
 		}
 

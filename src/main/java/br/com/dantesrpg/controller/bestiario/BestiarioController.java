@@ -1,7 +1,5 @@
 package br.com.dantesrpg.controller.bestiario;
 
-import java.io.File;
-import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -10,9 +8,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-
+import br.com.dantesrpg.model.resources.CatalogoBestiario;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.controller.map.render3d.RenderizadorMapa3D;
 import br.com.dantesrpg.model.items.equipamentos.Arma;
@@ -203,7 +199,7 @@ public class BestiarioController {
 		comboFiltroGrau.getSelectionModel().selectFirst();
 
 		List<String> andares = bestiarioData.values().stream()
-				.map(this::lerAndar)
+				.flatMap(dados -> CatalogoBestiario.andares(dados).stream())
 				.distinct()
 				.sorted()
 				.collect(Collectors.toList());
@@ -232,13 +228,12 @@ public class BestiarioController {
 			String nome = ((String) data.getOrDefault("nome", "")).toLowerCase();
 			String raca = (String) data.getOrDefault("raca", "");
 			int grau = lerNumero(data, "grau", 0).intValue();
-			String andar = lerAndar(data);
 
 			boolean matchNome = nome.contains(busca) || entry.getKey().toLowerCase().contains(busca);
 			boolean matchRaca = racaFiltro == null || racaFiltro.equals("Todas") || raca.equals(racaFiltro);
 			boolean matchGrau = grauFiltro == null || grauFiltro.equals("Todos")
 					|| String.valueOf(grau).equals(grauFiltro);
-			boolean matchAndar = andarFiltro == null || andarFiltro.equals("Todos") || andar.equals(andarFiltro);
+			boolean matchAndar = andarFiltro == null || andarFiltro.equals("Todos") || CatalogoBestiario.disponivel(data, andarFiltro);
 
 			return matchNome && matchRaca && matchGrau && matchAndar;
 		}).map(Map.Entry::getKey)
@@ -303,7 +298,8 @@ public class BestiarioController {
 	private Map<String, Object> coletarDadosDoFormulario() {
 		limparErrosFormulario();
 		List<String> erros = new ArrayList<>();
-		Map<String, Object> dados = new HashMap<>();
+		Map<String, Object> dados = new HashMap<>(bestiarioData.getOrDefault(idSelecionado, Map.of()));
+		dados.remove("altura");
 		String idBase = (idSelecionado != null) ? idSelecionado : "CustomMob";
 
 		dados.put("id", idBase);
@@ -686,23 +682,20 @@ public class BestiarioController {
 	}
 
 	private void atualizarHabilidadesArma(String nomeArma) {
-		if (nomeArma == null || nomeArma.isEmpty()) {
-			lblHabilidadesArma.setText("Nenhuma (Desarmado)");
-			return;
+		List<String> linhas = new ArrayList<>();
+		if (idSelecionado != null && bestiarioData.get(idSelecionado) != null
+				&& bestiarioData.get(idSelecionado).get("habilidadesNaturais") instanceof List<?> naturais) {
+			for (Object id : naturais) linhas.add(id + " (natural)");
 		}
-
-		br.com.dantesrpg.model.Item item = mainController.getItem(nomeArma);
-		if (item instanceof Arma) {
-			Arma arma = (Arma) item;
-			List<String> habs = arma.getHabilidadesConcedidasNomes();
-			if (habs != null && !habs.isEmpty()) {
-				lblHabilidadesArma.setText(String.join("\n", habs));
+		if (nomeArma != null && !nomeArma.isEmpty()) {
+			if (mainController.getItem(nomeArma) instanceof Arma arma) {
+				List<String> concedidas = arma.getHabilidadesConcedidasNomes();
+				if (concedidas != null) linhas.addAll(concedidas);
 			} else {
-				lblHabilidadesArma.setText("Nenhuma");
+				linhas.add("Arma não encontrada no banco de dados.");
 			}
-		} else {
-			lblHabilidadesArma.setText("Arma não encontrada no banco de dados.");
 		}
+		lblHabilidadesArma.setText(linhas.isEmpty() ? "Nenhuma" : String.join("\n", linhas));
 	}
 
 	@FXML
@@ -712,14 +705,9 @@ public class BestiarioController {
 		}
 
 		try {
-			Map<String, Object> data = bestiarioData.get(idSelecionado);
-			Map<String, Object> dadosFormulario = coletarDadosDoFormulario();
-			if (!dadosFormulario.containsKey("altura")) {
-				data.remove("altura");
-			}
-			data.putAll(dadosFormulario);
-
-			salvarJsonNoDisco();
+			Map<String, Object> dados = coletarDadosDoFormulario();
+			CatalogoBestiario.salvar(idSelecionado, dados);
+			bestiarioData.put(idSelecionado, dados);
 
 			Alert alert = new Alert(Alert.AlertType.INFORMATION, "Monstro salvo com sucesso!");
 			alert.show();
@@ -731,27 +719,6 @@ public class BestiarioController {
 		} catch (Exception e) {
 			Alert alert = new Alert(Alert.AlertType.ERROR, "Erro ao salvar: " + e.getMessage());
 			alert.show();
-		}
-	}
-
-	private void salvarJsonNoDisco() {
-		try {
-			Gson gson = new GsonBuilder().setPrettyPrinting().create();
-			String projectPath = System.getProperty("user.dir");
-			File file = new File(projectPath + "/src/main/resources/data/bestiario.json");
-
-			if (!file.getParentFile().exists()) {
-				file = new File("data/bestiario.json");
-				file.getParentFile().mkdirs();
-			}
-
-			try (FileWriter writer = new FileWriter(file, java.nio.charset.StandardCharsets.UTF_8)) {
-				gson.toJson(bestiarioData, writer);
-				System.out.println("BESTIÁRIO: Arquivo atualizado em " + file.getAbsolutePath());
-			}
-		} catch (Exception e) {
-			e.printStackTrace();
-			throw new RuntimeException("Falha de IO ao salvar JSON");
 		}
 	}
 

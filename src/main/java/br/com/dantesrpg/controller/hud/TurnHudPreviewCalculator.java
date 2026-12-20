@@ -194,6 +194,13 @@ public final class TurnHudPreviewCalculator {
 	public static List<TargetDamagePreview> calcularDanoRealistaAlvos(Personagem ator, Habilidade habilidade,
 			Arma armaPrincipal, int danoBasePorImpacto, List<Personagem> alvos, EstadoCombate estado,
 			CombatManager combatManager) {
+		return calcularDanoRealistaAlvos(ator, habilidade, armaPrincipal, danoBasePorImpacto,
+				alvos, estado, combatManager, Map.of());
+	}
+
+	public static List<TargetDamagePreview> calcularDanoRealistaAlvos(Personagem ator, Habilidade habilidade,
+			Arma armaPrincipal, int danoBasePorImpacto, List<Personagem> alvos, EstadoCombate estado,
+			CombatManager combatManager, Map<Personagem, Double> multiplicadores) {
 		if (alvos == null || alvos.isEmpty()) {
 			return List.of();
 		}
@@ -212,7 +219,7 @@ public final class TurnHudPreviewCalculator {
 		for (Map.Entry<Personagem, Integer> entry : impactosPorAlvo.entrySet()) {
 			Personagem alvo = entry.getKey();
 			int impactos = entry.getValue();
-			double danoBruto = Math.max(0, danoBasePorImpacto) * impactos;
+			double danoBruto = Math.max(0, danoBasePorImpacto) * multiplicadores.getOrDefault(alvo, 1.0) * impactos;
 
 			double danoAposReducoes = calc != null
 					? calc.aplicarReducaoArmadura(danoBruto, ator, alvo, estado, armaPrincipal)

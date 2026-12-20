@@ -28,8 +28,8 @@ public class Dominio {
 	private final String id; // Ex: "ringue_alexei", "dominio_lyria", "fusao_abc"
 	private final String nomeEfeito; // Nome do Efeito no personagem (ex: "Ringue da Vontade")
 	private final Personagem dono; // null para domínios fundidos
-	private final int centroX;
-	private final int centroY;
+	private int centroX;
+	private int centroY;
 	private final int raio; // Para 7x7 = raio 3
 	private final String cssClass; // Classe CSS para estilização visual
 	private TipoDominio tipo = TipoDominio.DOMINIO;
@@ -185,6 +185,16 @@ public class Dominio {
 	}
 
 	/** Verifica se a coordenada (x, y) está dentro deste domínio. O(1). */
+	public void deslocarOrigem(int dx, int dy) {
+		centroX += dx;
+		centroY += dy;
+		Set<Long> novas = new HashSet<>();
+		for (long chave : coordenadas)
+			novas.add(coordKey((int) (chave >> 32) + dx, (int) chave + dy));
+		coordenadas.clear();
+		coordenadas.addAll(novas);
+	}
+
 	public boolean contemCoordenada(int x, int y) {
 		return coordenadas.contains(coordKey(x, y));
 	}

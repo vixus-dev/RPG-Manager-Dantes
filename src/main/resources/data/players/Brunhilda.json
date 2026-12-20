@@ -14,7 +14,7 @@
     "TOPOR": 10
   },
   "escudoSangueAtual": 0.0,
-  "pontosParaDistribuir": 0,
+  "pontosParaDistribuir": 8,
   "escudoNormalAtual": 0.0,
   "carteira": {
     "prata": 0,
@@ -22,8 +22,8 @@
     "bronze": 10000
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 37.0,
-  "contadorTU": 0,
+  "vidaAtual": 305.0,
+  "contadorTU": 3,
   "fantasmaNobre": "Fimbulwinter",
   "armaduraEquipada": "Armadura Leviatã",
   "armaEquipada": "Machado Jötunbani",
@@ -38,7 +38,7 @@
     "Cajado Eólico da Luxúria": 1,
     "Rifle Submersível XM-12": 1
   },
-  "xpAtual": 2100,
+  "xpAtual": 0,
   "vidaMaximaBase": 55.0,
   "classe": "Barbaro",
   "corrupcao": {
@@ -51,14 +51,14 @@
   "RaçaV2": true,
   "segmentos": 0,
   "grau": 0,
-  "posX": 11,
-  "posY": 8,
+  "posX": 13,
+  "posY": 13,
   "vidas": 0,
   "amuleto2": "Colar de Tinta Seca",
   "amuleto1": "Medalhão da Promessa",
-  "manaAtual": 3.0,
+  "manaAtual": 14.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Orc",
-  "nivel": 10,
+  "nivel": 11,
   "wieldingMaximo": 2
 }

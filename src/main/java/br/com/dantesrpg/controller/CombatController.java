@@ -36,6 +36,7 @@ import java.util.Optional;
 
 // Imports do seu Model
 import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.DistribuicaoEquipamentos;
 import br.com.dantesrpg.model.*;
 import br.com.dantesrpg.model.classes.ClassePlaceholder;
 import br.com.dantesrpg.model.classes.Alquimista;
@@ -999,8 +1000,16 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 
 	// Chamado pelo MapController quando seleciona área
 	public void adicionarAlvosArea(List<Personagem> alvos, int x, int y) {
+		adicionarAlvosArea(alvos, x, y, Map.of());
+	}
+
+	public void preverImpactosArma(Map<Personagem, Double> impactos) {
+		if (detailedTurnHudController != null) detailedTurnHudController.preverImpactosArma(impactos);
+	}
+
+	public void adicionarAlvosArea(List<Personagem> alvos, int x, int y, Map<Personagem, Double> impactos) {
 		if (detailedTurnHudController != null) {
-			detailedTurnHudController.adicionarAlvosArea(alvos, x, y);
+			detailedTurnHudController.adicionarAlvosArea(alvos, x, y, impactos);
 
 			// REABRE A HUD
 			if (detailedTurnHudStage != null) {
@@ -1170,6 +1179,7 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 	}
 
 	public void atualizarInterfaceAposMorte() {
+		if (getPrimaryMap() != null) getPrimaryMap().atualizarVitoriasSalas();
 		popularListasDeCombatentes();
 		atualizarTimelineTU();
 	}
@@ -1206,6 +1216,10 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 		return catalogoItensService.getItem(tipoItem, bestiarioDatabase);
 	}
 
+	public DistribuicaoEquipamentos getDistribuicaoEquipamentos() {
+		return catalogoItensService.getDistribuicaoEquipamentos();
+	}
+
 	private void loadBestiarioDatabase() {
 		bestiarioSpawnService.carregarBestiario();
 		this.bestiarioDatabase = bestiarioSpawnService.getBestiarioDatabase();
@@ -1213,6 +1227,10 @@ mapaCombateCoordinator.encerrarEmprestimosOvertime();
 
 	public void entrarModoSpawnMultiploCustom(Map<String, Object> dadosCustom, int quantidade) {
 		bestiarioSpawnService.entrarModoSpawnMultiploCustom(dadosCustom, quantidade);
+	}
+
+	public Personagem criarParaSala(String id, int x, int y) {
+		return bestiarioSpawnService.criarParaSala(id, x, y);
 	}
 
 	public void spawnarMonstro(String idMonstro, int x, int y) {

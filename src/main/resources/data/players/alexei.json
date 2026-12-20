@@ -1,6 +1,6 @@
 {
   "iniciativaBase": 36,
-  "pecado": 48,
+  "pecado": 46,
   "atributosBase": {
     "FORCA": 20,
     "PERCEPCAO": 20,
@@ -14,16 +14,16 @@
     "TOPOR": 8
   },
   "escudoSangueAtual": 0.0,
-  "pontosParaDistribuir": 0,
+  "pontosParaDistribuir": 3,
   "escudoNormalAtual": 0.0,
   "armaOverclock": 1,
   "carteira": {
     "prata": 64,
     "ouro": 0,
-    "bronze": 27308
+    "bronze": 17608
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 19.2,
+  "vidaAtual": 144.24592905915497,
   "contadorTU": 2,
   "fantasmaNobre": "RingOfTheUndyingWill",
   "armaduraEquipada": "Exoesqueleto Oceânico",
@@ -32,8 +32,8 @@
     "Armadura de Mergulho": 1,
     "Espada Atômica": 1,
     "Souna, o Chicote do Primeiro Desejo": 1,
-    "Besta Pesada": 1,
     "Seixo da Absolvição": 1,
+    "Agua Benta": 5,
     "Núcleo Abissal": 1,
     "MoedaDeAjuda": 1
   },
@@ -52,20 +52,20 @@
   "nome": "Alexei",
   "segmentos": 0,
   "grau": 2,
-  "posX": 4,
-  "posY": 4,
+  "posX": 15,
+  "posY": 11,
   "vidas": 3,
   "amuleto2": "Anel Esofágico",
   "amuleto1": "Medalhão da Promessa SHINY",
   "manaAtual": 6.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Humano",
-  "nivel": 10,
+  "nivel": 11,
   "racaData": {
-    "contratoAtivoDividaRestante": 0.0,
+    "contratoAtivoDividaRestante": 15.754070940845022,
     "estadoEmprestimo": "NENHUM",
     "vidaNegativaAcumulada": 0.0,
-    "contratoAtivoValorTotal": 0.0,
+    "contratoAtivoValorTotal": 15.754070940845022,
     "filaContratos": []
   },
   "wieldingMaximo": 2

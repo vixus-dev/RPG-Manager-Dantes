@@ -609,8 +609,9 @@ public class DiceInputsBuilder {
 			return Atributo.PERCEPCAO;
 		}
 		Atributo atr = Atributo.FORCA;
-		if (ator.getArmaEquipada() != null) {
-			atr = ator.getArmaEquipada().getAtributoMultiplicador();
+		var arma = ator.armaParaHabilidade(hab);
+		if (arma != null) {
+			atr = arma.getAtributoMultiplicador();
 		}
 		if (hab instanceof br.com.dantesrpg.model.habilidades.classe.WhaWhaSolo
 				|| hab instanceof br.com.dantesrpg.model.habilidades.classe.DistortedSolo

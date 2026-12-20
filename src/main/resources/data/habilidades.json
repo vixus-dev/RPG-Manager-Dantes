@@ -1,0 +1,77 @@
+{
+  "Bola de Fogo": {
+    "descricao": "Causa 100% de dano em uma área circular de tamanho 4, com alcance 3.",
+    "custoMana": 2, "custoTU": 120, "nivelNecessario": 1,
+    "multiplicadorDeDano": 1, "ticksDeDano": 1, "afetaAliados": true,
+    "area": {"tipoAlvo": "AREA_CIRCULAR", "tamanhoArea": 4, "alcance": 3}
+  },
+  "Arremesso de Orb": {
+    "descricao": "Causa 75% de dano aos inimigos em uma área quadrada de tamanho 4, com alcance 4.",
+    "custoMana": 2, "custoTU": 120, "nivelNecessario": 1,
+    "multiplicadorDeDano": 0.75, "ticksDeDano": 1, "afetaAliados": false,
+    "area": {"tipoAlvo": "AREA_QUADRADA", "tamanhoArea": 4, "alcance": 4}
+  },
+  "Arremesso de Sol": {
+    "descricao": "Lança um projétil solar que explode em uma área quadrada causando dano massivo.",
+    "custoMana": 2, "custoTU": 120, "nivelNecessario": 1,
+    "multiplicadorDeDano": 2.25, "ticksDeDano": 1, "afetaAliados": false,
+    "area": {"tipoAlvo": "AREA_QUADRADA", "tamanhoArea": 3, "alcance": 6}
+  },
+  "Rajada de Drone": {
+    "descricao": "Dispara energia em 3 cones estreitos.",
+    "custoMana": 2, "custoTU": 120, "nivelNecessario": 1,
+    "multiplicadorDeDano": 1, "ticksDeDano": 1, "afetaAliados": false,
+    "area": {
+      "tipoAlvo": "CONE", "tamanhoArea": 3, "alcance": 5,
+      "anguloGraus": 15, "angulosDesvio": [-20, 0, 20]
+    }
+  },
+  "Rajada de Drone II": {
+    "base": "Rajada de Drone",
+    "custoMana": 1, "multiplicadorDeDano": 2,
+    "area": {
+      "tipoAlvo": "CONE", "tamanhoArea": 3, "alcance": 3,
+      "anguloGraus": 30, "angulosDesvio": [-45, 0, 45]
+    }
+  },
+  "Rotacionar": {
+    "descricao": "Cone 135°, alcance 8, 120% de dano e -20% de defesa por 250 TU.",
+    "custoMana": 1, "custoTU": 80, "nivelNecessario": 1,
+    "multiplicadorDeDano": 1.2, "ticksDeDano": 1, "afetaAliados": false,
+    "area": {"tipoAlvo": "CONE", "tamanhoArea": 8, "alcance": 8, "anguloGraus": 135},
+    "efeitos": [{
+      "gatilho": "USO", "nome": "Rotacionar: defesa reduzida", "tipo": "DEBUFF",
+      "duracaoTU": 250, "modificadores": {"REDUCAO_DANO_MODIFICADOR": -0.2}
+    }]
+  },
+  "Rotacionar+": {
+    "base": "Rotacionar",
+    "descricao": "Cone de 135°, alcance 6: 140% de dano. Reduz armadura e dano causado em 40% por 250 TU.",
+    "multiplicadorDeDano": 1.4,
+    "area": {"tipoAlvo": "CONE", "tamanhoArea": 6, "alcance": 6, "anguloGraus": 135},
+    "efeitos": [{
+      "gatilho": "ACERTO", "nome": "Rotacionar+", "tipo": "DEBUFF",
+      "duracaoTU": 250, "modificadores": {"BONUS_ARMADURA_PERCENTUAL": -0.4, "DANO_BONUS_PERCENTUAL": -0.4}
+    }]
+  },
+  "Punho de Geada": {
+    "descricao": "Golpe em cone de 60° com alcance 2. Causa 135% de dano e reduz em 20% o dano causado pelos inimigos atingidos por 180 TU.",
+    "custoMana": 1, "custoTU": 90, "nivelNecessario": 1,
+    "multiplicadorDeDano": 1.35, "ticksDeDano": 1, "afetaAliados": false,
+    "area": {"tipoAlvo": "CONE", "tamanhoArea": 2, "alcance": 2, "anguloGraus": 60},
+    "efeitos": [{
+      "gatilho": "ACERTO", "nome": "Geada nos Músculos", "tipo": "DEBUFF",
+      "duracaoTU": 180, "modificadores": {"DANO_BONUS_PERCENTUAL": -0.2}
+    }]
+  },
+  "Ruptura Glacial": {
+    "descricao": "Ergue lanças de gelo em uma área circular de tamanho 3 com alcance 4. Causa 180% de dano e reduz em 25% a armadura dos inimigos atingidos por 240 TU.",
+    "custoMana": 3, "custoTU": 150, "nivelNecessario": 1,
+    "multiplicadorDeDano": 1.8, "ticksDeDano": 1, "afetaAliados": false,
+    "area": {"tipoAlvo": "AREA_CIRCULAR", "tamanhoArea": 3, "alcance": 4},
+    "efeitos": [{
+      "gatilho": "ACERTO", "nome": "Fratura Glacial", "tipo": "DEBUFF",
+      "duracaoTU": 240, "modificadores": {"BONUS_ARMADURA_PERCENTUAL": -0.25}
+    }]
+  }
+}

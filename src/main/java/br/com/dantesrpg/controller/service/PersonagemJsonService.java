@@ -555,14 +555,14 @@ public class PersonagemJsonService {
 		if (arma instanceof Grimorio) {
 			Grimorio grimorio = (Grimorio) arma;
 			Map<String, Object> grimorioData = new HashMap<>();
-			grimorioData.put("nome", grimorio.getNome());
+			grimorioData.put("nome", grimorio.getChaveCatalogo());
 			List<String> nomesMagias = grimorio.getMagiasArmazenadas().stream()
-					.map(Habilidade::getNome)
+					.map(Habilidade::getIdCatalogo)
 					.collect(Collectors.toList());
 			grimorioData.put("magiasSalvas", nomesMagias);
 			data.put("armaEquipada", grimorioData);
 		} else {
-			data.put("armaEquipada", arma.getNome());
+			data.put("armaEquipada", arma.getChaveCatalogo());
 		}
 		if (arma.getGrauOverclock() > 0) {
 			data.put("armaOverclock", arma.getGrauOverclock());
@@ -571,19 +571,19 @@ public class PersonagemJsonService {
 
 	private void salvarEquipamentos(Personagem personagem, Map<String, Object> data) {
 		if (personagem.getArmaduraEquipada() != null) {
-			data.put("armaduraEquipada", personagem.getArmaduraEquipada().getNome());
+			data.put("armaduraEquipada", personagem.getArmaduraEquipada().getChaveCatalogo());
 			if (personagem.getArmaduraEquipada().getGrauOverclock() > 0) {
 				data.put("armaduraOverclock", personagem.getArmaduraEquipada().getGrauOverclock());
 			}
 		}
 		if (personagem.getAmuleto1() != null) {
-			data.put("amuleto1", personagem.getAmuleto1().getNome());
+			data.put("amuleto1", personagem.getAmuleto1().getChaveCatalogo());
 			if (personagem.getAmuleto1().getGrauOverclock() > 0) {
 				data.put("amuleto1Overclock", personagem.getAmuleto1().getGrauOverclock());
 			}
 		}
 		if (personagem.getAmuleto2() != null) {
-			data.put("amuleto2", personagem.getAmuleto2().getNome());
+			data.put("amuleto2", personagem.getAmuleto2().getChaveCatalogo());
 			if (personagem.getAmuleto2().getGrauOverclock() > 0) {
 				data.put("amuleto2Overclock", personagem.getAmuleto2().getGrauOverclock());
 			}

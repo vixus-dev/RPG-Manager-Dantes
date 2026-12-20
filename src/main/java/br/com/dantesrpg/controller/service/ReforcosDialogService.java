@@ -17,6 +17,7 @@ import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import br.com.dantesrpg.controller.bestiario.BestiarioSpawnService;
+import br.com.dantesrpg.model.FabricaCriaturas;
 import br.com.dantesrpg.model.enums.PesoEntidade;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.SelectionMode;
@@ -457,14 +458,9 @@ public class ReforcosDialogService {
 			
 			Personagem aliado = criarInimigoAliado(nameAliado, tfRace.getText(), spGrau.getValue(), 
 				spHP.getValue(), spMana.getValue(), cbArmaEnemy.getValue(), cbPeso.getValue(), 
-				new ArrayList<>(lvSelecionadas.getItems()), spAgi.getValue(), spDef.getValue(), nomeBaseImagem);
-			if (dadosBestiario != null) {
-				BestiarioSpawnService.aplicarPorteDoBestiario(aliado, dadosBestiario);
-			}
-			if (idBestiarioSelecionado != null && !idBestiarioSelecionado.isBlank()) {
-				aliado.setBestiarioId(idBestiarioSelecionado);
-			}
-			
+				new ArrayList<>(lvSelecionadas.getItems()), spAgi.getValue(), spDef.getValue(), nomeBaseImagem,
+				idBestiarioSelecionado, dadosBestiario);
+
 			adicionarAoCombate(aliado);
 			refreshLists.run();
 		});
@@ -513,7 +509,8 @@ public class ReforcosDialogService {
 		}
 	}
 
-	private Personagem criarInimigoAliado(String nome, String racaStr, int grau, int vida, int mana, String armaStr, PesoEntidade peso, List<String> propriedades, int agilidade, int defesa, String nomeBaseImagem) {
+	Personagem criarInimigoAliado(String nome, String racaStr, int grau, int vida, int mana, String armaStr, PesoEntidade peso, List<String> propriedades, int agilidade, int defesa, String nomeBaseImagem,
+			String id, Map<String, Object> dados) {
 		Raça racaObj = mapearRaca.apply(racaStr); 
 		Classe classeObj = mapearClasse.apply("Placeholder");
 		
@@ -524,13 +521,17 @@ public class ReforcosDialogService {
 		atrBase.put(Atributo.DESTREZA, agilidade);
 		atrBase.put(Atributo.TOPOR, 1);
 		
-		Personagem p = new Personagem(nome, racaObj, classeObj, 1, atrBase, vida, 0);
+		Personagem p = FabricaCriaturas.criar(nome, racaObj, classeObj, atrBase, vida, 0, "JOGADOR", 0, 0);
 		p.setArmaduraNatural(ArmaduraUtils.calcularPontosParaReducaoPercentual(defesa));
 		p.setGrau(grau);
-		p.setFaccao("JOGADOR");
 		p.setNomeBaseImagem(nomeBaseImagem);
 		p.setPesoEntidade(peso);
 		p.getPropriedades().addAll(propriedades);
+		if (dados != null) {
+			BestiarioSpawnService.aplicarPorteDoBestiario(p, dados);
+			FabricaCriaturas.aplicarIdentidade(p, id, dados, buscarArma);
+			p.setAndar((String) dados.getOrDefault("andar", "Não informado"));
+		}
 		
 		if (armaStr != null && !armaStr.equals("(Nenhuma)")) {
 			p.setArmaEquipada(buscarArma.apply(armaStr));

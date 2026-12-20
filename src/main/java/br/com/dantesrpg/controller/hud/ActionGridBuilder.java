@@ -133,14 +133,16 @@ public class ActionGridBuilder {
 			Arma arma = ator.getArmaEquipada();
 			String titulo = "Ataque Básico";
 			String estilo = "hud-action-basic";
-			String subtexto = arma != null ? "TU: " + arma.getCustoTU() + " | MP: 0" : "TU: 100 | MP: 0";
+			String subtexto = "TU: 100 | MP: 0";
 			if (arma != null) {
+				var principal = arma.getModoAtaque("principal");
+				subtexto = "TU: " + principal.custoTU() + " | MP: " + principal.custoMana();
 				if (arma.isOverclockado()) {
 					titulo = arma.getNomeComOverclock();
 					estilo = "hud-action-overclock";
 				}
 				if (arma.isRequerMunicao()) {
-					subtexto = arma.getMunicaoAtual() + "/" + arma.getMunicaoMaxima() + " • TU: " + arma.getCustoTU();
+					subtexto = arma.getMunicaoAtual() + "/" + arma.getMunicaoMaxima() + " • TU: " + principal.custoTU();
 				}
 			}
 			Button btn = criarBotaoAcao(titulo, subtexto, estilo);

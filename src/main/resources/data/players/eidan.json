@@ -1,6 +1,6 @@
 {
   "iniciativaBase": 49,
-  "pecado": 16,
+  "pecado": 10,
   "atributosBase": {
     "FORCA": 14,
     "PERCEPCAO": 8,
@@ -14,25 +14,26 @@
     "TOPOR": 2
   },
   "escudoSangueAtual": 0.0,
-  "pontosParaDistribuir": 0,
+  "pontosParaDistribuir": 3,
   "escudoNormalAtual": 0.0,
   "carteira": {
     "prata": 145,
     "ouro": 5,
-    "bronze": 125935
+    "bronze": 75935
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 137.0,
+  "vidaAtual": 255.0,
   "contadorTU": 1,
   "fantasmaNobre": "VigiliaEterna",
   "armaduraEquipada": "Armadura do Mestre",
   "armaEquipada": "Pálida Vigília",
   "inventario": {
     "Espada Santa": 1,
-    "Nódulo de Carne Viva": 1,
+    "Cranio de esqueleto shiny": 1,
     "Lança Cesariana": 1,
     "Couraça do Capitão": 1,
     "Devoradora Primordial": 1,
+    "Agua Benta": 10,
     "Martelo de vidro": 1,
     "Medalhão Ardanico": 1
   },
@@ -40,7 +41,7 @@
   "vidaMaximaBase": 160.0,
   "classe": "Paladino",
   "corrupcao": {
-    "acumulos": 20
+    "acumulos": 30
   },
   "armasEquipadas": [
     "Pálida Vigília"
@@ -48,14 +49,14 @@
   "nome": "Eidan",
   "segmentos": 0,
   "grau": 2,
-  "posX": 5,
-  "posY": 4,
+  "posX": 11,
+  "posY": 11,
   "vidas": 3,
   "amuleto2": "Colar da Baleia Azul",
-  "amuleto1": "Cranio de esqueleto shiny",
-  "manaAtual": 6.0,
+  "amuleto1": "Nódulo de Carne Viva",
+  "manaAtual": 14.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Half-Angel",
-  "nivel": 10,
+  "nivel": 11,
   "wieldingMaximo": 2
 }

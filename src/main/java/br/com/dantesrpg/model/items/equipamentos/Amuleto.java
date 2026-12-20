@@ -59,6 +59,6 @@ public class Amuleto extends Item {
 
 	@Override
 	public String getTipo() {
-		return this.getNome();
+		return getChaveCatalogo();
 	}
 }

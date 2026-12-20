@@ -6,6 +6,7 @@ import br.com.dantesrpg.model.Item;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.Atributo;
 import java.util.Map;
+import java.util.List;
 
 public class EssenciaInimigo extends Item {
 
@@ -14,6 +15,8 @@ public class EssenciaInimigo extends Item {
 	private Map<Atributo, Integer> atributosBaseInimigo;
 	private double vidaMaximaBaseInimigo;
 	private Arma armaInimigo;
+	private final List<String> habilidadesNaturais;
+	private final Arma ataqueNatural;
 
 	public EssenciaInimigo(Personagem inimigoMorto) {
 		// O item no inventário será "Essência de Demônio", "Essência de Goblin Chefe", etc.
@@ -26,6 +29,8 @@ public class EssenciaInimigo extends Item {
 		this.atributosBaseInimigo = inimigoMorto.getAtributosBase();
 		this.vidaMaximaBaseInimigo = inimigoMorto.getVidaMaximaBase();
 		this.armaInimigo = inimigoMorto.getArmaEquipada();
+		habilidadesNaturais = inimigoMorto.getIdsHabilidadesNaturais();
+		ataqueNatural = inimigoMorto.getAtaqueNatural();
 	}
 
 	// Getters para a Invocação ler
@@ -39,6 +44,14 @@ public class EssenciaInimigo extends Item {
 
 	public double getVidaMaximaBaseInimigo() {
 		return vidaMaximaBaseInimigo;
+	}
+
+	public Arma getAtaqueNatural() {
+		return ataqueNatural;
+	}
+
+	public List<String> getHabilidadesNaturais() {
+		return habilidadesNaturais;
 	}
 
 	public Arma getArmaInimigo() {

@@ -12,6 +12,7 @@ import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.ModoAtaque;
+import br.com.dantesrpg.model.combat.ModoAtaqueArma;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import br.com.dantesrpg.model.enums.TipoEfeito;
 import br.com.dantesrpg.model.util.BarbaroUtils;
@@ -95,6 +96,11 @@ public class EffectProcessor {
 
 	public void processarEfeitosOnHit(Personagem ator, Personagem alvo, Arma arma, double danoCausado,
 			EstadoCombate estado, boolean isTiroEspecial) {
+		processarEfeitosOnHit(ator, alvo, arma, danoCausado, estado, isTiroEspecial, null);
+	}
+
+	public void processarEfeitosOnHit(Personagem ator, Personagem alvo, Arma arma, double danoCausado,
+			EstadoCombate estado, boolean isTiroEspecial, ModoAtaqueArma modo) {
 		if (danoCausado <= 0 || alvo instanceof br.com.dantesrpg.model.elementos.BarreiraDominio)
 			return;
 
@@ -127,7 +133,11 @@ public class EffectProcessor {
 			}
 		}
 
-		if (arma != null && !arma.getEfeitosOnHit().isEmpty()) {
+		if (modo != null && !modo.legado()) {
+			for (EfeitoOnHit efeito : modo.efeitosResolvidos(arma)) {
+				processarEfeitoOnHit(ator, alvo, arma, danoCausado, estado, efeito);
+			}
+		} else if (arma != null && !arma.getEfeitosOnHit().isEmpty()) {
 			for (EfeitoOnHit efeitoOnHit : arma.getEfeitosOnHit()) {
 				processarEfeitoOnHit(ator, alvo, arma, danoCausado, estado, efeitoOnHit);
 			}

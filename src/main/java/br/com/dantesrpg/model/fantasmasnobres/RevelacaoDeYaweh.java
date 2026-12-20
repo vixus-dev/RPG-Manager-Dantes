@@ -127,7 +127,7 @@ public class RevelacaoDeYaweh extends FantasmaNobre {
 				// Salvar nomes das magias para restauração
 				List<String> nomesMagias = new ArrayList<>();
 				for (Habilidade h : grimorio.getMagiasArmazenadas()) {
-					nomesMagias.add(h.getNome());
+					nomesMagias.add(h.getIdCatalogo());
 				}
 				conjurador.adicionarPropriedade("YAWEH_MAGIAS_BACKUP:" + String.join(",", nomesMagias));
 				grimorio.getMagiasArmazenadas().clear();

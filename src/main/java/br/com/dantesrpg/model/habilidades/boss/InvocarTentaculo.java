@@ -27,12 +27,9 @@ public class InvocarTentaculo extends Habilidade {
 			stats.put(a, 1);
 		stats.put(Atributo.FORCA, 6); // Dano razoável
 
-		Personagem tentaculo = new Personagem("Tentáculo de Tinta", new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
-				new br.com.dantesrpg.model.classes.ClassePlaceholder(), 1, stats, 50, 5);
-
-		tentaculo.setFaccao(conjurador.getFaccao());
-		tentaculo.setPosX(alvoX); // Spawna onde clicou
-		tentaculo.setPosY(alvoY);
+		Personagem tentaculo = FabricaCriaturas.criar("Tentáculo de Tinta", new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
+				new br.com.dantesrpg.model.classes.ClassePlaceholder(), stats, 50, 5,
+				conjurador.getFaccao(), alvoX, alvoY);
 
 		br.com.dantesrpg.model.items.equipamentos.ArmaMelee chicote = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("Chicote de Tinta", "Natural",
 				"Tentaculo delicioso", Raridade.COMUM, 0, 6, 1, Atributo.FORCA, 100, 2);

@@ -7,6 +7,8 @@ import br.com.dantesrpg.controller.hud.DiceInputsBuilder.DiceInputsResult;
 import br.com.dantesrpg.controller.hud.TurnHudPreviewCalculator;
 import br.com.dantesrpg.model.AcaoMestreInput;
 import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.combat.AreaAtaque;
+import br.com.dantesrpg.model.combat.ModoAtaqueArma;
 import br.com.dantesrpg.model.items.equipamentos.ArmaRanged;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.CombatManager.PacoteMunicao;
@@ -114,6 +116,8 @@ public class DetailedTurnHUDController {
 	// Opções de Ataque
 	@FXML private VBox attackOptionsBox, boxRajada, boxGrandeRegente;
 	@FXML private HBox boxSelecaoArmas;
+	@FXML private HBox boxModosAtaque, boxIntensidade;
+	@FXML private ComboBox<ModoAtaqueArma> comboModosAtaque;
 	@FXML private ComboBox<String> comboArmasAtaque;
 	@FXML private ToggleGroup grupoModo;
 	@FXML private ToggleButton toggleFraco, toggleNormal, toggleForte, btnCoronhada;
@@ -147,7 +151,7 @@ public class DetailedTurnHUDController {
 	private Item itemSelecionado;
 	private FantasmaNobre fantasmaNobreSelecionado;
 	private boolean isAtaqueBasico = false;
-	private boolean isModoCoronhadaSelecionado = false;
+	private Map<Personagem, Double> multiplicadoresPorAlvo = Map.of();
 	private List<List<Arma>> opcoesArmasAtaque = new ArrayList<>();
 
 	private record SelecaoRecarga(Arma arma, PacoteMunicao pacote) {
@@ -185,19 +189,25 @@ public class DetailedTurnHUDController {
 				toggleNormal.setSelected(true);
 				return;
 			}
-			this.isModoCoronhadaSelecionado = (newVal == btnCoronhada);
-			if (oldVal != null && newVal != oldVal && (!alvosNoMapa.isEmpty() || !areasNoMapa.isEmpty())) {
-				this.areasNoMapa.clear();
-				this.epicentroX = -1;
-				this.epicentroY = -1;
-				limparAlvosHover();
-				configurarBotaoAlvo();
-			}
+			invalidarSelecaoAtaque();
+			atualizarTextoModo();
+			atualizarEstimativaDano();
+		});
+
+		comboModosAtaque.setConverter(new StringConverter<>() {
+			@Override public String toString(ModoAtaqueArma modo) { return modo == null ? "" : modo.nome(); }
+			@Override public ModoAtaqueArma fromString(String texto) { return comboModosAtaque.getValue(); }
+		});
+		comboModosAtaque.valueProperty().addListener((obs, anterior, modo) -> {
+			if (modo == null) return;
+			invalidarSelecaoAtaque();
+			toggleNormal.setSelected(true);
 			atualizarTextoModo();
 			atualizarEstimativaDano();
 		});
 
 		comboArmasAtaque.valueProperty().addListener((obs, oldVal, newVal) -> {
+			invalidarSelecaoAtaque();
 			configurarOpcoesArma();
 			atualizarCustosExibidos();
 			atualizarEstimativaDano();
@@ -233,6 +243,7 @@ public class DetailedTurnHUDController {
 		this.atorAtual = ator;
 		this.mainController = controller;
 		this.estadoFallback = estadoCombate;
+		this.multiplicadoresPorAlvo = Map.of();
 		this.alvosNoMapa.clear();
 		this.areasNoMapa.clear();
 
@@ -643,6 +654,7 @@ public class DetailedTurnHUDController {
 		this.itemSelecionado = item;
 		this.fantasmaNobreSelecionado = fn;
 		this.isAtaqueBasico = isBasicAttack;
+		this.multiplicadoresPorAlvo = Map.of();
 		this.alvosNoMapa.clear();
 		this.areasNoMapa.clear();
 		this.epicentroX = -1;
@@ -663,8 +675,6 @@ public class DetailedTurnHUDController {
 		else if (fn != null) lblActionDesc.setText(fn.getDescricao());
 		else if (isBasicAttack) lblActionDesc.setText("Ataque com a arma equipada.");
 
-		atualizarCustosExibidos();
-
 		if (isBasicAttack) {
 			attackOptionsBox.setVisible(true);
 			attackOptionsBox.setManaged(true);
@@ -678,6 +688,7 @@ public class DetailedTurnHUDController {
 			boxRajada.setVisible(false);
 			boxRajada.setManaged(false);
 		}
+		atualizarCustosExibidos();
 		configurarReservaGrandeRegente();
 		gerarInputsDeDados();
 		configurarBotaoAlvo();
@@ -694,13 +705,37 @@ public class DetailedTurnHUDController {
 		passarVezPreviewPane.setManaged(modo == ModoInspetor.PASSAR_VEZ);
 	}
 
+	private void invalidarSelecaoAtaque() {
+		if (!isAtaqueBasico) return;
+		areasNoMapa.clear();
+		epicentroX = epicentroY = -1;
+		alvosNoMapa.clear();
+		multiplicadoresPorAlvo = Map.of();
+		configurarBotaoAlvo();
+	}
+
+	private String idModoAtual() {
+		if (boxModosAtaque.isVisible() && comboModosAtaque.getValue() != null)
+			return comboModosAtaque.getValue().id();
+		return btnCoronhada.isSelected() ? "alternativo" : "principal";
+	}
+
+	private ModoAtaqueArma modoConfigurado(Arma arma) {
+		if (!isAtaqueBasico || arma == null || "alternativo".equals(idModoAtual())) return null;
+		ModoAtaqueArma modo = boxModosAtaque.isVisible() ? comboModosAtaque.getValue() : arma.getModoAtaque("principal");
+		return modo != null && !modo.legado() ? modo : null;
+	}
+
 	private int obterCustoTUAtual() {
 		int base = 0;
 		if (isAtaqueBasico) {
 			List<Arma> armas = obterArmasSelecionadasAtaque();
+			Arma principal = armas.isEmpty() ? null : armas.getFirst();
+			ModoAtaqueArma modo = modoConfigurado(principal);
 			base = armas.stream().mapToInt(Arma::getCustoTU).sum();
+			if (modo != null) base += modo.custoTU() - principal.getCustoTU();
 			if (armas.size() >= 2) base = (int) (base * 0.65);
-			if (this.isModoCoronhadaSelecionado) {
+			if ("alternativo".equals(idModoAtual())) {
 				Arma armaPrincipal = armas.isEmpty() ? (atorAtual != null ? atorAtual.getArmaEquipada() : null) : armas.get(0);
 				if (armaPrincipal != null) {
 					base = (int) (base * armaPrincipal.getCustoTUMultiplierAtaqueAlternativo());
@@ -725,7 +760,12 @@ public class DetailedTurnHUDController {
 	}
 
 	private int obterCustoManaAtual() {
-		if (isAtaqueBasico) return 0;
+		if (isAtaqueBasico) {
+			List<Arma> armas = obterArmasSelecionadasAtaque();
+			ModoAtaqueArma modo = modoConfigurado(armas.isEmpty() ? null : armas.getFirst());
+			int mana = modo == null ? 0 : modo.custoMana();
+			return mana > 0 && atorAtual.getEfeitosAtivos().containsKey("Estado Dourado") ? Math.max(1, mana - 1) : mana;
+		}
 		if (habilidadeSelecionada != null) return habilidadeSelecionada.getCustoMana();
 		if (fantasmaNobreSelecionado != null) return fantasmaNobreSelecionado.getCustoMana();
 		return 0;
@@ -826,10 +866,17 @@ public class DetailedTurnHUDController {
 		boolean isRanged = armasSelecionadas.stream()
 				.anyMatch(a -> a instanceof ArmaRanged || "Ranged".equalsIgnoreCase(a.getTipo()));
 
-		this.isModoCoronhadaSelecionado = false;
+		boolean semMunicao = armasSelecionadas.stream().anyMatch(a -> a.isRequerMunicao() && a.getMunicaoAtual() <= 0);
+		List<ModoAtaqueArma> modos = arma == null ? List.of() : arma.getModosAtaque();
+		boolean escolherModo = !atorAtual.isClone() && !semMunicao && modos.stream()
+				.anyMatch(m -> !m.legado() && !"principal".equals(m.id()));
+		boxModosAtaque.setVisible(escolherModo);
+		boxModosAtaque.setManaged(escolherModo);
+		comboModosAtaque.getItems().setAll(escolherModo ? modos : List.of());
+		if (escolherModo) comboModosAtaque.getSelectionModel().selectFirst();
 		btnCoronhada.setText((arma != null) ? arma.getNomeAtaqueAlternativoBasico() : "Coronhada");
-		btnCoronhada.setVisible(temAtaqueAlternativo);
-		btnCoronhada.setManaged(temAtaqueAlternativo);
+		btnCoronhada.setVisible(temAtaqueAlternativo && !escolherModo);
+		btnCoronhada.setManaged(temAtaqueAlternativo && !escolherModo);
 
 		if (isRanged) {
 			toggleFraco.setVisible(false);
@@ -867,10 +914,9 @@ public class DetailedTurnHUDController {
 				boxRajada.setManaged(false);
 			}
 
-			boolean armaPrincipalSemMunicao = arma != null && arma.isRequerMunicao() && arma.getMunicaoAtual() <= 0;
-			toggleNormal.setDisable(armaPrincipalSemMunicao);
-			toggleForte.setDisable(armaPrincipalSemMunicao);
-			if (armaPrincipalSemMunicao && temAtaqueAlternativo) {
+			toggleNormal.setDisable(semMunicao);
+			toggleForte.setDisable(semMunicao);
+			if (semMunicao && temAtaqueAlternativo) {
 				btnCoronhada.setSelected(true);
 			} else {
 				toggleNormal.setSelected(true);
@@ -968,7 +1014,8 @@ public class DetailedTurnHUDController {
 
 	private ModoAtaque obterModoAtaqueAtual() {
 		if (!isAtaqueBasico) return ModoAtaque.NORMAL;
-		if (this.isModoCoronhadaSelecionado) return ModoAtaque.CORONHADA;
+		if ("alternativo".equals(idModoAtual())) return ModoAtaque.CORONHADA;
+		if (!"principal".equals(idModoAtual())) return ModoAtaque.NORMAL;
 		if (toggleFraco.isSelected()) return ModoAtaque.FRACO;
 		if (toggleForte.isSelected()) return ModoAtaque.FORTE;
 		return ModoAtaque.NORMAL;
@@ -1084,6 +1131,8 @@ public class DetailedTurnHUDController {
 		if (isAtaqueBasico) {
 			input.setArmasSelecionadas(obterArmasSelecionadasAtaque());
 			input.setModoAtaque(obterModoAtaqueAtual());
+			input.setIdModoAtaque(idModoAtual());
+			input.setMultiplicadoresPorAlvo(multiplicadoresPorAlvo);
 			if (boxRajada.isVisible()) input.setTirosExtras((int) sliderRajada.getValue());
 		}
 
@@ -1223,9 +1272,14 @@ public class DetailedTurnHUDController {
 		if (isAtaqueBasico) {
 			List<Arma> armasSelecionadas = obterArmasSelecionadasAtaque();
 			Arma arma = armasSelecionadas.isEmpty() ? atorAtual.getArmaEquipada() : armasSelecionadas.get(0);
-			if (this.isModoCoronhadaSelecionado && arma != null) modVisual = arma.getMultiplicadorAtaqueAlternativoBasico();
+			if ("alternativo".equals(idModoAtual()) && arma != null) modVisual = arma.getMultiplicadorAtaqueAlternativoBasico();
 			else if (toggleFraco.isSelected()) modVisual = 0.75;
 			else if (toggleForte.isSelected()) modVisual = 1.25;
+			ModoAtaqueArma modo = modoConfigurado(arma);
+			if (modo != null) {
+				modVisual *= modo.multiplicador();
+				if (modo.areas().size() == 1) modVisual *= modo.areas().getFirst().multiplicador();
+			}
 		}
 
 		int danoFinal = (int) Math.round(dano * modVisual);
@@ -1260,12 +1314,14 @@ public class DetailedTurnHUDController {
 		}
 
 		List<Arma> armas = obterArmasSelecionadasAtaque();
-		Arma armaPrincipal = armas.isEmpty() ? atorAtual.getArmaEquipada() : armas.get(0);
+		Arma armaPrincipal = armas.isEmpty() ? atorAtual.armaParaHabilidade(habilidadeSelecionada) : armas.get(0);
+		ModoAtaqueArma modo = modoConfigurado(armaPrincipal);
+		Map<Personagem, Double> porArea = modo != null && modo.areas().size() > 1 ? multiplicadoresPorAlvo : Map.of();
 		CombatManager cm = mainController != null ? mainController.getCombatManager() : null;
 		List<TurnHudPreviewCalculator.TargetDamagePreview> previews =
 				TurnHudPreviewCalculator.calcularDanoRealistaAlvos(
 						atorAtual, habilidadeSelecionada, armaPrincipal, danoBase,
-						alvosNoMapa, obterEstadoCombateAtual(), cm);
+						alvosNoMapa, obterEstadoCombateAtual(), cm, porArea);
 
 		if (previews.isEmpty()) {
 			labelPreviewAlvo.setVisible(false);
@@ -1314,11 +1370,25 @@ public class DetailedTurnHUDController {
 		if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado && atorAtual != null) {
 			machado.vincularPortador(atorAtual);
 		}
-		if (this.isModoCoronhadaSelecionado && arma != null) {
+		boolean intensidade = !boxModosAtaque.isVisible() || "principal".equals(idModoAtual());
+		boxIntensidade.setVisible(intensidade);
+		boxIntensidade.setManaged(intensidade);
+		ModoAtaqueArma modo = modoConfigurado(arma);
+		if ("alternativo".equals(idModoAtual()) && arma != null) {
 			lblInfoModo.setText(arma.getNomeAtaqueAlternativoBasico() + ": " + arma.getDescricaoAtaqueAlternativoBasico());
+		} else if (modo != null && atorAtual.isClone()) {
+			lblInfoModo.setText("Ataque coordenado • um alvo por clone");
+		} else if (modo != null && !"principal".equals(modo.id())) {
+			String resumo = modo.areas().stream().map(area -> area.tipoAlvo().name().toLowerCase(java.util.Locale.ROOT)
+					.replace('_', ' ') + " (" + area.alcance() + ") ×" + area.multiplicador())
+					.collect(java.util.stream.Collectors.joining(" + "));
+			lblInfoModo.setText(modo.descricao().isBlank() ? resumo : modo.descricao());
 		} else if (toggleFraco.isSelected()) lblInfoModo.setText("0.75x Dano, -20% TU");
 		else if (toggleForte.isSelected()) lblInfoModo.setText("1.25x Dano, +20% TU, +1 Alcance");
 		else lblInfoModo.setText("Dano Normal, TU Normal");
+		if (modo != null && atorAtual.getManaAtual() < obterCustoManaAtual()) {
+			lblInfoModo.setText("Mana insuficiente para " + modo.nome());
+		}
 
 		atualizarCustosExibidos();
 		enviarTUPreview();
@@ -1335,47 +1405,29 @@ public class DetailedTurnHUDController {
 		if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado && atorAtual != null) {
 			machado.vincularPortador(atorAtual);
 		}
-		int alcanceBase = (arma != null) ? arma.getAlcance() : 1;
-		TipoAlvo tipoAlvoBase = (arma != null) ? arma.getTipoAlvo() : TipoAlvo.INDIVIDUAL;
-		int anguloConeBase = (arma != null) ? arma.getAnguloCone() : 0;
-		int numAlvosBase = 1;
-		boolean permiteRepetirBase = true;
-
-		if (this.isModoCoronhadaSelecionado && arma != null) {
-			alcanceBase = arma.getAlcanceAtaqueAlternativoBasico();
-			tipoAlvoBase = arma.getTipoAlvoAtaqueAlternativoBasico();
-			anguloConeBase = arma.getAnguloAtaqueAlternativoBasico();
-			numAlvosBase = Math.max(1, arma.getNumeroAlvosAtaqueAlternativoBasico());
-			permiteRepetirBase = arma.isAtaqueAlternativoPermiteRepetirAlvo();
-		} else if (toggleForte.isSelected()) {
-			alcanceBase += 1;
-		}
-
-		final int alcanceFinal = alcanceBase;
-		final TipoAlvo tipoAlvoFinal = tipoAlvoBase;
-		final int anguloConeFinal = anguloConeBase;
-		final int numAlvosFinal = numAlvosBase;
-		final boolean permiteRepetirFinal = permiteRepetirBase;
-		int areaFinal = (arma != null) ? arma.getTamanhoArea() : 0;
-		if (this.isModoCoronhadaSelecionado && arma != null) {
-			areaFinal = arma.getTamanhoAreaAtaqueAlternativoBasico();
-		}
-		if (podeUsarReservaGrandeRegente() && tipoAlvoFinal.isFormatoAreaComEpicentro()) {
-			areaFinal = GrandeRegente.calcularDiametro(obterMovimentoReservadoGrandeRegente());
-		}
-
-		return new Habilidade("Ataque Basico", "", TipoHabilidade.ATIVA, 0, 0, 0, tipoAlvoFinal,
-				areaFinal, 0, 0, null) {
-			@Override public int getAlcanceMaximo() { return alcanceFinal; }
-			@Override public int getAnguloCone() { return anguloConeFinal; }
-			@Override public int getNumeroDeAlvos() { return numAlvosFinal; }
-			@Override public boolean permiteRepetirAlvo() { return permiteRepetirFinal; }
-			@Override
-			public List<Integer> getAngulosDesvio() {
-				if (arma != null && "cadete Estelar".equalsIgnoreCase(arma.getNome())) {
-					return java.util.Arrays.asList(-30, 0, 30);
-				}
-				return super.getAngulosDesvio();
+		ModoAtaqueArma modo = arma == null ? null : arma.getModoAtaque(idModoAtual());
+		List<AreaAtaque> originais = modo == null
+				? List.of(new AreaAtaque(TipoAlvo.INDIVIDUAL, 0, 1, 0, List.of(0))) : modo.areas();
+		int bonus = obterModoAtaqueAtual() == ModoAtaque.FORTE ? 1 : 0;
+		int diametro = podeUsarReservaGrandeRegente()
+				? GrandeRegente.calcularDiametro(obterMovimentoReservadoGrandeRegente()) : 0;
+		List<AreaAtaque> areas = originais.stream().map(a -> new AreaAtaque(a.tipoAlvo(),
+				diametro > 0 && a.tipoAlvo().isFormatoAreaComEpicentro() ? diametro : a.tamanhoArea(),
+				a.alcance() + bonus, a.anguloGraus(), a.angulosDesvio(), a.multiplicador(), a.limiteAlvos())).toList();
+		AreaAtaque primeira = areas.getFirst();
+		int alcance = areas.stream().mapToInt(AreaAtaque::alcance).max().orElseThrow();
+		boolean configurado = modo != null && !modo.legado();
+		boolean coordenado = configurado && atorAtual.isClone();
+		TipoAlvo tipo = coordenado ? TipoAlvo.INDIVIDUAL : primeira.tipoAlvo();
+		return new Habilidade("Ataque Basico", "", TipoHabilidade.ATIVA, 0, 0, 0, tipo,
+				primeira.tamanhoArea(), 0, 0, null) {
+			@Override public int getAlcanceMaximo() { return alcance; }
+			@Override public int getAnguloCone() { return primeira.anguloGraus(); }
+			@Override public int getNumeroDeAlvos() { return modo == null ? 1 : Math.max(1, modo.numeroAlvos()); }
+			@Override public boolean permiteRepetirAlvo() { return modo == null || modo.permiteRepetirAlvo(); }
+			@Override public List<Integer> getAngulosDesvio() { return primeira.angulosDesvio(); }
+			@Override public List<AreaAtaque> getAreasAtaque() {
+				return configurado && !coordenado ? areas : List.of();
 			}
 			@Override public void executar(Personagem c, List<Personagem> a, EstadoCombate es, CombatManager m) {}
 		};
@@ -1505,24 +1557,39 @@ public class DetailedTurnHUDController {
 	}
 
 	public void adicionarAlvos(List<Personagem> alvos) {
+		atualizarAlvos(alvos, Map.of());
+	}
+
+	public void preverImpactosArma(Map<Personagem, Double> impactos) {
+		atualizarAlvos(new ArrayList<>(impactos.keySet()), impactos);
+		btnConfirmarAcao.setDisable(true);
+	}
+
+	private void atualizarAlvos(List<Personagem> alvos, Map<Personagem, Double> impactos) {
+		multiplicadoresPorAlvo = Map.copyOf(impactos);
 		this.alvosNoMapa = alvos == null ? new ArrayList<>() : new ArrayList<>(alvos);
 		btnSelecionarAlvo.setText("Alvos: " + this.alvosNoMapa.size());
 		if (!btnSelecionarAlvo.getStyleClass().contains("hud-target-btn-ready")) {
 			btnSelecionarAlvo.getStyleClass().add("hud-target-btn-ready");
 		}
-		btnConfirmarAcao.setDisable(false);
+		btnConfirmarAcao.setDisable(isAtaqueBasico && atorAtual.getManaAtual() < obterCustoManaAtual());
 		atualizarEstimativaDano();
 	}
 
 	public void adicionarAlvosArea(List<Personagem> alvos, int x, int y) {
+		adicionarAlvosArea(alvos, x, y, Map.of());
+	}
+
+	public void adicionarAlvosArea(List<Personagem> alvos, int x, int y, Map<Personagem, Double> impactos) {
 		this.epicentroX = x;
 		this.epicentroY = y;
 		this.areasNoMapa = new ArrayList<>(List.of(new AcaoMestreInput.AreaSelecionada(
 				new CoordenadaMapa(x, y), alvos)));
-		adicionarAlvos(alvos);
+		atualizarAlvos(alvos, impactos);
 	}
 
 	public void adicionarAlvosMultiArea(List<AcaoMestreInput.AreaSelecionada> areas) {
+		multiplicadoresPorAlvo = Map.of();
 		this.areasNoMapa = areas == null ? new ArrayList<>() : new ArrayList<>(areas);
 		this.alvosNoMapa = new ArrayList<>();
 		for (AcaoMestreInput.AreaSelecionada area : this.areasNoMapa) {
@@ -1545,6 +1612,7 @@ public class DetailedTurnHUDController {
 
 	public void adicionarAlvo(Personagem alvo) {
 		if (alvo == null) return;
+		multiplicadoresPorAlvo = Map.of();
 		this.alvosNoMapa.clear();
 		this.areasNoMapa.clear();
 		this.epicentroX = -1;
@@ -1554,11 +1622,12 @@ public class DetailedTurnHUDController {
 		if (!btnSelecionarAlvo.getStyleClass().contains("hud-target-btn-ready")) {
 			btnSelecionarAlvo.getStyleClass().add("hud-target-btn-ready");
 		}
-		btnConfirmarAcao.setDisable(false);
+		btnConfirmarAcao.setDisable(isAtaqueBasico && atorAtual.getManaAtual() < obterCustoManaAtual());
 		atualizarEstimativaDano();
 	}
 
 	public void limparAlvosHover() {
+		multiplicadoresPorAlvo = Map.of();
 		this.alvosNoMapa.clear();
 		btnSelecionarAlvo.setText("Selecionar Alvo (Mapa)");
 		btnSelecionarAlvo.getStyleClass().remove("hud-target-btn-ready");
