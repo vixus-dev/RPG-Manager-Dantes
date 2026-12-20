@@ -27,7 +27,7 @@ public class MordidaQuente extends Habilidade {
 			return;
 		Personagem alvoPrincipal = alvos.get(0);
 		int danoDaSource = 10; // Dano base da mordida para cálculo do DoT
-		Efeito queimacao = br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Queimação", 0, danoDaSource);
+		Efeito queimacao = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Queimação", 0, danoDaSource);
 
 		alvoPrincipal.adicionarEfeito(queimacao);
 		System.out.println(">>> " + getNome() + " aplica [Queimação] em " + alvoPrincipal.getNome() + ".");

@@ -1,0 +1,25 @@
+{
+  "Golem de Gelo": {
+    "nome": "Golem de Gelo",
+    "raca": "Construto",
+    "andar": "Caverna de Gelo",
+    "grau": 3.0,
+    "vida": 1200.0,
+    "mana": 8.0,
+    "agilidade": 5.0,
+    "defesa": 20.0,
+    "arma": "Punhos do Golem de Gelo[inimigo]",
+    "xpReward": 55.0,
+    "peso": "pesado",
+    "tamanhoX": 2.0,
+    "tamanhoY": 2.0,
+    "propriedades": [],
+    "poderoso": false,
+    "ataqueNatural": "Punhos do Golem de Gelo[inimigo]",
+    "habilidadesNaturais": [
+      "Punho de Geada",
+      "Estilhaços Glaciais",
+      "Ruptura Glacial"
+    ]
+  }
+}

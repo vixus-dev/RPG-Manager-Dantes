@@ -19,7 +19,7 @@
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<BorderPane prefHeight="720.0" prefWidth="1120.0" styleClass="root, bestiary-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="br.com.dantesrpg.controller.BestiarioController">
+<BorderPane prefHeight="720.0" prefWidth="1120.0" styleClass="root, bestiary-root" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="br.com.dantesrpg.controller.bestiario.BestiarioController">
     <stylesheets>
         <URL value="@style.css" />
     </stylesheets>
@@ -128,7 +128,7 @@
                     </VBox>
 
                     <VBox spacing="8.0" styleClass="bestiary-section">
-                        <Label styleClass="header-label" text="Habilidades da Arma" />
+                        <Label styleClass="header-label" text="Habilidades naturais e da arma" />
                         <Label fx:id="lblHabilidadesArma" styleClass="bestiary-weapon-skills" text="Nenhuma" wrapText="true" />
                     </VBox>
 

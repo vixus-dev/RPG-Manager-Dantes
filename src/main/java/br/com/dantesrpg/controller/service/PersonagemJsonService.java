@@ -22,12 +22,12 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
 import br.com.dantesrpg.controller.CombatController;
-import br.com.dantesrpg.model.Amuleto;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.Classe;
 import br.com.dantesrpg.model.FantasmaNobre;
-import br.com.dantesrpg.model.Grimorio;
+import br.com.dantesrpg.model.items.equipamentos.Grimorio;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Item;
 import br.com.dantesrpg.model.Personagem;
@@ -41,7 +41,7 @@ import br.com.dantesrpg.model.fantasmasnobres.RingOfTheUndyingWill;
 import br.com.dantesrpg.model.fantasmasnobres.RevelacaoDeYaweh;
 import br.com.dantesrpg.model.fantasmasnobres.VigiliaEterna;
 import br.com.dantesrpg.model.racas.Humano;
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 import br.com.dantesrpg.model.util.CorrupcaoUtils;
 
 public class PersonagemJsonService {
@@ -555,14 +555,14 @@ public class PersonagemJsonService {
 		if (arma instanceof Grimorio) {
 			Grimorio grimorio = (Grimorio) arma;
 			Map<String, Object> grimorioData = new HashMap<>();
-			grimorioData.put("nome", grimorio.getNome());
+			grimorioData.put("nome", grimorio.getChaveCatalogo());
 			List<String> nomesMagias = grimorio.getMagiasArmazenadas().stream()
-					.map(Habilidade::getNome)
+					.map(Habilidade::getIdCatalogo)
 					.collect(Collectors.toList());
 			grimorioData.put("magiasSalvas", nomesMagias);
 			data.put("armaEquipada", grimorioData);
 		} else {
-			data.put("armaEquipada", arma.getNome());
+			data.put("armaEquipada", arma.getChaveCatalogo());
 		}
 		if (arma.getGrauOverclock() > 0) {
 			data.put("armaOverclock", arma.getGrauOverclock());
@@ -571,19 +571,19 @@ public class PersonagemJsonService {
 
 	private void salvarEquipamentos(Personagem personagem, Map<String, Object> data) {
 		if (personagem.getArmaduraEquipada() != null) {
-			data.put("armaduraEquipada", personagem.getArmaduraEquipada().getNome());
+			data.put("armaduraEquipada", personagem.getArmaduraEquipada().getChaveCatalogo());
 			if (personagem.getArmaduraEquipada().getGrauOverclock() > 0) {
 				data.put("armaduraOverclock", personagem.getArmaduraEquipada().getGrauOverclock());
 			}
 		}
 		if (personagem.getAmuleto1() != null) {
-			data.put("amuleto1", personagem.getAmuleto1().getNome());
+			data.put("amuleto1", personagem.getAmuleto1().getChaveCatalogo());
 			if (personagem.getAmuleto1().getGrauOverclock() > 0) {
 				data.put("amuleto1Overclock", personagem.getAmuleto1().getGrauOverclock());
 			}
 		}
 		if (personagem.getAmuleto2() != null) {
-			data.put("amuleto2", personagem.getAmuleto2().getNome());
+			data.put("amuleto2", personagem.getAmuleto2().getChaveCatalogo());
 			if (personagem.getAmuleto2().getGrauOverclock() > 0) {
 				data.put("amuleto2Overclock", personagem.getAmuleto2().getGrauOverclock());
 			}

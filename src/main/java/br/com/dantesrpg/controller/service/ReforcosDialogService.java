@@ -16,18 +16,20 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
+import br.com.dantesrpg.controller.bestiario.BestiarioSpawnService;
+import br.com.dantesrpg.model.FabricaCriaturas;
 import br.com.dantesrpg.model.enums.PesoEntidade;
 import javafx.scene.control.Tooltip;
 import javafx.scene.control.SelectionMode;
-import br.com.dantesrpg.model.util.PartyPreset;
-import br.com.dantesrpg.model.util.PartyPresetsData;
-import br.com.dantesrpg.model.util.ArmaduraUtils;
+import br.com.dantesrpg.model.party.PartyPreset;
+import br.com.dantesrpg.model.party.PartyPresetsData;
+import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
 
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.controller.MapController;
-import br.com.dantesrpg.model.Amuleto;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.Classe;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.FantasmaNobre;
@@ -167,7 +169,7 @@ public class ReforcosDialogService {
 				imgView.setFitHeight(32);
 				String tokenName = personagem.getNome().toLowerCase().replace(" ", "_") + ".png";
 				try {
-					javafx.scene.image.Image img = br.com.dantesrpg.model.util.ImageCache.get("/tokens/" + tokenName, 32, 32);
+					javafx.scene.image.Image img = br.com.dantesrpg.model.resources.images.ImageCache.get("/tokens/" + tokenName, 32, 32);
 					if (img != null && !img.isError()) imgView.setImage(img);
 				} catch (Exception e) {}
 
@@ -399,7 +401,7 @@ public class ReforcosDialogService {
 					
 					String tokenName = tfName.getText().toLowerCase().replace(" ", "_") + ".png";
 					try {
-						javafx.scene.image.Image img = br.com.dantesrpg.model.util.ImageCache.get("/tokens/" + tokenName, 128, 128);
+						javafx.scene.image.Image img = br.com.dantesrpg.model.resources.images.ImageCache.get("/tokens/" + tokenName, 128, 128);
 						if (img != null && !img.isError()) {
 							imgTokenEnemy.setImage(img);
 						} else {
@@ -456,14 +458,9 @@ public class ReforcosDialogService {
 			
 			Personagem aliado = criarInimigoAliado(nameAliado, tfRace.getText(), spGrau.getValue(), 
 				spHP.getValue(), spMana.getValue(), cbArmaEnemy.getValue(), cbPeso.getValue(), 
-				new ArrayList<>(lvSelecionadas.getItems()), spAgi.getValue(), spDef.getValue(), nomeBaseImagem);
-			if (dadosBestiario != null) {
-				BestiarioSpawnService.aplicarPorteDoBestiario(aliado, dadosBestiario);
-			}
-			if (idBestiarioSelecionado != null && !idBestiarioSelecionado.isBlank()) {
-				aliado.setBestiarioId(idBestiarioSelecionado);
-			}
-			
+				new ArrayList<>(lvSelecionadas.getItems()), spAgi.getValue(), spDef.getValue(), nomeBaseImagem,
+				idBestiarioSelecionado, dadosBestiario);
+
 			adicionarAoCombate(aliado);
 			refreshLists.run();
 		});
@@ -512,7 +509,8 @@ public class ReforcosDialogService {
 		}
 	}
 
-	private Personagem criarInimigoAliado(String nome, String racaStr, int grau, int vida, int mana, String armaStr, PesoEntidade peso, List<String> propriedades, int agilidade, int defesa, String nomeBaseImagem) {
+	Personagem criarInimigoAliado(String nome, String racaStr, int grau, int vida, int mana, String armaStr, PesoEntidade peso, List<String> propriedades, int agilidade, int defesa, String nomeBaseImagem,
+			String id, Map<String, Object> dados) {
 		Raça racaObj = mapearRaca.apply(racaStr); 
 		Classe classeObj = mapearClasse.apply("Placeholder");
 		
@@ -523,13 +521,17 @@ public class ReforcosDialogService {
 		atrBase.put(Atributo.DESTREZA, agilidade);
 		atrBase.put(Atributo.TOPOR, 1);
 		
-		Personagem p = new Personagem(nome, racaObj, classeObj, 1, atrBase, vida, 0);
+		Personagem p = FabricaCriaturas.criar(nome, racaObj, classeObj, atrBase, vida, 0, "JOGADOR", 0, 0);
 		p.setArmaduraNatural(ArmaduraUtils.calcularPontosParaReducaoPercentual(defesa));
 		p.setGrau(grau);
-		p.setFaccao("JOGADOR");
 		p.setNomeBaseImagem(nomeBaseImagem);
 		p.setPesoEntidade(peso);
 		p.getPropriedades().addAll(propriedades);
+		if (dados != null) {
+			BestiarioSpawnService.aplicarPorteDoBestiario(p, dados);
+			FabricaCriaturas.aplicarIdentidade(p, id, dados, buscarArma);
+			p.setAndar((String) dados.getOrDefault("andar", "Não informado"));
+		}
 		
 		if (armaStr != null && !armaStr.equals("(Nenhuma)")) {
 			p.setArmaEquipada(buscarArma.apply(armaStr));
@@ -540,7 +542,7 @@ public class ReforcosDialogService {
 		p.setManaMaxima(mana);
 		p.setManaAtual(mana);
 		
-		br.com.dantesrpg.controller.service.BestiarioSpawnService.aplicarFantasmaNobreMonstro(nome, p);
+		br.com.dantesrpg.controller.bestiario.BestiarioSpawnService.aplicarFantasmaNobreMonstro(nome, p);
 		
 		return p;
 	}

@@ -1,9 +1,12 @@
 package br.com.dantesrpg.model.map;
 
+import br.com.dantesrpg.model.map.persistence.TileRegistry;
 import br.com.dantesrpg.model.map.TerrainData.CategoriaTerreno;
 import br.com.dantesrpg.model.map.TerrainData.EfeitoInstance;
 import br.com.dantesrpg.model.map.TerrainData.TipoEfeitoSolo;
 import br.com.dantesrpg.model.map.TerrainData.TipoTerreno;
+import br.com.dantesrpg.model.map.generation.salas.MapaSalas;
+import br.com.dantesrpg.model.map.generation.salas.Celula;
 import java.util.*;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -23,6 +26,18 @@ public final class EstadoMapa {
     private final Map<CoordenadaMapa, List<String>> marcas = new HashMap<>();
     private final List<Consumer<CoordenadaMapa>> ouvintes = new ArrayList<>();
     private long versao;
+    private MapaSalas salas;
+
+    public boolean foraDasSalas(int x, int y) {
+        return salas != null && switch (salas.celula(x,y)) {
+            case RESERVA, EXTERIOR, ABISMO -> true;
+            default -> false;
+        };
+    }
+
+    public boolean semSuperficie(int x, int y) {
+        return salas != null && (salas.celula(x,y) == Celula.RESERVA || salas.celula(x,y) == Celula.ABISMO);
+    }
 
     public int getLargura() { return tiles.length; }
     public int getAltura() { return tiles.length == 0 ? 0 : tiles[0].length; }
@@ -72,14 +87,19 @@ public final class EstadoMapa {
     public void observar(Consumer<CoordenadaMapa> ouvinte) { ouvintes.add(ouvinte); }
     public void desobservar(Consumer<CoordenadaMapa> ouvinte) { ouvintes.remove(ouvinte); }
 
-    @SuppressWarnings("unchecked")
     public void carregar(TileDefinition[][] matriz, TileDefinition padrao) {
+        carregar(matriz, padrao, null);
+    }
+
+    @SuppressWarnings("unchecked")
+    public void carregar(TileDefinition[][] matriz, TileDefinition padrao, MapaSalas salas) {
         Objects.requireNonNull(padrao, "Tile padrão ausente");
         if (matriz == null || matriz.length == 0 || matriz[0] == null || matriz[0].length == 0)
             throw new IllegalArgumentException("Mapa vazio");
         int largura = matriz.length, altura = matriz[0].length;
         for (TileDefinition[] coluna : matriz)
             if (coluna == null || coluna.length != altura) throw new IllegalArgumentException("Mapa irregular");
+        this.salas = salas;
         tiles = new TileDefinition[largura][altura];
         paredes = new boolean[largura][altura];
         terrenos = new TipoTerreno[largura][altura];
@@ -94,6 +114,40 @@ public final class EstadoMapa {
             sobreposicoes[x][y] = new ArrayList<>();
             atribuirTile(x, y, matriz[x][y] == null ? padrao : matriz[x][y]);
         }
+        notificar(null);
+    }
+
+    /** Conserva células existentes, inclusive efeitos temporários e HP. Publica uma única mudança de tamanho. */
+    public void expandir(TileDefinition[][] matriz, int dx, int dy, Set<CoordenadaMapa> novas) {
+        if (dx < 0 || dy < 0 || dx + getLargura() > matriz.length || dy + getAltura() > matriz[0].length)
+            throw new IllegalArgumentException("Expansão não contém a grade anterior");
+        EstadoMapa destino = new EstadoMapa();
+        destino.carregar(matriz, TileRegistry.getInstance().getDefault());
+        for (int x = 0; x < getLargura(); x++) for (int y = 0; y < getAltura(); y++) {
+            int nx = x + dx, ny = y + dy;
+            var ponto = new CoordenadaMapa(nx, ny);
+            if (novas.contains(ponto)) continue;
+            destino.tiles[nx][ny] = tiles[x][y];
+            destino.terrenos[nx][ny] = terrenos[x][y];
+            destino.paredes[nx][ny] = paredes[x][y];
+            destino.paredeHp[nx][ny] = paredeHp[x][y];
+            destino.efeitos[nx][ny] = efeitos[x][y];
+            destino.efeitosBase[nx][ny] = efeitosBase[x][y];
+            destino.sobreposicoes[nx][ny] = sobreposicoes[x][y];
+            destino.carvaoAceso[nx][ny] = carvaoAceso[x][y];
+            var marcasAntigas = getMarcas(x, y);
+            if (!marcasAntigas.isEmpty()) destino.marcas.put(ponto, marcasAntigas);
+        }
+        tiles = destino.tiles;
+        terrenos = destino.terrenos;
+        paredes = destino.paredes;
+        paredeHp = destino.paredeHp;
+        efeitos = destino.efeitos;
+        efeitosBase = destino.efeitosBase;
+        sobreposicoes = destino.sobreposicoes;
+        carvaoAceso = destino.carvaoAceso;
+        marcas.clear();
+        marcas.putAll(destino.marcas);
         notificar(null);
     }
 
@@ -155,6 +209,11 @@ public final class EstadoMapa {
     }
 
     public void aplicarTile(int x, int y, TileDefinition tile) {
+        if (foraDasSalas(x,y)) return;
+        aplicarExpansao(x, y, tile);
+    }
+
+    public void aplicarExpansao(int x, int y, TileDefinition tile) {
         if (!contem(x, y) || tile == null) return;
         atribuirTile(x, y, tile);
         notificar(new CoordenadaMapa(x, y));
@@ -288,7 +347,7 @@ public final class EstadoMapa {
     }
 
     public void definirBloqueio(int x, int y, boolean bloqueado) {
-        if (!contem(x, y) || paredes[x][y] == bloqueado) return;
+        if (!contem(x, y) || foraDasSalas(x,y) || paredes[x][y] == bloqueado) return;
         paredes[x][y] = bloqueado;
         notificar(new CoordenadaMapa(x, y));
     }

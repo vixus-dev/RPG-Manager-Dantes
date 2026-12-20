@@ -1,0 +1,20 @@
+{
+  "Virtude": {
+    "nome": "Virtude",
+    "raca": "Anjo-menor",
+    "andar": "Céu 1",
+    "grau": 4.0,
+    "vida": 1250.0,
+    "mana": 8.0,
+    "agilidade": 5.0,
+    "defesa": 10.0,
+    "arma": "Virtude[inimigo]",
+    "xpReward": 200.0,
+    "peso": "pesado",
+    "propriedades": [
+      "IMUNIDADE_DOT",
+      "EXPLOSIVO"
+    ],
+    "poderoso": false
+  }
+}

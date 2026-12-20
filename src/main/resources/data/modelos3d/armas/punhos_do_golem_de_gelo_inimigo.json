@@ -1,0 +1,5 @@
+{
+  "id": "Punhos do Golem de Gelo[inimigo]",
+  "escala": 1.0,
+  "pecas": [{ "tipo": "grupo", "filhos": [] }]
+}

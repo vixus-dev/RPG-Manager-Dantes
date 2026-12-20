@@ -122,7 +122,7 @@ public class AuraManager {
 				System.out.println(">>> Cerca Elétrica: " + personagem.getNome() + " recupera 10% de HP e 1 MP.");
 			} else {
 				combatManager.getEffectProcessor().aplicarEfeito(personagem,
-						br.com.dantesrpg.model.util.EffectFactory.criarEfeito("Choque", 1, 5));
+						br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito("Choque", 1, 5));
 				System.out.println(">>> Cerca Elétrica: " + personagem.getNome() + " recebe Choque (+5 TU).");
 			}
 		}

@@ -29,22 +29,18 @@ public class RouboDeEssencia extends Habilidade {
 		statsDummy.put(Atributo.TOPOR, 0); // Sem defesa para ser fácil de bater
 		statsDummy.put(Atributo.DESTREZA, 1);
 
-		Personagem essencia = new Personagem("Essência de " + alvoOriginal.getNome(),
-				new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
-				new br.com.dantesrpg.model.classes.ClassePlaceholder(), 1, statsDummy, alvoOriginal.getVidaAtual(), 0);
-
-		essencia.setFaccao(conjurador.getFaccao()); // É aliado do Zeraphon (jogadores podem bater)
-		essencia.adicionarPropriedade("VINCULO_DANO:" + alvoOriginal.getNome());
-		essencia.adicionarPropriedade("VINCULO_CURA_MORTE:" + alvoOriginal.getNome());
-
 		// 3. Spawna no Mapa
 		if (manager.getMainController().getMapController() != null) {
 			javafx.util.Pair<Integer, Integer> pos = manager.getMainController().getMapController()
 					.encontrarCelulaLivreMaisProxima(alvoOriginal.getPosX(), alvoOriginal.getPosY());
 
 			if (pos != null) {
-				essencia.setPosX(pos.getKey());
-				essencia.setPosY(pos.getValue());
+				Personagem essencia = FabricaCriaturas.criar("Essência de " + alvoOriginal.getNome(),
+						new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
+						new br.com.dantesrpg.model.classes.ClassePlaceholder(), statsDummy,
+						alvoOriginal.getVidaAtual(), 0, conjurador.getFaccao(), pos.getKey(), pos.getValue());
+				essencia.adicionarPropriedade("VINCULO_DANO:" + alvoOriginal.getNome());
+				essencia.adicionarPropriedade("VINCULO_CURA_MORTE:" + alvoOriginal.getNome());
 				estado.getCombatentes().add(essencia);
 				manager.getMainController().atualizarInterfaceTotal();
 				System.out.println(">>> Essência spawnada em (" + pos.getKey() + "," + pos.getValue() + ")");

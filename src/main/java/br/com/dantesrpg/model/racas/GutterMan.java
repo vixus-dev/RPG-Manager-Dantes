@@ -5,7 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 import br.com.dantesrpg.controller.CombatController;
-import br.com.dantesrpg.model.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;

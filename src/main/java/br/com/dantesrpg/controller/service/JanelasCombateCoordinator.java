@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import br.com.dantesrpg.controller.BestiarioController;
+import br.com.dantesrpg.controller.bestiario.BestiarioController;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.controller.DamageResolutionController;
 import br.com.dantesrpg.controller.DiceRollPromptController;
@@ -15,7 +15,7 @@ import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
-import br.com.dantesrpg.model.util.DamageEvent;
+import br.com.dantesrpg.model.combat.damage.DamageEvent;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;

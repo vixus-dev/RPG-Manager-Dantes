@@ -5,42 +5,70 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
-<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.layout.Region?>
 
-<BorderPane prefHeight="500.0" prefWidth="600.0" style="-fx-background-color: #222;" stylesheets="@style.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="br.com.dantesrpg.controller.SeletorMapaController">
-    <top>
-        <HBox alignment="CENTER" style="-fx-background-color: #333; -fx-padding: 10;">
-            <Label style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;" text="Painel de Arena Tática" />
+<HBox prefHeight="586" prefWidth="810" spacing="16" stylesheets="@style.css"
+      xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="br.com.dantesrpg.controller.SeletorMapaController">
+    <padding><Insets top="16" right="16" bottom="16" left="16" /></padding>
+    <VBox spacing="12" styleClass="bento-card" HBox.hgrow="ALWAYS">
+        <Label styleClass="header-label" text="Mapas salvos" />
+        <ListView fx:id="listaMapas" VBox.vgrow="ALWAYS" />
+        <Button fx:id="btnCarregarArquivo" onAction="#onCarregarArquivoClick" text="Carregar selecionado" maxWidth="Infinity" />
+        <Button fx:id="btnProcurarWindows" onAction="#onProcurarWindowsClick" text="Procurar no computador…" maxWidth="Infinity" />
+    </VBox>
+    <VBox spacing="10" styleClass="bento-card" prefWidth="405" minWidth="380" HBox.hgrow="ALWAYS">
+        <Label styleClass="header-label" text="Gerar arena" />
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label minWidth="112" text="Modo" />
+            <ComboBox fx:id="comboModo" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
         </HBox>
-    </top>
-    
-    <center>
-        <HBox spacing="10" style="-fx-padding: 10;">
-            <!-- Mapas Salvos (Arquivos Locais) -->
-            <VBox spacing="10" style="-fx-border-color: #555; -fx-border-width: 1; -fx-padding: 10;" HBox.hgrow="ALWAYS">
-                <Label style="-fx-text-fill: white; -fx-font-weight: bold;" text="Mapas Locais (PNG/JSON)" />
-                <ListView fx:id="listaMapas" style="-fx-background-color: #333;" VBox.vgrow="ALWAYS" />
-                <Button fx:id="btnCarregarArquivo" onAction="#onCarregarArquivoClick" style="-fx-background-color: #225522; -fx-text-fill: white;" text="Carregar Selecionado" maxWidth="Infinity" />
-                <Button fx:id="btnProcurarWindows" onAction="#onProcurarWindowsClick" style="-fx-background-color: #444; -fx-text-fill: white;" text="Procurar no Computador..." maxWidth="Infinity" />
-            </VBox>
-            
-            <!-- Gerador Procedural -->
-            <VBox spacing="10" style="-fx-border-color: #555; -fx-border-width: 1; -fx-padding: 10;" HBox.hgrow="ALWAYS">
-                <Label style="-fx-text-fill: white; -fx-font-weight: bold;" text="Gerador de Mapa (Procedural)" />
-                
-                <Label style="-fx-text-fill: gray;" text="Tema / Bioma:" />
-                <ComboBox fx:id="comboBioma" maxWidth="Infinity" />
-                
-                <Label style="-fx-text-fill: gray;" text="Tamanho:" />
-                <ComboBox fx:id="comboTamanho" maxWidth="Infinity" />
-                
-                <Label style="-fx-text-fill: gray;" text="Densidade de Obstáculos:" />
-                <ComboBox fx:id="comboDensidade" maxWidth="Infinity" />
-                
-                <Button fx:id="btnGerarMapa" onAction="#onGerarMapaClick" style="-fx-background-color: #552222; -fx-text-fill: white;" text="Gerar Proceduralmente" maxWidth="Infinity" />
-            </VBox>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label minWidth="112" text="Bioma" />
+            <ComboBox fx:id="comboBioma" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
         </HBox>
-    </center>
-</BorderPane>
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Label minWidth="112" text="Tamanho" />
+            <ComboBox fx:id="comboTamanho" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+        </HBox>
+        <HBox spacing="8" alignment="CENTER_LEFT" fx:id="linhaDensidade">
+            <Label minWidth="112" text="Densidade" />
+            <ComboBox fx:id="comboDensidade" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+        </HBox>
+        <VBox fx:id="opcoesSalas" spacing="10">
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label minWidth="112" text="Máx. de salas" />
+                <ComboBox fx:id="comboQuantidade" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+            </HBox>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label minWidth="112" text="Semente" />
+                <TextField fx:id="campoSemente" prefColumnCount="9" HBox.hgrow="ALWAYS" />
+                <Button onAction="#novaSemente" text="Sortear" />
+            </HBox>
+            <HBox spacing="8" alignment="CENTER_LEFT">
+                <Label minWidth="112" text="Encontros" />
+                <ComboBox fx:id="comboEncontro" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+            </HBox>
+            <VBox fx:id="opcoesSorteio" spacing="10">
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label minWidth="112" text="Andar" />
+                    <ComboBox fx:id="comboAndar" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                </HBox>
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label minWidth="112" text="Grau máximo" />
+                    <ComboBox fx:id="comboGrau" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                </HBox>
+                <HBox spacing="8" alignment="CENTER_LEFT">
+                    <Label minWidth="112" text="Tags opcionais" />
+                    <TextField fx:id="campoTags" maxWidth="Infinity" HBox.hgrow="ALWAYS" promptText="Separe por vírgulas" />
+                </HBox>
+                <Label text="Sala inicial vazia. Nas demais, os inimigos agem 100 TU após a entrada." wrapText="true" minHeight="-Infinity" />
+            </VBox>
+        </VBox>
+        <Region VBox.vgrow="ALWAYS" />
+        <Button fx:id="btnGerarMapa" onAction="#onGerarMapaClick" text="Gerar arena" styleClass="accent" maxWidth="Infinity" />
+    </VBox>
+</HBox>

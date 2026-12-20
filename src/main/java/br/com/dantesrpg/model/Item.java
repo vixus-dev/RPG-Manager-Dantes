@@ -2,6 +2,7 @@ package br.com.dantesrpg.model;
 
 public abstract class Item {
 	private String nome;
+	private transient String chaveCatalogo;
 	private String descricao;
 	private int valorMoedas;
 	private String tipoMoeda = "BRONZE";
@@ -57,6 +58,15 @@ public abstract class Item {
 
 	public void setShiny(boolean shiny) {
 		this.shiny = shiny;
+	}
+
+	/** A chave do catálogo identifica o modelo. O nome continua sendo o texto de exibição. */
+	public String getChaveCatalogo() {
+		return chaveCatalogo != null ? chaveCatalogo : getNome();
+	}
+
+	public void setChaveCatalogo(String chaveCatalogo) {
+		this.chaveCatalogo = chaveCatalogo;
 	}
 
 	// --- Getters ---

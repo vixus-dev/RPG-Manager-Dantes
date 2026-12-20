@@ -58,20 +58,26 @@ src/main/java/br/com/dantesrpg/
 ├── model/                  # Regras de negócio e representação das entidades
 │   ├── classes/            # Definição das classes jogáveis
 │   ├── racas/              # Lógicas e hooks de eventos raciais
-│   ├── habilidades/        # Habilidades genéricas, de classe, raça e bosses
+│   ├── habilidades/        # HabilidadeFactory e implementações de habilidades
 │   ├── fantasmasnobres/    # Fantasmas Nobres
-│   ├── combat/             # Subsistemas de combate (DamageCalculator, Applicator, etc.)
-│   ├── map/                # Sistema de mapa e dados de terreno
-│   └── util/               # Utilitários (FileLoader, factories e ImageCache)
-├── controller/             # Lógica e coordenação das telas do JavaFX
-│   ├── service/            # Serviços delegados (BestiarioSpawn, CatalogoItens, UI)
-│   └── map/                # Renderizadores e manipuladores do mapa tático
-│
+│   ├── combat/             # Dano em damage/ e efeitos em effects/
+│   ├── items/equipamentos/ # Equipamentos comuns e seus auxiliares
+│   ├── armas/              # Armas especiais em unicas/ e boss/
+│   ├── map/                # Estado, geração em generation/ e persistência em persistence/
+│   ├── party/              # Presets do grupo
+│   ├── resources/          # FileLoader e serviços de imagem em images/
+│   └── util/               # Auxiliares de regras e rolagens
+└── controller/             # Lógica e coordenação das telas do JavaFX
+    ├── bestiario/          # BestiarioController e BestiarioSpawnService
+    ├── service/            # Serviços e coordenadores das telas
+    └── map/                # Controles do mapa e renderizadores em render2d/ e render3d/
+
 src/main/resources/
 ├── br/com/dantesrpg/view/  # Arquivos FXML e style.css global
 └── data/                   # Arquivos de persistência e catálogos (JSON)
     ├── Lojas/              # Inventários das lojas
     ├── players/            # Saves dos personagens jogadores
+    ├── habilidades.json    # Ataques de área, variantes e efeitos simples
     ├── armas.json          # Catálogo geral de armas
     ├── armaduras.json      # Catálogo geral de armaduras
     ├── amuletos.json       # Catálogo geral de amuletos
@@ -79,6 +85,68 @@ src/main/resources/
 ```
 
 ---
+
+## Habilidades configuráveis
+
+Para criar um ataque de área, adicione uma entrada em [habilidades.json](src/main/resources/data/habilidades.json) e reinicie a aplicação. Use a chave exata nas armas e nos grimórios. A [HabilidadeFactory](src/main/java/br/com/dantesrpg/model/habilidades/HabilidadeFactory.java) cria uma instância independente a cada chamada.
+
+```java
+Habilidade rajada = HabilidadeFactory.criarHabilidadePorNome("Rajada de Drone II");
+```
+
+**Rajada de Drone II** herda de `Rajada de Drone` pelo campo `base`. Ela substitui o custo de mana, o multiplicador de dano e a área inteira. **Rotacionar** aplica a penalidade no uso (`USO`), mesmo se o alvo esquivar. **Rotacionar+** só a aplica após um acerto confirmado (`ACERTO`). Mantenha passivas e regras especiais em Java.
+
+## Equipamentos e ataques
+
+A **Espada de cristal corrompido** em [armas.json](src/main/resources/data/armas.json) mostra o formato agrupado. A chave do catálogo identifica o equipamento em lojas e saves. Os blocos `tags`, `atributos`, `habilidades` e `efeitos` têm prioridade sobre os campos planos correspondentes. Os equipamentos antigos continuam válidos.
+
+Os ataques básicos migrados usam `legado: true` em `ataque.principal` para manter as regras existentes de custo e seleção de alvos. Os especiais já existentes ficam em `ataque.especial`, com nome, multiplicadores de dano e TU, área e efeito opcional.
+
+Para oferecer outro modo no HUD, acrescente uma entrada a `ataque.alternativos` ao lado de `ataque.principal`. O exemplo abaixo é opcional e usa a mesma mira para o cone e a linha.
+
+```json
+{
+  "id": "leque", "nome": "Leque de cristal", "custoTU": 160,
+  "areas": [
+    { "tipoAlvo": "CONE", "anguloGraus": 90, "alcance": 2 },
+    { "tipoAlvo": "LINHA", "alcance": 3, "multiplicador": 1.5 }
+  ]
+}
+```
+
+Cada alvo na interseção recebe o maior multiplicador uma vez por tick. A ação cobra TU e mana uma vez. A cada acerto confirmado, o modo usa os efeitos gerais e substitui a chance dos que repetir pelo nome. Use `herdarEfeitos: false` para aplicar somente os efeitos locais.
+
+### Lojas e recompensas por andar
+
+O campo `andar` continua indicando a origem. Para definir disponibilidade separada, adicione ao equipamento, por exemplo, `"disponibilidade": {"andares":["4","A1"],"loja":true,"loot":false}`. Armas únicas em Java só entram com cadastro explícito em [disponibilidadeArmasJava.json](src/main/resources/data/disponibilidadeArmasJava.json).
+
+Andares numéricos incluem os anteriores. Códigos como `A1` e `NULO` exigem correspondência exata. As seleções excluem equipamentos de NPC e entradas sem andar disponível. Cada sorteio evita repetir IDs já fixados ou sorteados. Sem candidatos, ficam os fixos.
+
+Na loja, conserve `itensOfertados` e acrescente `selecoesPorAndar` ao mesmo objeto. A seleção se renova ao abrir a loja e permanece estável durante a filtragem.
+
+```json
+{
+  "itensOfertados": [{ "id": "Sabre do Marinheiro" }],
+  "selecoesPorAndar": [
+    { "andar": "5", "categoria": "Espada", "quantidade": 2, "estoque": 1, "desconto": 0.1 }
+  ]
+}
+```
+
+Para habilitar a entrega manual no inventário do Gerenciador de Combate, crie `src/main/resources/data/recompensas.json`. Só concorrem os IDs elegíveis com peso positivo explícito. Neste exemplo, se ambos estiverem disponíveis, a espada tem o dobro da chance do sabre. Nenhuma recompensa vem ativada.
+
+```json
+{
+  "Espadas do quinto andar": {
+    "selecoesPorAndar": [{
+      "andar": "5", "quantidade": 1,
+      "pesos": { "Espada de cristal corrompido": 2, "Sabre do Marinheiro": 1 }
+    }]
+  }
+}
+```
+
+Para incluir equipamentos garantidos, adicione `itensFixos` ao lado de `selecoesPorAndar`, com `id` e `quantidade` em cada entrada.
 
 ## 🛠️ Execução e Compilação
 

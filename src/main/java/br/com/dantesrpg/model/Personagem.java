@@ -1,22 +1,29 @@
 package br.com.dantesrpg.model;
 
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.HabilidadesEquipamento;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.classes.Alquimista;
 import br.com.dantesrpg.model.classes.Feiticeiro;
 import br.com.dantesrpg.model.classes.Invocador;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.PesoEntidade;
+import br.com.dantesrpg.model.habilidades.HabilidadeFactory;
 import br.com.dantesrpg.model.personagem.PersonagemEffects;
 import br.com.dantesrpg.model.personagem.PersonagemHealth;
 import br.com.dantesrpg.model.racas.HalfAngel;
 import br.com.dantesrpg.model.racas.HalfDemon;
 import br.com.dantesrpg.model.racas.Humano;
 import br.com.dantesrpg.model.racas.Marionette;
-import br.com.dantesrpg.model.util.ArmaduraUtils;
+import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.LinkedList;
@@ -90,6 +97,8 @@ public class Personagem {
 	// === HABILIDADES E MAGIAS ===
 	private List<Habilidade> habilidadesDeClasse;
 	private List<Habilidade> habilidadesExtras = new ArrayList<>();
+	private Map<String, Habilidade> habilidadesNaturais = Map.of();
+	private Set<String> tagsCriatura = Set.of();
 	private Queue<DanoSofrido> historicoDano = new LinkedList<>();
 	private FantasmaNobre fantasmaNobre;
 
@@ -728,6 +737,49 @@ public class Personagem {
 		return classe != null && classe.isV2Desbloqueada(this);
 	}
 
+	public void setTagsCriatura(List<String> tags) {
+		tagsCriatura = Set.copyOf(tags);
+	}
+
+	public boolean temTagCriatura(String tag) {
+		return tagsCriatura.contains(tag);
+	}
+
+	// Perfil de dano separado do inventário. Não concede ataques básicos nem habilidades de equipamento.
+	private transient Arma ataqueNatural;
+
+	public void setAtaqueNatural(Arma ataque) {
+		ataqueNatural = ataque;
+	}
+
+	public Arma getAtaqueNatural() {
+		return ataqueNatural;
+	}
+
+	public Arma armaParaHabilidade(Habilidade habilidade) {
+		Arma equipada = getArmaEquipada();
+		if (equipada == null && habilidade != null && habilidadesNaturais.containsKey(habilidade.getIdCatalogo()))
+			return ataqueNatural;
+		return equipada;
+	}
+
+	public List<String> getIdsHabilidadesNaturais() {
+		return List.copyOf(habilidadesNaturais.keySet());
+	}
+
+	public void setHabilidadesNaturais(List<String> ids) {
+		Map<String, Habilidade> novas = new LinkedHashMap<>();
+		for (String id : ids) {
+			if (novas.containsKey(id)) continue;
+			Habilidade habilidade = HabilidadeFactory.criarHabilidadePorNome(id);
+			if (habilidade == null) {
+				throw new IllegalArgumentException("Bestiário " + bestiarioId + ".habilidadesNaturais: ID inválido " + id);
+			}
+			novas.put(id, habilidade);
+		}
+		habilidadesNaturais = novas;
+	}
+
 	public List<Habilidade> getHabilidadesDeClasse() {
 		List<Habilidade> combinadas = new ArrayList<>();
 		if (habilidadesDeClasse != null) {
@@ -742,41 +794,16 @@ public class Personagem {
 		if (fantasmaNobre != null)
 			combinadas.addAll(fantasmaNobre.getHabilidadesConcedidas());
 
-		for (Arma arma : getArmasEquipadas()) {
-			if (arma instanceof br.com.dantesrpg.model.Grimorio) {
-				br.com.dantesrpg.model.Grimorio grimorio = (br.com.dantesrpg.model.Grimorio) arma;
-				combinadas.addAll(grimorio.getMagiasArmazenadas());
-			} else {
-				for (String nomeHab : arma.getHabilidadesConcedidasNomes()) {
-					Habilidade h = br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
-					if (h != null) {
-						combinadas.add(h);
-					}
-				}
-			}
-		}
+		for (Arma arma : getArmasEquipadas()) HabilidadesEquipamento.adicionar(combinadas, arma);
+		HabilidadesEquipamento.adicionar(combinadas, armaduraEquipada);
+		HabilidadesEquipamento.adicionar(combinadas, amuleto1);
+		HabilidadesEquipamento.adicionar(combinadas, amuleto2);
 
-		if (this.armaduraEquipada != null && !this.armaduraEquipada.getHabilidadesConcedidasNomes().isEmpty()) {
-			for (String nomeHab : this.armaduraEquipada.getHabilidadesConcedidasNomes()) {
-				Habilidade h = br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
-				if (h != null) combinadas.add(h);
-			}
+		// O golpe natural prevalece pelo ID exato. As demais concessões mantêm a ordem e a multiplicidade por slot.
+		if (!habilidadesNaturais.isEmpty()) {
+			combinadas.removeIf(h -> habilidadesNaturais.containsKey(h.getIdCatalogo()));
+			combinadas.addAll(habilidadesNaturais.values());
 		}
-
-		if (this.amuleto1 != null && !this.amuleto1.getHabilidadesConcedidasNomes().isEmpty()) {
-			for (String nomeHab : this.amuleto1.getHabilidadesConcedidasNomes()) {
-				Habilidade h = br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
-				if (h != null) combinadas.add(h);
-			}
-		}
-
-		if (this.amuleto2 != null && !this.amuleto2.getHabilidadesConcedidasNomes().isEmpty()) {
-			for (String nomeHab : this.amuleto2.getHabilidadesConcedidasNomes()) {
-				Habilidade h = br.com.dantesrpg.model.util.HabilidadeFactory.criarHabilidadePorNome(nomeHab);
-				if (h != null) combinadas.add(h);
-			}
-		}
-
 		return combinadas;
 	}
 

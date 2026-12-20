@@ -2,7 +2,7 @@ package br.com.dantesrpg.main;
 
 import java.io.InputStream;
 
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 import javafx.collections.ListChangeListener;
 import javafx.scene.image.Image;
 import javafx.stage.Stage;

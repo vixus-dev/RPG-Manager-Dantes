@@ -1,0 +1,20 @@
+{
+  "Mysterious Druid Knight": {
+    "nome": "Mysterious Druid Knight",
+    "raca": "Casca-Maior",
+    "andar": "1,5",
+    "grau": 2.0,
+    "vida": 1000.0,
+    "mana": 10.0,
+    "agilidade": 7.0,
+    "defesa": 10.0,
+    "segmentos": 4.0,
+    "arma": "Espada-Livro da Serpente",
+    "xpReward": 250.0,
+    "peso": "muito pesado",
+    "propriedades": [
+      "EXPLODIR"
+    ],
+    "poderoso": false
+  }
+}

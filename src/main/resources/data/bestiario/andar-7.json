@@ -1,0 +1,36 @@
+{
+  "GutterMan": {
+    "nome": "GutterMan",
+    "raca": "Maquina-Maior",
+    "andar": "7",
+    "grau": 3.0,
+    "vida": 2000.0,
+    "mana": 8.0,
+    "agilidade": 5.0,
+    "defesa": 0.0,
+    "arma": "minigun[inimigo]",
+    "xpReward": 200.0,
+    "peso": "pesado",
+    "tamanhoX": 2.0,
+    "tamanhoY": 2.0,
+    "propriedades": [],
+    "poderoso": false
+  },
+  "GutterTank": {
+    "nome": "GutterTank",
+    "raca": "Maquina-Maior",
+    "andar": "7",
+    "grau": 3.0,
+    "vida": 2250.0,
+    "mana": 8.0,
+    "agilidade": 5.0,
+    "defesa": 40.0,
+    "arma": "minigunlauncher[inimigo]",
+    "xpReward": 220.0,
+    "peso": "pesado",
+    "tamanhoX": 2.0,
+    "tamanhoY": 2.0,
+    "propriedades": [],
+    "poderoso": false
+  }
+}

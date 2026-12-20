@@ -1,6 +1,6 @@
 {
   "iniciativaBase": 54,
-  "pecado": 26,
+  "pecado": 25,
   "atributosBase": {
     "FORCA": 18,
     "PERCEPCAO": 5,
@@ -14,7 +14,7 @@
     "TOPOR": 9
   },
   "escudoSangueAtual": 0.0,
-  "pontosParaDistribuir": 0,
+  "pontosParaDistribuir": 5,
   "escudoNormalAtual": 0.0,
   "carteira": {
     "prata": 0,
@@ -22,37 +22,37 @@
     "bronze": 34727
   },
   "faccao": "JOGADOR",
-  "vidaAtual": 127.0,
+  "vidaAtual": 148.0,
   "contadorTU": 0,
   "fantasmaNobre": "ProfetaDeBehemoth",
   "armaduraEquipada": "Armadura de Mergulho Militar",
-  "armaEquipada": "Machado Rita",
+  "armaEquipada": "Bastão Primordial Behemoth",
   "inventario": {
     "PocaoDeCuraMédia": 1,
     "Colete Militar": 1,
-    "Bastão Primordial Behemoth": 1
+    "Machado Rita": 1
   },
   "xpAtual": 0,
   "vidaMaximaBase": 93.0,
   "classe": "Campeão",
   "corrupcao": {
-    "acumulos": 0
+    "acumulos": 10
   },
   "armasEquipadas": [
-    "Machado Rita"
+    "Bastão Primordial Behemoth"
   ],
   "nome": "KuangLi",
   "RaçaV2": true,
   "segmentos": 0,
   "grau": 1,
-  "posX": 6,
-  "posY": 4,
+  "posX": 13,
+  "posY": 9,
   "vidas": 3,
   "amuleto2": "Amuleto de Ferro",
   "amuleto1": "Nódulo de Carne Viva",
-  "manaAtual": 9.5,
+  "manaAtual": 9.0,
   "escudoDivinoAtual": 0.0,
   "raca": "Lobisomem",
-  "nivel": 9,
+  "nivel": 10,
   "wieldingMaximo": 3
 }

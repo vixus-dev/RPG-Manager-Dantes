@@ -1,5 +1,6 @@
 package br.com.dantesrpg.model;
 
+import br.com.dantesrpg.model.combat.AreaAtaque;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.enums.TipoHabilidade;
 import java.util.List;
@@ -7,6 +8,7 @@ import java.util.List;
 public abstract class Habilidade {
 	// --- Metadados Essenciais ---
 	private String nome;
+	private transient String idCatalogo;
 	private String descricao;
 	private TipoHabilidade tipo;
 	private int custoMana;
@@ -59,6 +61,18 @@ public abstract class Habilidade {
 	// --- Getters ---
 	public String getNome() {
 		return nome;
+	}
+
+	/** Construções diretas mantêm o nome legado. A fábrica preserva a chave exata, inclusive aliases. */
+	public final String getIdCatalogo() {
+		return idCatalogo != null ? idCatalogo : getNome();
+	}
+
+	public final Habilidade vincularIdCatalogo(String id) {
+		if (idCatalogo != null) throw new IllegalStateException("Habilidade já vinculada a " + idCatalogo);
+		if (id == null || id.isBlank()) throw new IllegalArgumentException("ID de habilidade vazio");
+		idCatalogo = id;
+		return this;
 	}
 
 	public String getDescricao() {
@@ -134,6 +148,11 @@ public abstract class Habilidade {
 
 	public List<Integer> getAngulosDesvio() {
 		return java.util.Collections.singletonList(0);
+	}
+
+	/** Formas simultâneas de um único ataque, distintas dos epicentros independentes de MULTI_AOE. */
+	public List<AreaAtaque> getAreasAtaque() {
+		return List.of();
 	}
 
 	public List<String> getOpcoesSelection() {

@@ -1,0 +1,115 @@
+{
+  "Larvas Infernais": {
+    "nome": "Larvas Infernais",
+    "raca": "Demônio-Menor",
+    "andar": "1",
+    "grau": 0.0,
+    "vida": 30.0,
+    "mana": 2.0,
+    "agilidade": 5.0,
+    "defesa": 5.0,
+    "arma": "Mandibula3",
+    "xpReward": 10.0,
+    "peso": "muito leve",
+    "propriedades": [
+      "EXPLODIR"
+    ],
+    "poderoso": false
+  },
+  "Fendspawn": {
+    "nome": "Fendspawn",
+    "raca": "Demônio",
+    "andar": "1",
+    "grau": 2.0,
+    "vida": 115.0,
+    "mana": 1.0,
+    "agilidade": 5.0,
+    "defesa": 5.0,
+    "arma": "Besta Pesada",
+    "xpReward": 20.0,
+    "peso": "medio_padrao",
+    "propriedades": [],
+    "poderoso": false
+  },
+  "Painfiends": {
+    "nome": "Painfiends",
+    "raca": "Demônio",
+    "andar": "1",
+    "grau": 2.0,
+    "vida": 135.0,
+    "mana": 1.0,
+    "agilidade": 5.0,
+    "defesa": 10.0,
+    "arma": "Chicote",
+    "xpReward": 25.0,
+    "peso": "medio_padrao",
+    "propriedades": [],
+    "poderoso": false
+  },
+  "Massa Hedionda": {
+    "nome": "Massa Hedionda",
+    "raca": "Demônio-Maior",
+    "andar": "1",
+    "grau": 2.0,
+    "vida": 400.0,
+    "mana": 10.0,
+    "agilidade": 10.0,
+    "defesa": 10.0,
+    "segmentos": 4.0,
+    "arma": "MassaSobreEscrita",
+    "xpReward": 100.0,
+    "peso": "pesado",
+    "propriedades": [
+      "IMUNIDADE_CONTROLE",
+      "IMUNIDADE_DOT"
+    ],
+    "poderoso": false
+  },
+  "Massa Hedionda Maior": {
+    "nome": "Massa Hedionda Maior",
+    "raca": "Demônio-Maior",
+    "andar": "1",
+    "grau": 2.0,
+    "vida": 500.0,
+    "mana": 10.0,
+    "agilidade": 10.0,
+    "defesa": 10.0,
+    "segmentos": 2.0,
+    "arma": "MassaSobreEscrita2",
+    "xpReward": 75.0,
+    "peso": "pesado",
+    "propriedades": [
+      "IMUNIDADE_CONTROLE",
+      "IMUNIDADE_DOT"
+    ],
+    "poderoso": false
+  },
+  "Aranha": {
+    "nome": "Aranha",
+    "raca": "Casca-Menor",
+    "andar": "1",
+    "grau": 0.0,
+    "vida": 25.0,
+    "mana": 2.0,
+    "agilidade": 6.0,
+    "defesa": 1.0,
+    "arma": "Mandibula",
+    "xpReward": 8.0,
+    "peso": "muito leve",
+    "poderoso": false
+  },
+  "Aranha Gigante": {
+    "nome": "Aranha Gigante",
+    "raca": "Casca-Menor",
+    "andar": "1",
+    "grau": 1.0,
+    "vida": 65.0,
+    "mana": 4.0,
+    "agilidade": 4.0,
+    "defesa": 5.0,
+    "arma": "Mandibula2",
+    "xpReward": 20.0,
+    "peso": "leve",
+    "poderoso": false
+  }
+}

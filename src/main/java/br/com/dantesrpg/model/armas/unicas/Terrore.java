@@ -1,7 +1,7 @@
 package br.com.dantesrpg.model.armas.unicas;
 
 import br.com.dantesrpg.model.AcaoMestreInput;
-import br.com.dantesrpg.model.ArmaRanged;
+import br.com.dantesrpg.model.items.equipamentos.ArmaRanged;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Personagem;

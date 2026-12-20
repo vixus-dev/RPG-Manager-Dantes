@@ -232,6 +232,11 @@
                            <ComboBox fx:id="comboFiltroRaridade" prefWidth="120" promptText="Raridade..." style="-fx-font-size: 11px;" />
                         </HBox>
 
+                        <HBox fx:id="painelRecompensa" alignment="CENTER_LEFT" spacing="6" visible="false" managed="false">
+                            <ComboBox fx:id="comboRecompensa" accessibleText="Recompensa" maxWidth="Infinity" HBox.hgrow="ALWAYS" />
+                            <Button fx:id="btnEntregarRecompensa" onAction="#onEntregarRecompensaClick" text="Entregar recompensa" styleClass="editor-btn-info" />
+                            <Label fx:id="resultadoRecompensa" minWidth="0" styleClass="header-label" />
+                        </HBox>
                         <ListView fx:id="listaItensFiltrados" VBox.vgrow="ALWAYS" styleClass="editor-list-view" />
                         <HBox alignment="CENTER_LEFT" spacing="6.0">
                             <Label text="Qtd:" style="-fx-text-fill: #aaa;" />

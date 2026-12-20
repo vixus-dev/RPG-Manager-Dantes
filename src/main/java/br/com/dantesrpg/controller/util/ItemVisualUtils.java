@@ -1,8 +1,8 @@
 package br.com.dantesrpg.controller.util;
 
-import br.com.dantesrpg.model.Amuleto;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.Item;
 import br.com.dantesrpg.model.enums.Raridade;
 import java.util.Locale;

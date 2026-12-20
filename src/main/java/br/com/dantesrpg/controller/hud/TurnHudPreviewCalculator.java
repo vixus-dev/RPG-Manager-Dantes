@@ -1,26 +1,26 @@
 package br.com.dantesrpg.controller.hud;
 
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.Efeito;
-import br.com.dantesrpg.model.EfeitoOnHit;
+import br.com.dantesrpg.model.items.equipamentos.EfeitoOnHit;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.armas.unicas.MachadoJotunbani;
 import br.com.dantesrpg.model.armas.unicas.Murasame;
 import br.com.dantesrpg.model.armas.unicas.Yaweh;
-import br.com.dantesrpg.model.combat.DamageCalculator;
+import br.com.dantesrpg.model.combat.damage.DamageCalculator;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.TipoEfeito;
 import br.com.dantesrpg.model.fantasmasnobres.Fimbulwinter;
 import br.com.dantesrpg.model.racas.Elfo;
 import br.com.dantesrpg.model.racas.Marionette;
 import br.com.dantesrpg.model.racas.Vampiro;
-import br.com.dantesrpg.model.util.ArmaduraUtils;
+import br.com.dantesrpg.model.items.equipamentos.ArmaduraUtils;
 import br.com.dantesrpg.model.util.DiceRoller;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -194,6 +194,13 @@ public final class TurnHudPreviewCalculator {
 	public static List<TargetDamagePreview> calcularDanoRealistaAlvos(Personagem ator, Habilidade habilidade,
 			Arma armaPrincipal, int danoBasePorImpacto, List<Personagem> alvos, EstadoCombate estado,
 			CombatManager combatManager) {
+		return calcularDanoRealistaAlvos(ator, habilidade, armaPrincipal, danoBasePorImpacto,
+				alvos, estado, combatManager, Map.of());
+	}
+
+	public static List<TargetDamagePreview> calcularDanoRealistaAlvos(Personagem ator, Habilidade habilidade,
+			Arma armaPrincipal, int danoBasePorImpacto, List<Personagem> alvos, EstadoCombate estado,
+			CombatManager combatManager, Map<Personagem, Double> multiplicadores) {
 		if (alvos == null || alvos.isEmpty()) {
 			return List.of();
 		}
@@ -212,7 +219,7 @@ public final class TurnHudPreviewCalculator {
 		for (Map.Entry<Personagem, Integer> entry : impactosPorAlvo.entrySet()) {
 			Personagem alvo = entry.getKey();
 			int impactos = entry.getValue();
-			double danoBruto = Math.max(0, danoBasePorImpacto) * impactos;
+			double danoBruto = Math.max(0, danoBasePorImpacto) * multiplicadores.getOrDefault(alvo, 1.0) * impactos;
 
 			double danoAposReducoes = calc != null
 					? calc.aplicarReducaoArmadura(danoBruto, ator, alvo, estado, armaPrincipal)

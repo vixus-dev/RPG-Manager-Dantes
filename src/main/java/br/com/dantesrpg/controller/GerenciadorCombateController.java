@@ -2,11 +2,15 @@ package br.com.dantesrpg.controller;
 
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.Item;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
-import br.com.dantesrpg.model.Amuleto;
+import br.com.dantesrpg.model.resources.FileLoader;
+import br.com.dantesrpg.model.resources.JsonCatalogo;
+import com.google.gson.Gson;
+import com.google.gson.reflect.TypeToken;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
 import br.com.dantesrpg.model.EstadoCombate;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 import br.com.dantesrpg.model.util.EffectTooltipBuilder;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.enums.Raridade;
@@ -33,6 +37,10 @@ import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.random.RandomGenerator;
 
 public class GerenciadorCombateController {
 
@@ -84,6 +92,10 @@ public class GerenciadorCombateController {
 	@FXML private ComboBox<String> comboFiltroRaridade;
 	@FXML private ListView<String> listaItensFiltrados;
 	@FXML private TextField inputQtdItem;
+	@FXML private HBox painelRecompensa;
+	@FXML private ComboBox<String> comboRecompensa;
+	@FXML private Label resultadoRecompensa;
+	private Map<String, Map<String, Object>> recompensas = Map.of();
 	@FXML private ListView<String> listaInventarioAtual;
 
 	// ========== ABA EFEITOS ==========
@@ -154,6 +166,7 @@ public class GerenciadorCombateController {
 		configurarComboEfeitos();
 		configurarFiltrosInventario();
 		configurarSelecaoEfeitos();
+		comboRecompensa.valueProperty().addListener((obs, anterior, atual) -> limparResultadoRecompensa());
 
 		if (comboFaccao != null) {
 			comboFaccao.setItems(FXCollections.observableArrayList("JOGADOR", "INIMIGO", "ALIADO", "NEUTRO", "OBJETO"));
@@ -221,6 +234,7 @@ public class GerenciadorCombateController {
 		carregarDados();
 		atualizarContadorAndar();
 		if (mainController != null) {
+			carregarRecompensas();
 			isSyncing = true;
 			try {
 				comboEfeitoAndar.getItems().setAll(mainController.getOpcoesAndar());
@@ -626,6 +640,69 @@ public class GerenciadorCombateController {
 	// AÇÕES DA ABA INVENTARIO
 	// =====================================================================
 
+	private void carregarRecompensas() {
+		String caminho = "/data/recompensas.json";
+		try (var entrada = FileLoader.carregarArquivoOpcional(caminho)) {
+			if (entrada != null) {
+				var json = JsonCatalogo.ler(caminho, new InputStreamReader(entrada, StandardCharsets.UTF_8));
+				var tipo = new TypeToken<Map<String, Map<String, Object>>>() {};
+				exibirRecompensas(new Gson().fromJson(json, tipo));
+			} else exibirRecompensas(Map.of());
+		} catch (IOException | RuntimeException erro) {
+			exibirRecompensas(Map.of());
+			System.err.println("Erro ao carregar " + caminho + " — " + erro);
+		}
+	}
+
+	private void exibirRecompensas(Map<String, Map<String, Object>> dados) {
+		if (dados.values().stream().anyMatch(java.util.Objects::isNull))
+			throw new IllegalArgumentException("Recompensa nula");
+		recompensas = dados;
+		comboRecompensa.getItems().setAll(recompensas.keySet());
+		comboRecompensa.getSelectionModel().selectFirst();
+		painelRecompensa.setVisible(!recompensas.isEmpty());
+		painelRecompensa.setManaged(painelRecompensa.isVisible());
+	}
+
+	private void limparResultadoRecompensa() {
+		resultadoRecompensa.setText("");
+		resultadoRecompensa.setTooltip(null);
+	}
+
+	@FXML
+	private void onEntregarRecompensaClick() {
+		if (selecionado == null || mainController == null || comboRecompensa.getValue() == null) return;
+		String nome = comboRecompensa.getValue();
+		limparResultadoRecompensa();
+		try {
+			var sorteados = mainController.getDistribuicaoEquipamentos()
+					.sortearLoot(recompensas.get(nome), RandomGenerator.getDefault());
+			if (sorteados.isEmpty()) {
+				resultadoRecompensa.setText("Nenhum item disponível.");
+				return;
+			}
+			// Resolve o lote inteiro antes de modificar o inventário.
+			var lote = new ArrayList<Item>();
+			for (String id : sorteados.keySet()) {
+				Item item = mainController.getItem(id);
+				if (item == null || !id.equals(item.getTipo())) throw new IllegalArgumentException("Item inválido " + id);
+				lote.add(item);
+			}
+			for (Item item : lote) {
+				int quantidade = sorteados.get(item.getTipo());
+				for (int i = 0; i < quantidade; i++) selecionado.getInventario().adicionarItem(item);
+			}
+			atualizarListaInventario();
+			autoSaveAndRefresh();
+			resultadoRecompensa.setText("Entregue a " + selecionado.getNome());
+			resultadoRecompensa.setTooltip(new Tooltip(sorteados.toString()));
+		} catch (IllegalArgumentException erro) {
+			resultadoRecompensa.setText("Recompensa inválida");
+			resultadoRecompensa.setTooltip(new Tooltip(erro.getMessage()));
+			System.err.println("/data/recompensas.json [" + nome + "] " + erro.getMessage());
+		}
+	}
+
 	@FXML
 	private void onAdicionarItemClick() {
 		String nomeItem = listaItensFiltrados.getSelectionModel().getSelectedItem();
@@ -877,6 +954,7 @@ public class GerenciadorCombateController {
 	// =====================================================================
 
 	private void selecionarPersonagem(Personagem p) {
+		limparResultadoRecompensa();
 		this.selecionado = p;
 		if (p == null) {
 			tabPaneDetalhes.setDisable(true);

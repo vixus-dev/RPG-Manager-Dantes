@@ -37,20 +37,16 @@ public class Coagular extends Habilidade {
 		for (Atributo a : Atributo.values())
 			stats.put(a, 1);
 
-		Personagem tentaculo = new Personagem("Tentáculo de Sangue", new RaçaPlaceholder(), new ClassePlaceholder(), 1,
-				stats, 100, 1);
-
-		tentaculo.setFaccao(conjurador.getFaccao());
+		Personagem tentaculo = FabricaCriaturas.criar("Tentáculo de Sangue", new RaçaPlaceholder(), new ClassePlaceholder(), stats, 100, 1,
+				conjurador.getFaccao(), alvoX, alvoY);
 		tentaculo.setMestreInvocador(conjurador);
-		tentaculo.setPosX(alvoX);
-		tentaculo.setPosY(alvoY);
 		tentaculo.setManaMaxima(4);
 		tentaculo.setManaAtual(4);
 		tentaculo.setPesoEntidade(PesoEntidade.IMOVEL);
 		tentaculo.setGrau(1);
 
 		// Arma tentaculoSangue: AOE Linha, 10 dano, TOPOR, 100TU, alcance 4
-		br.com.dantesrpg.model.ArmaMelee tentaculoSangue = new br.com.dantesrpg.model.ArmaMelee("tentaculoSangue",
+		br.com.dantesrpg.model.items.equipamentos.ArmaMelee tentaculoSangue = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("tentaculoSangue",
 				"Natural", "Tentáculo de sangue coagulado que se ergue do chão.", Raridade.LENDARIO, 0, 10, 1,
 				Atributo.TOPOR, 100, 4);
 		tentaculoSangue.setTipoAlvo(TipoAlvo.LINHA);

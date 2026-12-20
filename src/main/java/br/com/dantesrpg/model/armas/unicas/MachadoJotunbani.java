@@ -1,16 +1,16 @@
 package br.com.dantesrpg.model.armas.unicas;
 
 import br.com.dantesrpg.model.AcaoMestreInput;
-import br.com.dantesrpg.model.ArmaMelee;
+import br.com.dantesrpg.model.items.equipamentos.ArmaMelee;
 import br.com.dantesrpg.model.CombatManager;
-import br.com.dantesrpg.model.EfeitoOnHit;
+import br.com.dantesrpg.model.items.equipamentos.EfeitoOnHit;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
-import br.com.dantesrpg.model.util.HabilidadeFactory;
+import br.com.dantesrpg.model.habilidades.HabilidadeFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;

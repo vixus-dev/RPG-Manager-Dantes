@@ -27,19 +27,15 @@ public class InvocarFilthDeSangue extends Habilidade {
 				stats.put(a, 1);
 			stats.put(Atributo.FORCA, 6);
 
-			Personagem filth = new Personagem("Filth De Sangue", new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
-					new br.com.dantesrpg.model.classes.ClassePlaceholder(), 1, stats, 80, 3);
-
-			filth.setFaccao(conjurador.getFaccao());
-
 			// Posiciona o segundo um tile ao lado
 			int spawnX = alvoX + i;
 			int spawnY = alvoY;
-			filth.setPosX(spawnX);
-			filth.setPosY(spawnY);
+			Personagem filth = FabricaCriaturas.criar("Filth De Sangue", new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
+					new br.com.dantesrpg.model.classes.ClassePlaceholder(), stats, 80, 3,
+					conjurador.getFaccao(), spawnX, spawnY);
 
 			// Arma com Bash Strike concedida
-			br.com.dantesrpg.model.ArmaMelee mandibula = new br.com.dantesrpg.model.ArmaMelee(
+			br.com.dantesrpg.model.items.equipamentos.ArmaMelee mandibula = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee(
 					"MandibulaSangue", "Mandíbula", "mandíbulas cobertas de sangue coagulado",
 					Raridade.COMUM, 0, 6, 1, Atributo.FORCA, 80, 2);
 			mandibula.setTipoAlvo(TipoAlvo.INDIVIDUAL);

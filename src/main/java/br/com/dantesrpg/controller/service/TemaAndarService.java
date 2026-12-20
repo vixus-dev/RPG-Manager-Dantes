@@ -10,7 +10,7 @@ import java.util.Set;
 import br.com.dantesrpg.model.theme.ConfiguracaoAndar;
 import br.com.dantesrpg.model.theme.ConfiguracaoAndar.Assets;
 import br.com.dantesrpg.model.theme.ConfiguracaoAndar.Paleta;
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 import javafx.scene.Parent;
 import javafx.scene.image.Image;
 import javafx.scene.layout.Background;

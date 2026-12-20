@@ -7,7 +7,7 @@ import java.util.function.Supplier;
 
 import br.com.dantesrpg.controller.MapController;
 import br.com.dantesrpg.model.AcaoMestreInput;
-import br.com.dantesrpg.model.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.EstadoCombate;
@@ -37,6 +37,7 @@ import br.com.dantesrpg.model.fantasmasnobres.TheMastersCall;
 import br.com.dantesrpg.model.fantasmasnobres.VigiliaEterna;
 import br.com.dantesrpg.model.fantasmasnobres.RevelacaoDeYaweh;
 import br.com.dantesrpg.model.items.EssenciaInimigo;
+import br.com.dantesrpg.model.FabricaCriaturas;
 public class FantasmaNobreActionService {
 
 	private final Supplier<EstadoCombate> estadoSupplier;
@@ -212,7 +213,7 @@ ator.getInventario().removerItem(essencia);
 		combatManager.setUltimoTipoAcao(ator, TipoAcao.FANTASMA_NOBRE);
 	}
 
-	private Personagem criarServo(Personagem invocador, EssenciaInimigo essencia) {
+	static Personagem criarServo(Personagem invocador, EssenciaInimigo essencia) {
 		String nomeOriginal = essencia.getNomeInimigoOriginal();
 		Map<Atributo, Integer> statsBase = essencia.getAtributosBaseInimigo();
 		double vidaBase = essencia.getVidaMaximaBaseInimigo();
@@ -229,11 +230,13 @@ ator.getInventario().removerItem(essencia);
 		}
 		int vidaServo = Math.max(10, (int) (vidaBase * modStats));
 
-		Personagem servo = new Personagem("Servo: " + nomeOriginal,
+		Personagem servo = FabricaCriaturas.criar("Servo: " + nomeOriginal,
 				new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
-				new br.com.dantesrpg.model.classes.ClassePlaceholder(), 1, statsServo, vidaServo, 10);
+				new br.com.dantesrpg.model.classes.ClassePlaceholder(), statsServo, vidaServo, 10,
+				"JOGADOR", 0, 0);
 		servo.setArmaEquipada(armaOriginal);
-		servo.setFaccao("JOGADOR");
+		servo.setAtaqueNatural(essencia.getAtaqueNatural());
+		servo.setHabilidadesNaturais(essencia.getHabilidadesNaturais());
 		servo.recalcularAtributosEstatisticas();
 		servo.setVidaAtual(servo.getVidaMaxima());
 		servo.setManaAtual(servo.getManaMaxima());

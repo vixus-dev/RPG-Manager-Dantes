@@ -1,6 +1,6 @@
 package br.com.dantesrpg.controller.hud;
 
-import br.com.dantesrpg.model.util.ImageCache;
+import br.com.dantesrpg.model.resources.images.ImageCache;
 import javafx.geometry.Pos;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;

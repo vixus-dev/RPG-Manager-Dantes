@@ -1,0 +1,72 @@
+{
+  "O LEVIATHAN": {
+    "nome": "O LEVIATHAN",
+    "raca": "Demonio maior",
+    "andar": "5.5",
+    "grau": 3,
+    "vida": 10000,
+    "mana": 10,
+    "agilidade": 1,
+    "defesa": 20,
+    "segmentos": 3,
+    "arma": "Leviath[inimigo]",
+    "peso": "imovel",
+    "tamanhoX": 10,
+    "tamanhoY": 8,
+    "propriedades": [],
+    "poderoso": false
+  },
+  "Ivar": {
+    "nome": "Ivar",
+    "raca": "casca",
+    "andar": "5.5",
+    "grau": 3,
+    "vida": 4000,
+    "mana": 6,
+    "agilidade": 8,
+    "defesa": 20,
+    "segmentos": 2,
+    "arma": "Machado do 7 mares[inimigo]",
+    "peso": "medio_padrao",
+    "propriedades": [
+      "MALDICAO_AO_MORRER"
+    ],
+    "poderoso": false
+  },
+  "O LEVIATHAN (Alter)": {
+    "nome": "Abominação dos Mares",
+    "nomeBaseImagem": "O LEVIATHAN",
+    "raca": "ALTER",
+    "andar": "5.5",
+    "grau": 4,
+    "vida": 25000,
+    "mana": 10,
+    "agilidade": 1,
+    "defesa": 50,
+    "segmentos": 2,
+    "arma": "Leviath_Alter[inimigo]",
+    "peso": "imovel",
+    "tamanhoX": 10,
+    "tamanhoY": 8,
+    "propriedades": [],
+    "poderoso": true
+  },
+  "Desbravador MALDITO": {
+    "nome": "Ivar?",
+    "nomeBaseImagem": "Desbravador",
+    "raca": "ALTER",
+    "andar": "5.5",
+    "grau": 3,
+    "vida": 7500,
+    "mana": 6,
+    "agilidade": 8,
+    "defesa": 10,
+    "segmentos": 2,
+    "arma": "Machado do 7 mares MALDITO[inimigo]",
+    "peso": "medio_padrao",
+    "propriedades": [
+      "MALDITO"
+    ],
+    "poderoso": true
+  }
+}

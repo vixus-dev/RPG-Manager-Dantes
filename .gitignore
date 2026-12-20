@@ -33,6 +33,10 @@ lib/javafx-sdk-21.0.8/
 *.ico
 *.bmp
 *.webp
+!/src/main/resources/portraits/golem_de_gelo.jpg
+!/src/main/resources/tokens/golem_de_gelo.png
+!/src/main/resources/br/com/dantesrpg/textures/piso_gelo.png
+!/src/main/resources/br/com/dantesrpg/textures/parede_gelo.png
 
 # Sistema Operacional (Windows / macOS / Linux)
 Thumbs.db

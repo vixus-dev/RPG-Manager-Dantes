@@ -1,21 +1,16 @@
 package br.com.dantesrpg.controller.service;
 
+import br.com.dantesrpg.model.map.generation.salas.MapaSalas;
+import br.com.dantesrpg.model.map.generation.salas.Encontros;
 import java.io.File;
-import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Writer;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
 
 import br.com.dantesrpg.controller.MapController;
 import br.com.dantesrpg.model.AcaoMestreInput;
@@ -25,7 +20,8 @@ import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.elementos.ObjetoDestrutivel;
 import br.com.dantesrpg.model.map.Dominio;
-import br.com.dantesrpg.model.map.MapMetadata;
+import br.com.dantesrpg.model.map.persistence.MapMetadata;
+import br.com.dantesrpg.model.map.persistence.ArquivoMapa;
 import br.com.dantesrpg.model.racas.Anao;
 import br.com.dantesrpg.model.racas.Humano;
 import br.com.dantesrpg.model.util.ContratoDeVidaUtils;
@@ -39,7 +35,7 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import br.com.dantesrpg.model.map.TileDefinition;
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 
 public class MapaCombateCoordinator {
 
@@ -117,8 +113,15 @@ public class MapaCombateCoordinator {
 	}
 
 	public void carregarArenaProcedural(TileDefinition[][] matriz) {
+		prepararArenaProcedural(() -> primaryMapSupplier.get().carregarMapaProcedural(matriz));
+	}
 
-EstadoCombate estado = estadoSupplier.get();
+	public void carregarArenaSalas(MapaSalas salas, Encontros encontros) {
+		prepararArenaProcedural(() -> primaryMapSupplier.get().carregarSalas(salas, encontros));
+	}
+
+	private void prepararArenaProcedural(Runnable carregar) {
+		EstadoCombate estado = estadoSupplier.get();
 		limparDominiosAntesDeNovaArena(estado);
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
@@ -130,7 +133,7 @@ EstadoCombate estado = estadoSupplier.get();
 		
 		arquivoMapaAtualSetter.accept(null); // Sem arquivo associado
 		
-		primaryMapSupplier.get().carregarMapaProcedural(matriz);
+		carregar.run();
 		
 		estado.resetarIniciativa();
 
@@ -171,65 +174,47 @@ EstadoCombate estado = estadoSupplier.get();
 	}
 
 	public void carregarNovaArenaLogic(File mapaFile) {
-
-EstadoCombate estado = estadoSupplier.get();
-		limparDominiosAntesDeNovaArena(estado);
-		encerrarEmprestimosOvertime();
-		encerrarContratosBarbaros();
-		encerrarCombatesRaciais();
-		limparClonesDoCombate();
-		if (estado != null && estado.getCombatentes() != null) {
-			estado.getCombatentes().removeIf(p -> p instanceof ObjetoDestrutivel);
+		try {
+			var meta = ArquivoMapa.ler(mapaFile.toPath());
+			carregarArenaSalva(meta, () -> primaryMapSupplier.get().carregarMapaDeImagem(mapaFile), mapaFile);
+		} catch (IOException | RuntimeException erro) {
+			erroMapa(mapaFile.toString(), erro);
 		}
-		primaryMapSupplier.get().carregarMapaDeImagem(mapaFile);
-        arquivoMapaAtualSetter.accept(mapaFile);
-        carregarMetadadosDoMapa(mapaFile);
-		estado.resetarIniciativa();
-
-		for (Personagem personagem : estado.getCombatentes()) {
-			personagem.setMovimentoRestanteTurno(personagem.getMovimento());
-		}
-
-		popularListasDeCombatentes.run();
-		atualizarTimelineTU.run();
-		System.out.println("NOVA ARENA CARREGADA COM SUCESSO.");
 	}
 
-	public void carregarNovaArenaLogic(String caminhoRecurso) {
+	public void carregarNovaArenaLogic(String recurso) {
+		try {
+			var meta = lerRecurso(recurso);
+			try (InputStream fluxo = FileLoader.carregarArquivo(recurso)) {
+				if (fluxo == null) throw new IOException("Imagem não encontrada");
+				carregarArenaSalva(meta, () -> primaryMapSupplier.get().carregarMapaDeImagem(fluxo, recurso), null);
+			}
+		} catch (IOException | RuntimeException erro) {
+			erroMapa(recurso, erro);
+		}
+	}
+
+	private void carregarArenaSalva(MapMetadata meta, Runnable abrirImagem, File arquivo) {
 		EstadoCombate estado = estadoSupplier.get();
 		limparDominiosAntesDeNovaArena(estado);
 		encerrarEmprestimosOvertime();
 		encerrarContratosBarbaros();
 		encerrarCombatesRaciais();
 		limparClonesDoCombate();
-		if (estado != null && estado.getCombatentes() != null) {
-			estado.getCombatentes().removeIf(p -> p instanceof ObjetoDestrutivel);
+		estado.getCombatentes().removeIf(p -> p instanceof ObjetoDestrutivel);
+		MapController mapa = primaryMapSupplier.get();
+		if (meta != null && meta.salas != null) {
+			// O JSON já contém as dimensões finais. Evita criar milhares de paredes na reserva do PNG.
+			mapa.aplicarMetadados(meta);
+		} else {
+			abrirImagem.run();
+			mapa.aplicarMetadados(meta);
+			estado.resetarIniciativa();
 		}
-
-		try (InputStream is = FileLoader.carregarArquivo(caminhoRecurso)) {
-			if (is != null) {
-				String nomeMapa = caminhoRecurso.contains("/") ? caminhoRecurso.substring(caminhoRecurso.lastIndexOf('/') + 1) : caminhoRecurso;
-				primaryMapSupplier.get().carregarMapaDeImagem(is, nomeMapa);
-			} else {
-				System.err.println("Erro: Não foi possível carregar a imagem do mapa " + caminhoRecurso);
-			}
-		} catch (Exception e) {
-			System.err.println("Erro ao carregar mapa a partir do recurso: " + e.getMessage());
-			e.printStackTrace();
-		}
-
-		// Carrega metadados JSON do recurso correspondente
-		carregarMetadadosDoMapa(caminhoRecurso);
-
-		estado.resetarIniciativa();
-
-		for (Personagem personagem : estado.getCombatentes()) {
-			personagem.setMovimentoRestanteTurno(personagem.getMovimento());
-		}
-
+		arquivoMapaAtualSetter.accept(arquivo);
+		for (Personagem p : estado.getCombatentes()) p.setMovimentoRestanteTurno(p.getMovimento());
 		popularListasDeCombatentes.run();
 		atualizarTimelineTU.run();
-		System.out.println("NOVA ARENA CARREGADA COM SUCESSO A PARTIR DE RECURSO.");
 	}
 
 	public void limparClonesDoCombate() {
@@ -301,63 +286,65 @@ EstadoCombate estado = estadoSupplier.get();
 		}
 	}
 
+	private MapMetadata lerRecurso(String caminho) throws IOException {
+		String json = caminho.substring(0, caminho.lastIndexOf('.')) + ".json";
+		return ArquivoMapa.ler(FileLoader.carregarArquivo(json));
+	}
+
 	public void carregarMetadadosDoMapa(File imagemFile) {
-		String pathJson = imagemFile.getAbsolutePath().substring(0, imagemFile.getAbsolutePath().lastIndexOf('.'))
-				+ ".json";
-		File jsonFile = new File(pathJson);
-		if (jsonFile.exists()) {
-			System.out.println("MAPA: Metadados encontrados: " + jsonFile.getName());
-			try (FileReader reader = new FileReader(jsonFile)) {
-				MapMetadata meta = new Gson().fromJson(reader, MapMetadata.class);
-				primaryMapSupplier.get().aplicarMetadados(meta);
-			} catch (Exception e) {
-				System.err.println("Erro ao ler JSON do mapa: " + e.getMessage());
-			}
-		} else {
-			System.out.println("MAPA: Nenhum JSON de metadados encontrado. Usando imagem pura.");
+		try {
+			primaryMapSupplier.get().aplicarMetadados(ArquivoMapa.ler(imagemFile.toPath()));
+		} catch (IOException | RuntimeException erro) {
+			erroMapa(imagemFile.toString(), erro);
 		}
 	}
 
-	public void carregarMetadadosDoMapa(String caminhoRecurso) {
-		String pathJson = caminhoRecurso.substring(0, caminhoRecurso.lastIndexOf('.')) + ".json";
-		try (InputStream is = FileLoader.carregarArquivo(pathJson)) {
-			if (is != null) {
-				System.out.println("MAPA: Metadados encontrados no recurso: " + pathJson);
-				try (InputStreamReader reader = new InputStreamReader(is, java.nio.charset.StandardCharsets.UTF_8)) {
-					MapMetadata meta = new Gson().fromJson(reader, MapMetadata.class);
-					primaryMapSupplier.get().aplicarMetadados(meta);
-				}
-			} else {
-				System.out.println("MAPA: Nenhum JSON de metadados encontrado no recurso. Usando imagem pura.");
-			}
-		} catch (Exception e) {
-			System.err.println("Erro ao ler JSON do recurso de mapa: " + e.getMessage());
+	public void carregarMetadadosDoMapa(String recurso) {
+		try {
+			primaryMapSupplier.get().aplicarMetadados(lerRecurso(recurso));
+		} catch (IOException | RuntimeException erro) {
+			erroMapa(recurso, erro);
 		}
+	}
+
+	private void erroMapa(String arquivo, Exception erro) {
+		String motivo = "Falha no mapa " + arquivo + "\n" + erro.getMessage();
+		System.err.println(motivo);
+		new Alert(Alert.AlertType.ERROR, motivo).show();
 	}
 
 	public void salvarMapaJson() {
-		MapController source = primaryMapSupplier.get();
-		File arquivoMapaAtual = arquivoMapaAtualSupplier.get();
-		if (source == null || arquivoMapaAtual == null) {
-			System.err.println("Erro: Nenhum mapa carregado para salvar.");
+		MapController mapa = primaryMapSupplier.get();
+		File destino = arquivoMapaAtualSupplier.get();
+		if (mapa == null || mapa.isVisualizandoHougou()) {
+			new Alert(Alert.AlertType.WARNING, "Selecione o tabuleiro principal para salvar.").show();
 			return;
 		}
-
-		MapMetadata meta = source.extrairMetadados();
-		String pathJson = arquivoMapaAtual.getAbsolutePath().substring(0,
-				arquivoMapaAtual.getAbsolutePath().lastIndexOf('.')) + ".json";
-
-		try (Writer writer = new FileWriter(pathJson, StandardCharsets.UTF_8)) {
-			new GsonBuilder().setPrettyPrinting().create().toJson(meta, writer);
-			System.out.println("MAPA SALVO COM SUCESSO: " + pathJson);
-
-			Alert alert = new Alert(Alert.AlertType.INFORMATION);
-			alert.setTitle("Editor de Mapa");
-			alert.setHeaderText(null);
-			alert.setContentText("Metadados do mapa salvos em:\n" + pathJson);
-			alert.show();
-		} catch (IOException e) {
-			e.printStackTrace();
+		if (destino == null && mapa.emSalas()) {
+			var seletor = new FileChooser();
+			seletor.setTitle("Salvar partida de salas");
+			seletor.getExtensionFilters().add(new FileChooser.ExtensionFilter("Mapa PNG + JSON", "*.png"));
+			seletor.setInitialFileName("Salas.png");
+			destino = seletor.showSaveDialog(ownerWindowSupplier.get());
+			if (destino == null) return;
+			if (!destino.getName().toLowerCase(java.util.Locale.ROOT).endsWith(".png"))
+				destino = new File(destino.getAbsolutePath() + ".png");
+			if (java.nio.file.Files.exists(ArquivoMapa.json(destino.toPath()))) {
+				var aviso = new Alert(Alert.AlertType.CONFIRMATION, "Substituir o mapa e seu progresso em "
+						+ ArquivoMapa.json(destino.toPath()) + "?", ButtonType.YES, ButtonType.NO);
+				if (aviso.showAndWait().orElse(ButtonType.NO) != ButtonType.YES) return;
+			}
+		}
+		if (destino == null) {
+			new Alert(Alert.AlertType.WARNING, "Nenhum arquivo de mapa selecionado.").show();
+			return;
+		}
+		try {
+			ArquivoMapa.salvar(destino.toPath(), mapa.getEstadoMapaPrincipal(), mapa.extrairMetadados());
+			arquivoMapaAtualSetter.accept(destino);
+			new Alert(Alert.AlertType.INFORMATION, "Mapa salvo em " + ArquivoMapa.json(destino.toPath())).show();
+		} catch (IOException | RuntimeException erro) {
+			erroMapa(destino.toString(), erro);
 		}
 	}
 

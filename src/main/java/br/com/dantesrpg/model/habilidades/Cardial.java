@@ -31,17 +31,13 @@ public class Cardial extends Habilidade {
 				stats.put(a, 1);
 			stats.put(Atributo.FORCA, 4);
 
-			Personagem verme = new Personagem("Verme de Sangue", new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
-					new br.com.dantesrpg.model.classes.ClassePlaceholder(), 1, stats, 15, 2);
-
-			verme.setFaccao(conjurador.getFaccao());
-
 			int spawnX = alvoX + i;
 			int spawnY = alvoY;
-			verme.setPosX(spawnX);
-			verme.setPosY(spawnY);
+			Personagem verme = FabricaCriaturas.criar("Verme de Sangue", new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
+					new br.com.dantesrpg.model.classes.ClassePlaceholder(), stats, 15, 2,
+					conjurador.getFaccao(), spawnX, spawnY);
 
-			br.com.dantesrpg.model.ArmaMelee mandibula = new br.com.dantesrpg.model.ArmaMelee(
+			br.com.dantesrpg.model.items.equipamentos.ArmaMelee mandibula = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee(
 					"MandibulaSangue", "Mandibula", "dentes cobertos de sangue coagulado",
 					Raridade.COMUM, 0, 8, 1, Atributo.FORCA, 90, 2);
 			mandibula.setTipoAlvo(TipoAlvo.INDIVIDUAL);

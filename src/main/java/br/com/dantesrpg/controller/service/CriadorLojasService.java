@@ -21,7 +21,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
@@ -79,7 +79,9 @@ public class CriadorLojasService {
 	private boolean ajustandoSliders;
 	private Runnable aposSalvar;
 
-	private record OfertaEditavel(String id, double desconto, int preco, String tipoCusto, boolean bloqueada) { }
+	private Map<String, Object> dadosOriginais = Map.of();
+	private record OfertaEditavel(String id, double desconto, int preco, String tipoCusto,
+			boolean bloqueada, Map<String, Object> origem) { }
 
 	public CriadorLojasService(Supplier<Map<String, Map<String, Object>>> armorySupplier,
 			Supplier<Map<String, Map<String, Object>>> itempediaSupplier) {
@@ -325,12 +327,16 @@ public class CriadorLojasService {
 	private void substituirOferta(OfertaEditavel anterior, String preco, String desconto, String custo) {
 		int indice = ofertas.indexOf(anterior);
 		if (indice < 0) return;
-		ofertas.set(indice, new OfertaEditavel(anterior.id(), lerDouble(desconto) / 100.0, lerInteiro(preco), custo, anterior.bloqueada()));
+		int valor = lerInteiro(preco);
+		int base = valorBase(anterior.id());
+		double taxa = valor != anterior.preco() && base > 0
+				? 1.0 - ((double) valor / base) : lerDouble(desconto) / 100.0;
+		ofertas.set(indice, new OfertaEditavel(anterior.id(), taxa, valor, custo, anterior.bloqueada(), anterior.origem()));
 	}
 
 	private void atualizarBloqueio(OfertaEditavel anterior, boolean bloqueada) {
 		int indice = ofertas.indexOf(anterior);
-		if (indice >= 0) ofertas.set(indice, new OfertaEditavel(anterior.id(), anterior.desconto(), anterior.preco(), anterior.tipoCusto(), bloqueada));
+		if (indice >= 0) ofertas.set(indice, new OfertaEditavel(anterior.id(), anterior.desconto(), anterior.preco(), anterior.tipoCusto(), bloqueada, anterior.origem()));
 	}
 
 	private void carregarCatalogo() {
@@ -343,7 +349,7 @@ public class CriadorLojasService {
 		if (origem == null) return;
 		for (Map.Entry<String, Map<String, Object>> entrada : origem.entrySet()) {
 			Map<String, Object> dados = entrada.getValue();
-			if ("NPC".equalsIgnoreCase(String.valueOf(dados.get("categoria")))) continue;
+			if ("NPC".equalsIgnoreCase(String.valueOf(dados.get("categoria"))) || entrada.getKey().endsWith("[inimigo]")) continue;
 			String categoria = categoriaPadrao != null ? categoriaPadrao : String.valueOf(dados.getOrDefault("classeItem", "Consumível"));
 			catalogo.put(entrada.getKey(), dados);
 			categoriasPorItem.put(entrada.getKey(), categoria);
@@ -377,7 +383,7 @@ public class CriadorLojasService {
 
 	private OfertaEditavel criarOferta(String id) {
 		int preco = valorBase(id);
-		return new OfertaEditavel(id, 0, preco, "MOEDAS", false);
+		return new OfertaEditavel(id, 0, preco, "MOEDAS", false, Map.of());
 	}
 
 	private void gerarItensAleatorios() {
@@ -407,6 +413,7 @@ public class CriadorLojasService {
 			if (entrada == null) return;
 			Type tipo = new TypeToken<Map<String, Object>>() { }.getType();
 			Map<String, Object> dados = new Gson().fromJson(new InputStreamReader(entrada, StandardCharsets.UTF_8), tipo);
+			dadosOriginais = dados;
 			txtNomeLoja.setText(nome);
 			String modulo = String.valueOf(dados.getOrDefault("tipo", TIPO_PADRAO));
 			comboModulo.setValue("sangue".equalsIgnoreCase(modulo) ? "Loja de Sangue" : "overclock".equalsIgnoreCase(modulo) ? "Overclock" : "Padrão");
@@ -415,10 +422,18 @@ public class CriadorLojasService {
 			if (bruto instanceof List<?> lista) for (Object objeto : lista) if (objeto instanceof Map<?, ?> mapa) {
 				String id = String.valueOf(mapa.get("id"));
 				double desconto = mapa.get("desconto") instanceof Number n ? n.doubleValue() : 0;
-				int preco = mapa.get("preco") instanceof Number n ? n.intValue() : valorBase(id);
-				String custo = mapa.containsKey("tipoCusto") ? String.valueOf(mapa.get("tipoCusto")) : "MOEDAS";
+				Map<String, Object> origem = new LinkedHashMap<>();
+				mapa.forEach((k, v) -> origem.put(String.valueOf(k), v));
+				boolean vida = mapa.containsKey("precoVidaMaximaBase") || mapa.containsKey("custoVidaMaximaBase");
+				String custo = String.valueOf(origem.getOrDefault("tipoCusto", vida ? "VIDA_MAXIMA_BASE"
+						: "sangue".equalsIgnoreCase(modulo) ? "PECADOS" : "MOEDAS"));
+				int preco = valorBase(id);
+				for (String campo : List.of("preco", "precoVidaMaximaBase", "custoVidaMaximaBase", "precoPecado",
+						"precoPecados", "precoSangue", "custoPecado")) {
+					if (mapa.get(campo) instanceof Number n) { preco = n.intValue(); break; }
+				}
 				boolean bloqueada = mapa.get("bloqueado") instanceof Boolean b && b;
-				ofertas.add(new OfertaEditavel(id, desconto, preco, custo, bloqueada));
+				ofertas.add(new OfertaEditavel(id, desconto, preco, custo, bloqueada, origem));
 			}
 		} catch (Exception ex) { mostrarAlerta(Alert.AlertType.ERROR, "Não foi possível carregar a loja", ex.getMessage()); }
 	}
@@ -426,31 +441,39 @@ public class CriadorLojasService {
 	private void salvarLoja() {
 		String nome = txtNomeLoja.getText() == null ? "" : txtNomeLoja.getText().trim();
 		if (nome.isEmpty()) { mostrarAlerta(Alert.AlertType.ERROR, "Nome obrigatório", "Informe o nome da loja."); return; }
-		Map<String, Object> dados = new LinkedHashMap<>();
+		Map<String, Object> dados = montarDadosLoja();
+		File arquivo = new File(System.getProperty("user.dir"), "src/main/resources/data/Lojas/" + nome + ".json");
+		try { arquivo.getParentFile().mkdirs(); try (Writer escritor = new FileWriter(arquivo, StandardCharsets.UTF_8)) { new GsonBuilder().serializeNulls().setPrettyPrinting().create().toJson(dados, escritor); }
+			mostrarAlerta(Alert.AlertType.INFORMATION, "Loja salva", "'" + nome + "' foi salva com " + ofertas.size() + " itens."); if (aposSalvar != null) aposSalvar.run();
+		} catch (Exception ex) { mostrarAlerta(Alert.AlertType.ERROR, "Erro ao salvar loja", ex.getMessage()); }
+	}
+
+	private Map<String, Object> montarDadosLoja() {
+		// As seleções continuam sendo regras. Nunca grave o resultado de um sorteio no catálogo.
+		Map<String, Object> dados = new LinkedHashMap<>(dadosOriginais);
+		dados.remove("tipo");
 		String modulo = comboModulo.getValue();
 		if ("Overclock".equals(modulo)) dados.put("tipo", "overclock");
 		if ("Loja de Sangue".equals(modulo)) dados.put("tipo", "sangue");
 		List<Map<String, Object>> itens = new ArrayList<>();
 		for (OfertaEditavel oferta : ofertas) {
-			Map<String, Object> item = new LinkedHashMap<>(); item.put("id", oferta.id());
+			Map<String, Object> item = new LinkedHashMap<>(oferta.origem());
+			item.put("id", oferta.id());
+			item.remove("bloqueado");
 			if (oferta.bloqueada()) item.put("bloqueado", true);
 			if ("Loja de Sangue".equals(modulo)) { item.put("tipoCusto", oferta.tipoCusto()); item.put("preco", oferta.preco()); }
-			else item.put("desconto", calcularDescontoParaPreco(oferta));
+			else item.put("desconto", oferta.desconto());
 			itens.add(item);
 		}
 		dados.put("itensOfertados", itens);
-		File arquivo = new File(System.getProperty("user.dir"), "src/main/resources/data/Lojas/" + nome + ".json");
-		try { arquivo.getParentFile().mkdirs(); try (Writer escritor = new FileWriter(arquivo, StandardCharsets.UTF_8)) { new GsonBuilder().setPrettyPrinting().create().toJson(dados, escritor); }
-			mostrarAlerta(Alert.AlertType.INFORMATION, "Loja salva", "'" + nome + "' foi salva com " + itens.size() + " itens."); if (aposSalvar != null) aposSalvar.run();
-		} catch (Exception ex) { mostrarAlerta(Alert.AlertType.ERROR, "Erro ao salvar loja", ex.getMessage()); }
+		return dados;
 	}
 
-	private double calcularDescontoParaPreco(OfertaEditavel oferta) { int base = valorBase(oferta.id()); return base <= 0 ? oferta.desconto() : 1.0 - ((double) oferta.preco() / base); }
 	private int valorBase(String id) { Object valor = catalogo.getOrDefault(id, Map.of()).get("valorMoedas"); return valor instanceof Number numero ? numero.intValue() : 0; }
 	private List<String> listarAndares() { return catalogo.values().stream().map(dados -> String.valueOf(dados.getOrDefault("andar", "0"))).distinct().sorted(Comparator.comparingInt(this::andarNumerico)).toList(); }
 	private int andarNumerico(String andar) { try { return Integer.parseInt(andar); } catch (NumberFormatException ex) { return Integer.MAX_VALUE; } }
 	private List<String> listarLojas() { return FileLoader.listarArquivosDeDiretorio("/data/Lojas/", ".json").stream().map(nome -> nome.replaceFirst("(?i)\\.json$", "")).sorted().toList(); }
-	private void limparEditor() { txtNomeLoja.clear(); comboModulo.setValue("Padrão"); ofertas.clear(); }
+	private void limparEditor() { dadosOriginais = Map.of(); txtNomeLoja.clear(); comboModulo.setValue("Padrão"); ofertas.clear(); }
 	private Slider criarSliderDistribuicao() {
 		Slider slider = new Slider(0, 0, 0);
 		slider.setMajorTickUnit(1);

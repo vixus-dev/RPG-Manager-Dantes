@@ -1,0 +1,38 @@
+{
+  "Prisão de Carne": {
+    "nome": "Prisão de Carne",
+    "raca": "O Colosso",
+    "andar": "P1",
+    "grau": 0.0,
+    "vida": 10000.0,
+    "mana": 100.0,
+    "agilidade": 1.0,
+    "defesa": 0.0,
+    "arma": "prisão",
+    "tamanhoX": 3.0,
+    "tamanhoY": 3.0,
+    "xpReward": 0.0,
+    "peso": "imovel",
+    "propriedades": [
+      "IMUNIDADE_CONTROLE",
+      "IMUNIDADE_DOT"
+    ],
+    "poderoso": true
+  },
+  "minos prime": {
+    "nome": "minos prime",
+    "raca": "prime",
+    "andar": "P1",
+    "grau": 5.0,
+    "vida": 20000.0,
+    "mana": 10.0,
+    "agilidade": 1.0,
+    "segmentos": 2.0,
+    "defesa": 50.0,
+    "arma": "salvação",
+    "xpReward": 0.0,
+    "peso": "medio_padrao",
+    "propriedades": [],
+    "poderoso": false
+  }
+}

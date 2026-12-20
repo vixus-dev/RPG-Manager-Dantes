@@ -1,5 +1,7 @@
 package br.com.dantesrpg.controller.service;
 
+import br.com.dantesrpg.model.resources.CatalogoBestiario;
+import br.com.dantesrpg.model.util.ClassificacaoCriatura;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.IdentityHashMap;
@@ -27,7 +29,7 @@ import br.com.dantesrpg.model.combat.KnockbackResult;
 import br.com.dantesrpg.model.enums.TipoAcao;
 import br.com.dantesrpg.model.enums.TipoEfeito;
 import br.com.dantesrpg.model.enums.TipoHabilidade;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 import javafx.application.Platform;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -630,7 +632,8 @@ public class EfeitosAndarService {
 
 	private boolean inimigoElegivelParaDimensionRift(Map.Entry<String, Map<String, Object>> entrada) {
 		Map<String, Object> dados = entrada.getValue();
-		if (!pertenceAAndarNumericoAteSete(dados.get("andar"))
+		if (CatalogoBestiario.andares(dados).stream().noneMatch(this::pertenceAAndarNumericoAteSete)
+				|| ClassificacaoCriatura.ehChefeOuCampeao(dados)
 				|| Boolean.TRUE.equals(dados.get("poderoso"))) {
 			return false;
 		}

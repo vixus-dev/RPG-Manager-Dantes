@@ -2,6 +2,7 @@ package br.com.dantesrpg.controller.map;
 
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
+import br.com.dantesrpg.model.combat.AreaAtaque;
 import br.com.dantesrpg.model.combat.DomainManager;
 import br.com.dantesrpg.model.elementos.BarreiraDominio;
 import br.com.dantesrpg.model.enums.TipoAlvo;
@@ -156,10 +157,32 @@ public class AoEShapeCalculator {
 
 	public List<Personagem> encontrarAlvosNaForma(int centroX, int centroY, Habilidade habilidade, Personagem ator,
 			Map<String, Dominio> dominiosAtivos) {
+		if (habilidade != null && !habilidade.getAreasAtaque().isEmpty()) {
+			return new ArrayList<>(multiplicadoresNaForma(centroX, centroY, habilidade, ator, dominiosAtivos).keySet());
+		}
+		return alvosDaArea(centroX, centroY, habilidade, ator, dominiosAtivos, null);
+	}
+
+	/** Um personagem pode ocupar várias células e atravessar mais de uma área no mesmo impacto. */
+	public Map<Personagem, Double> multiplicadoresNaForma(int x, int y, Habilidade habilidade, Personagem ator,
+			Map<String, Dominio> dominiosAtivos) {
+		Map<Personagem, Double> resultado = new LinkedHashMap<>();
+		for (AreaAtaque area : habilidade.getAreasAtaque()) {
+			List<Personagem> alvos = alvosDaArea(x, y, habilidade, ator, dominiosAtivos, area);
+			int limite = area.limiteAlvos() > 0 ? Math.min(alvos.size(), area.limiteAlvos()) : alvos.size();
+			for (int i = 0; i < limite; i++) {
+				resultado.merge(alvos.get(i), area.multiplicador(), Math::max);
+			}
+		}
+		return resultado;
+	}
+
+	private List<Personagem> alvosDaArea(int centroX, int centroY, Habilidade habilidade, Personagem ator,
+			Map<String, Dominio> dominiosAtivos, AreaAtaque area) {
 		List<Personagem> alvosEncontrados = new ArrayList<>();
 		Set<Dominio> barreirasAtingidas = new LinkedHashSet<>();
 		Set<CoordenadaMapa> celulasDaForma = calcularFormaInterno(
-				centroX, centroY, habilidade, ator, dominiosAtivos, barreirasAtingidas);
+				centroX, centroY, habilidade, ator, dominiosAtivos, barreirasAtingidas, area);
 		Collection<Dominio> listaDominios = (dominiosAtivos != null) ? dominiosAtivos.values() : List.of();
 
 		for (Personagem p : combatentesSupplier.get()) {
@@ -202,19 +225,33 @@ public class AoEShapeCalculator {
 
 	public Set<CoordenadaMapa> calcularForma(int centroX, int centroY, Habilidade habilidade, Personagem ator,
 			Map<String, Dominio> dominiosAtivos) {
-		return calcularFormaInterno(centroX, centroY, habilidade, ator, dominiosAtivos, null);
+		if (habilidade == null || habilidade.getAreasAtaque().isEmpty()) {
+			return calcularFormaInterno(centroX, centroY, habilidade, ator, dominiosAtivos, null, null);
+		}
+		Set<CoordenadaMapa> uniao = new LinkedHashSet<>();
+		for (AreaAtaque area : habilidade.getAreasAtaque()) {
+			uniao.addAll(calcularFormaInterno(centroX, centroY, habilidade, ator, dominiosAtivos, null, area));
+		}
+		return uniao;
 	}
 
 	private Set<CoordenadaMapa> calcularFormaInterno(int centroX, int centroY, Habilidade habilidade, Personagem ator,
-			Map<String, Dominio> dominiosAtivos, Set<Dominio> barreirasAtingidas) {
+			Map<String, Dominio> dominiosAtivos, Set<Dominio> barreirasAtingidas, AreaAtaque area) {
 		if (habilidade == null || ator == null) return Set.of();
 		boolean atravessaParedes = habilidade.ignoraParedes();
-		TipoAlvo tipo = habilidade.getTipoAlvoEfetivo();
+		TipoAlvo tipo = area == null ? habilidade.getTipoAlvoEfetivo() : area.tipoAlvo();
+		int tamanhoArea = area == null ? habilidade.getTamanhoArea() : area.tamanhoArea();
+		int alcance = area == null ? habilidade.getAlcanceEfetivo(ator) : area.alcance() + habilidade.getBonusAlcance(ator);
+		// Cone e linha partem do ator. Para círculos e quadrados o próprio epicentro deve estar no alcance.
+		if (area != null && (tipo == TipoAlvo.AREA_CIRCULAR || tipo == TipoAlvo.AREA_QUADRADA)
+				&& Math.max(Math.abs(centroX - ator.getPosX()), Math.abs(centroY - ator.getPosY())) > alcance) {
+			return Set.of();
+		}
 
 		Set<CoordenadaMapa> celulasDaForma = new HashSet<>();
 
 		if (tipo == TipoAlvo.AREA) {
-			int raio = (habilidade.getTamanhoArea()) / 2;
+			int raio = tamanhoArea / 2;
 			double pxCenter = ator.getPosX() + (ator.getTamanhoX() - 1) / 2.0;
 			double pyCenter = ator.getPosY() + (ator.getTamanhoY() - 1) / 2.0;
 			int pxInt = (int) Math.round(pxCenter);
@@ -228,7 +265,7 @@ public class AoEShapeCalculator {
 				}
 			}
 		} else if (tipo == TipoAlvo.AREA_CIRCULAR) {
-			int raio = (habilidade.getTamanhoArea()) / 2;
+			int raio = tamanhoArea / 2;
 			for (int y = centroY - raio; y <= centroY + raio; y++) {
 				for (int x = centroX - raio; x <= centroX + raio; x++) {
 					if (Math.abs(x - centroX) + Math.abs(y - centroY) <= raio) {
@@ -237,16 +274,15 @@ public class AoEShapeCalculator {
 				}
 			}
 		} else if (tipo == TipoAlvo.AREA_QUADRADA) {
-			int tamanho = habilidade.getTamanhoArea();
-			int raio = (tamanho - 1) / 2;
+			int raio = (tamanhoArea - 1) / 2;
 			for (int y = centroY - raio; y <= centroY + raio; y++) {
 				for (int x = centroX - raio; x <= centroX + raio; x++) {
 					coletarCelula(x, y, atravessaParedes, celulasDaForma, ator, dominiosAtivos, barreirasAtingidas);
 				}
 			}
 		} else if (tipo == TipoAlvo.LINHA) {
-			int comprimento = habilidade.getAlcanceEfetivo(ator);
-			int larguraLinha = Math.max(1, habilidade.getTamanhoArea());
+			int comprimento = alcance;
+			int larguraLinha = Math.max(1, tamanhoArea);
 			int inicioLargura = -(larguraLinha / 2);
 			int fimLargura = inicioLargura + larguraLinha - 1;
 			double pxCenter = ator.getPosX() + (ator.getTamanhoX() - 1) / 2.0;
@@ -308,14 +344,13 @@ public class AoEShapeCalculator {
 				if (bloqueado) break;
 			}
 		} else if (tipo == TipoAlvo.CONE) {
-			int alcance = habilidade.getAlcanceEfetivo(ator);
-			double anguloHabilidadeMetade = Math.toRadians(habilidade.getAnguloCone() / 2.0);
+			double anguloHabilidadeMetade = Math.toRadians((area == null ? habilidade.getAnguloCone() : area.anguloGraus()) / 2.0);
 			double pxCenter = ator.getPosX() + (ator.getTamanhoX() - 1) / 2.0;
 			double pyCenter = ator.getPosY() + (ator.getTamanhoY() - 1) / 2.0;
 			int pxInt = (int) Math.round(pxCenter);
 			int pyInt = (int) Math.round(pyCenter);
 			double anguloCentralMouse = Math.atan2(centroY - pyCenter, centroX - pxCenter);
-			List<Integer> desvios = habilidade.getAngulosDesvio();
+			List<Integer> desvios = area == null ? habilidade.getAngulosDesvio() : area.angulosDesvio();
 
 			int minY = Math.min(pyInt - alcance - 2, ator.getPosY() - alcance);
 			int maxY = Math.max(pyInt + alcance + 2, ator.getPosY() + ator.getTamanhoY() - 1 + alcance);

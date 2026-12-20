@@ -1,7 +1,8 @@
 package br.com.dantesrpg.model.armas.unicas;
 
+import java.util.Map;
+
 import br.com.dantesrpg.model.AcaoMestreInput;
-import br.com.dantesrpg.model.ArmaMelee;
 import br.com.dantesrpg.model.Efeito;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Personagem;
@@ -9,12 +10,12 @@ import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.enums.TipoEfeito;
-import java.util.Map;
+import br.com.dantesrpg.model.items.equipamentos.ArmaMelee;
 
 public class PalidaVigilia extends ArmaMelee {
 
 	public PalidaVigilia() {
-		super("Pálida Vigília", "Foice", "Uma foice invocavel composta de um material angelical", Raridade.UNICO, 0, 30,
+		super("Pálida Vigília", "Foice", "Uma foice invocavel composta de um material angelical", Raridade.UNICO, 0, 36,
 				1, Atributo.FORCA, 110, 2);
 		this.setTipoAlvo(br.com.dantesrpg.model.enums.TipoAlvo.CONE);
 		this.setTamanhoArea(2);

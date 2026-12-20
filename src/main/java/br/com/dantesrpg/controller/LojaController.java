@@ -4,11 +4,11 @@ import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Inventario;
 import br.com.dantesrpg.model.Item;
 import br.com.dantesrpg.model.Personagem;
-import br.com.dantesrpg.model.Arma;
-import br.com.dantesrpg.model.Armadura;
-import br.com.dantesrpg.model.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
 import br.com.dantesrpg.model.items.Consumivel;
-import br.com.dantesrpg.model.util.FileLoader;
+import br.com.dantesrpg.model.resources.FileLoader;
 import br.com.dantesrpg.controller.editor.ModelosEquipamento3D;
 import br.com.dantesrpg.controller.editor.Visualizador3D;
 import br.com.dantesrpg.controller.util.ItemVisualUtils;
@@ -58,7 +58,10 @@ import java.util.ArrayList;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.enums.TipoHabilidade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
-import br.com.dantesrpg.model.util.HabilidadeFactory;
+import br.com.dantesrpg.model.items.equipamentos.DistribuicaoEquipamentos.Canal;
+import br.com.dantesrpg.model.items.equipamentos.HabilidadesEquipamento;
+import java.util.HashSet;
+import java.util.random.RandomGenerator;
 import javafx.util.Duration;
 import java.util.List;
 import java.util.Locale;
@@ -111,10 +114,7 @@ public class LojaController {
 		double desconto;
 		TipoCustoOferta tipoCusto;
 		int preco;
-
-		public Oferta(Item item, double desconto) {
-			this(item, desconto, TipoCustoOferta.MOEDAS, 0);
-		}
+		int estoque = Integer.MAX_VALUE;
 
 		public Oferta(Item item, double desconto, TipoCustoOferta tipoCusto, int preco) {
 			this.item = item;
@@ -127,7 +127,7 @@ public class LojaController {
 			if (tipoCusto != TipoCustoOferta.MOEDAS) {
 				return preco;
 			}
-			return (int) (item.getValorMoedas() * (1.0 - desconto));
+			return (int) (preco * (1.0 - desconto));
 		}
 
 		public String getDescricaoCusto() {
@@ -232,7 +232,7 @@ public class LojaController {
 			imgView.setPreserveRatio(true);
 			
 			try {
-				javafx.scene.image.Image portrait = br.com.dantesrpg.model.util.ImageCache.get(imagePath, 36, 36);
+				javafx.scene.image.Image portrait = br.com.dantesrpg.model.resources.images.ImageCache.get(imagePath, 36, 36);
 				if (portrait != null && !portrait.isError()) {
 					imgView.setImage(portrait);
 				}
@@ -296,7 +296,6 @@ public class LojaController {
 	}
 
 	private void carregarLoja(String nomeArquivo) {
-		this.ofertasAtuais.clear();
 		this.modoOverclock = false;
 		this.modoSangue = false;
 		popularPreview(null);
@@ -318,6 +317,7 @@ public class LojaController {
 		}
 
 		if (is == null) {
+			ofertasAtuais.clear();
 			System.err.println("Erro Crítico: Não foi possível carregar o arquivo da loja: " + nomeArquivo);
 			return;
 		}
@@ -334,34 +334,65 @@ public class LojaController {
 				this.modoSangue = true;
 			}
 
-			List<Map<String, Object>> listaItens = (List<Map<String, Object>>) data.get("itensOfertados");
-
-			if (listaItens != null) {
-				for (Map<String, Object> entry : listaItens) {
-					String idItem = (String) entry.get("id");
-					double desconto = 0.0;
-					if (entry.containsKey("desconto")) {
-						desconto = ((Number) entry.get("desconto")).doubleValue();
-					}
-
-					Item itemModelo = mainController.getItem(idItem);
-					if (itemModelo != null) {
-						if (modoSangue) {
-							Oferta ofertaSangue = criarOfertaDeSangue(itemModelo, entry);
-							if (ofertaSangue != null) {
-								this.ofertasAtuais.add(ofertaSangue);
-							}
-						} else {
-							this.ofertasAtuais.add(new Oferta(itemModelo, desconto));
-						}
-					}
-				}
-			}
+			montarOfertas(data, RandomGenerator.getDefault());
 
 		} catch (Exception e) {
+			ofertasAtuais.clear();
 			System.err.println("Erro ao carregar loja: " + nomeArquivo);
 			e.printStackTrace();
 		}
+	}
+
+	// Sorteia ao abrir a loja. Filtros e troca de comprador reutilizam as mesmas ofertas e estoque.
+	private void montarOfertas(Map<String, Object> dados, RandomGenerator sorteio) {
+		ofertasAtuais.clear();
+		var usados = new HashSet<String>();
+		for (var fixa : entradas(dados, "itensOfertados")) {
+			String id = (String) fixa.get("id");
+			usados.add(id);
+			// Algumas lojas antigas têm ofertas explícitas repetidas, com condições próprias.
+			adicionarOferta(id, fixa, false);
+		}
+		for (var regra : entradas(dados, "selecoesPorAndar")) {
+			var ids = mainController.getDistribuicaoEquipamentos().selecionar(Canal.LOJA, regra, usados, sorteio);
+			for (String id : ids) {
+				if (usados.add(id)) adicionarOferta(id, regra, true);
+			}
+		}
+	}
+
+	@SuppressWarnings("unchecked")
+	private static List<Map<String, Object>> entradas(Map<String, Object> dados, String campo) {
+		if (!dados.containsKey(campo)) return List.of();
+		if (!(dados.get(campo) instanceof List<?> lista) || lista.stream().anyMatch(o -> !(o instanceof Map)))
+			throw new IllegalArgumentException(campo + " deve ser uma lista de objetos");
+		return (List<Map<String, Object>>) lista;
+	}
+
+	private void adicionarOferta(String id, Map<String, Object> dados, boolean sorteada) {
+		Item modelo = mainController.getItem(id);
+		if (modelo == null) return;
+		Oferta oferta;
+		if (modoSangue) {
+			oferta = criarOfertaDeSangue(modelo, dados);
+			if (oferta == null) return;
+		} else {
+			double desconto = ((Number) dados.getOrDefault("desconto", 0)).doubleValue();
+			if (!Double.isFinite(desconto) || desconto > 1)
+				throw new IllegalArgumentException("Desconto inválido para " + id);
+			int preco = sorteada && dados.containsKey("preco")
+					? inteiroNaoNegativo(dados.get("preco"), "preco", id) : modelo.getValorMoedas();
+			oferta = new Oferta(modelo, desconto, TipoCustoOferta.MOEDAS, preco);
+		}
+		if (dados.containsKey("estoque")) {
+			oferta.estoque = inteiroNaoNegativo(dados.get("estoque"), "estoque", id);
+		}
+		if (oferta.estoque > 0) ofertasAtuais.add(oferta);
+	}
+
+	private static int inteiroNaoNegativo(Object valor, String campo, String id) {
+		if (valor instanceof Number n && n.intValue() >= 0 && n.doubleValue() == n.intValue()) return n.intValue();
+		throw new IllegalArgumentException(campo + " inválido para " + id);
 	}
 
 	private Oferta criarOfertaDeSangue(Item item, Map<String, Object> entry) {
@@ -547,7 +578,7 @@ public class LojaController {
 					if ("2 Mãos".equals(wieldingSelecionado) && !a.isDuasMaos()) return false;
 				}
 				if (!"Ambos".equals(tipoArmaSelecionado)) {
-					boolean isRanged = (a instanceof br.com.dantesrpg.model.ArmaRanged) || "Ranged".equalsIgnoreCase(a.getTipo());
+					boolean isRanged = (a instanceof br.com.dantesrpg.model.items.equipamentos.ArmaRanged) || "Ranged".equalsIgnoreCase(a.getTipo());
 					if ("Melee".equals(tipoArmaSelecionado) && isRanged) return false;
 					if ("Ranged".equals(tipoArmaSelecionado) && !isRanged) return false;
 				}
@@ -632,6 +663,7 @@ public class LojaController {
 		nomeBox.setMinWidth(0);
 		nomeBox.setAlignment(Pos.CENTER_LEFT);
 		nomeBox.getChildren().addAll(lblIcone, lblNome);
+		if (oferta.estoque != Integer.MAX_VALUE) lblNome.setText(lblNome.getText() + " · Estoque " + oferta.estoque);
 
 		if (oferta.desconto > 0) {
 			Label lblDesconto = new Label("-" + (int) (oferta.desconto * 100) + "%");
@@ -695,7 +727,7 @@ public class LojaController {
 		});
 
 		btnMais.setOnAction(e -> {
-			if (qtdHolder[0] < 99) {
+			if (qtdHolder[0] < Math.min(99, oferta.estoque)) {
 				qtdHolder[0]++;
 				lblQtd.setText(String.valueOf(qtdHolder[0]));
 				atualizarQtd.accept(qtdHolder[0]);
@@ -1106,8 +1138,16 @@ public class LojaController {
 	// =============================================
 
 	private void comprarItem(Oferta oferta, int quantidade) {
+		comprarItem(oferta, quantidade, oferta.getPrecoFinal());
+	}
+
+	private void comprarItem(Oferta oferta, int quantidade, int precoUnitario) {
+		if (!ofertasAtuais.contains(oferta) || quantidade <= 0 || quantidade > oferta.estoque) return;
+		if (precoUnitario < 0 || (long) precoUnitario * quantidade > Integer.MAX_VALUE) {
+			mostrarAlertaErro("Preço inválido", "Revise o preço ou a quantidade da compra.");
+			return;
+		}
 		Inventario inv = jogadorAtual.getInventario();
-		int precoUnitario = oferta.getPrecoFinal();
 		int precoTotal = precoUnitario * quantidade;
 
 		boolean sucesso = false;
@@ -1126,6 +1166,10 @@ public class LojaController {
 		}
 
 		if (sucesso) {
+			if (oferta.estoque != Integer.MAX_VALUE) {
+				oferta.estoque -= quantidade;
+				if (oferta.estoque == 0) ofertasAtuais.remove(oferta);
+			}
 			for (int i = 0; i < quantidade; i++) {
 				if (oferta.item instanceof Consumivel) {
 					Map<String, Double> efeitos = ((Consumivel) oferta.item).getEfeitos();
@@ -1328,49 +1372,7 @@ public class LojaController {
 			double fator = 1.0 + (pctInt / 100.0);
 			int precoFinalUnitario = (int) Math.round(precoOriginalUnitario * fator);
 			if (precoFinalUnitario < 0) precoFinalUnitario = 0;
-			int precoFinalTotal = precoFinalUnitario * quantidade;
-
-			if (verificarPodeComprar(precoFinalTotal, moedaTipo)) {
-				boolean sucesso = false;
-				Inventario inv = jogadorAtual.getInventario();
-
-				if ("OURO".equalsIgnoreCase(moedaTipo)) {
-					if (inv.gastarOuro(precoFinalTotal)) sucesso = true;
-				} else if ("PRATA".equalsIgnoreCase(moedaTipo)) {
-					if (inv.gastarPrata(precoFinalTotal)) sucesso = true;
-				} else {
-					if (inv.gastarBronze(precoFinalTotal)) sucesso = true;
-				}
-
-				if (sucesso) {
-					for (int i = 0; i < quantidade; i++) {
-						if (item instanceof Consumivel) {
-							Map<String, Double> efeitos = ((Consumivel) item).getEfeitos();
-							if (efeitos != null && efeitos.containsKey("RECEBE_PRATA")) {
-								inv.receberPrata(efeitos.get("RECEBE_PRATA").intValue());
-							} else if (efeitos != null && efeitos.containsKey("RECEBE_OURO")) {
-								inv.receberOuro(efeitos.get("RECEBE_OURO").intValue());
-							} else {
-								inv.adicionarItem(item);
-							}
-						} else {
-							inv.adicionarItem(item);
-						}
-					}
-
-					String tipoAlteracao = pctInt < 0 ? "Desconto" : "Acréscimo";
-					String logMsg = String.format("[LOJA] %s barganhou e comprou %dx %s por %d %s (%s de %d%%, preço original: %d %s)",
-							jogadorAtual.getNome(), quantidade, item.getNome(), precoFinalTotal, traduzirMoeda(moedaTipo),
-							tipoAlteracao, Math.abs(pctInt), precoOriginalTotal, traduzirMoeda(moedaTipo));
-
-mainController.salvarEstadoJogadores();
-					atualizarUI();
-				} else {
-					mostrarAlertaErro("Erro de Compra", "Não foi possível realizar o débito de moedas.");
-				}
-			} else {
-				mostrarAlertaErro("Moedas Insuficientes", "Você não possui moedas suficientes para comprar este item no preço negociado!");
-			}
+			comprarItem(oferta, quantidade, precoFinalUnitario);
 		}
 	}
 
@@ -1458,7 +1460,7 @@ mainController.salvarEstadoJogadores();
 			return null;
 		}
 		String nomeImg = item.getNome().toLowerCase(Locale.ROOT).replace(" ", "_").replace("'", "");
-		Image img = br.com.dantesrpg.model.util.ImageCache.getOpcional("/items/" + nomeImg + ".png", 150, 150);
+		Image img = br.com.dantesrpg.model.resources.images.ImageCache.getOpcional("/items/" + nomeImg + ".png", 150, 150);
 		return (img != null && !img.isError()) ? img : null;
 	}
 
@@ -1612,17 +1614,18 @@ mainController.salvarEstadoJogadores();
 	}
 
 	private void exibirHabilidadesConcedidasPreview(Item item) {
-		if (item.getHabilidadesConcedidasNomes() != null && !item.getHabilidadesConcedidasNomes().isEmpty()) {
+		var concessoes = HabilidadesEquipamento.listar(item);
+		if (!concessoes.isEmpty()) {
 			addPreviewSeparator();
 			Label lblHeader = new Label("Habilidades Concedidas");
 			lblHeader.getStyleClass().addAll("texto-preview-aviso", "loja-preview-link");
 			previewStatsPane.getChildren().add(lblHeader);
 
-			for (String nomeHab : item.getHabilidadesConcedidasNomes()) {
-				Label lblHab = new Label("\u2022 " + nomeHab);
+			for (var concessao : concessoes) {
+				Habilidade hab = concessao.habilidade();
+				Label lblHab = new Label("\u2022 " + (hab != null ? hab.getNome() : concessao.id()));
 				lblHab.getStyleClass().addAll("texto-preview-aviso", "loja-preview-link");
 
-				Habilidade hab = HabilidadeFactory.criarHabilidadePorNome(nomeHab);
 				if (hab != null) {
 					lblHab.setOnMouseClicked(e -> mostrarDetalhesHabilidade(hab, item instanceof Arma ? (Arma) item : null));
 				}

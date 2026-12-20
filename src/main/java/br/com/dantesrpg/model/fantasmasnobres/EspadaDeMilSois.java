@@ -5,8 +5,8 @@ import br.com.dantesrpg.model.CombatManager;
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.FantasmaNobre;
 import br.com.dantesrpg.model.Personagem;
-import br.com.dantesrpg.model.combat.DamageApplicator;
-import br.com.dantesrpg.model.combat.DamageCalculator;
+import br.com.dantesrpg.model.combat.damage.DamageApplicator;
+import br.com.dantesrpg.model.combat.damage.DamageCalculator;
 import br.com.dantesrpg.model.enums.ModoAtaque;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 

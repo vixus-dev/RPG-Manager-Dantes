@@ -1,5 +1,6 @@
 package br.com.dantesrpg.model.racas;
 
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.controller.CombatController;
 import br.com.dantesrpg.model.*;
 import br.com.dantesrpg.model.enums.Atributo;

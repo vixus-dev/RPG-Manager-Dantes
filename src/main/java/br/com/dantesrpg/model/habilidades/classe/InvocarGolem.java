@@ -36,16 +36,13 @@ public class InvocarGolem extends Habilidade {
 		}
 
 		// Instanciar o NPC
-		Personagem golem = new Personagem("Golem (" + conjurador.getNome() + ")",
+		Personagem golem = FabricaCriaturas.criar("Golem (" + conjurador.getNome() + ")",
 				new br.com.dantesrpg.model.racas.RaçaPlaceholder(),
-				new br.com.dantesrpg.model.classes.ClassePlaceholder(), 1, stats, (conjurador.getVidaMaxima() * escala),
-				5);
+				new br.com.dantesrpg.model.classes.ClassePlaceholder(), stats, (conjurador.getVidaMaxima() * escala),
+				5,
+				conjurador.getFaccao(), alvoX, alvoY);
 
-		golem.setFaccao(conjurador.getFaccao());
-		golem.setPosX(alvoX);
-		golem.setPosY(alvoY);
-
-		br.com.dantesrpg.model.ArmaMelee espadinha = new br.com.dantesrpg.model.ArmaMelee("Espada", "Espada",
+		br.com.dantesrpg.model.items.equipamentos.ArmaMelee espadinha = new br.com.dantesrpg.model.items.equipamentos.ArmaMelee("Espada", "Espada",
 				"blouw baby", Raridade.COMUM, 0, 10, 1, Atributo.FORCA, 80, 1);
 		espadinha.setTipoAlvo(TipoAlvo.INDIVIDUAL);
 		golem.setArmaEquipada(espadinha);

@@ -12,8 +12,8 @@ import java.util.function.Supplier;
 
 import br.com.dantesrpg.model.EstadoCombate;
 import br.com.dantesrpg.model.Personagem;
-import br.com.dantesrpg.model.util.PartyPreset;
-import br.com.dantesrpg.model.util.PartyPresetsData;
+import br.com.dantesrpg.model.party.PartyPreset;
+import br.com.dantesrpg.model.party.PartyPresetsData;
 
 public class EstadoJogadoresService {
 
@@ -101,7 +101,7 @@ public class EstadoJogadoresService {
 	public List<String> listarArquivosPersonagens() {
 		List<String> nomes = new ArrayList<>();
 		try {
-			List<String> arquivos = br.com.dantesrpg.model.util.FileLoader.listarArquivosDeDiretorio("/data/players/", ".json");
+			List<String> arquivos = br.com.dantesrpg.model.resources.FileLoader.listarArquivosDeDiretorio("/data/players/", ".json");
 			for (String arquivo : arquivos) {
 				nomes.add(arquivo.replace(".json", ""));
 			}

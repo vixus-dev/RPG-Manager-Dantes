@@ -1,12 +1,17 @@
 package br.com.dantesrpg.controller;
 
-import br.com.dantesrpg.model.Arma;
+import br.com.dantesrpg.controller.service.SalasCombateService;
+import br.com.dantesrpg.model.map.generation.salas.MapaSalas;
+import br.com.dantesrpg.model.map.generation.salas.Encontros;
+import br.com.dantesrpg.model.map.generation.PaletaBioma;
+import br.com.dantesrpg.model.map.persistence.MapMetadata;
+import br.com.dantesrpg.model.items.equipamentos.Arma;
 import br.com.dantesrpg.model.AcaoMestreInput;
 import br.com.dantesrpg.model.Habilidade;
 import br.com.dantesrpg.model.Personagem;
 import br.com.dantesrpg.model.enums.TipoAlvo;
 import br.com.dantesrpg.model.map.CoordenadaMapa;
-import br.com.dantesrpg.model.util.ImageCache;
+import br.com.dantesrpg.model.resources.images.ImageCache;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.canvas.Canvas;
@@ -28,7 +33,7 @@ import javafx.scene.image.WritableImage;
 import br.com.dantesrpg.model.map.TerrainData;
 import br.com.dantesrpg.model.map.TerrainData.*;
 import br.com.dantesrpg.model.map.TileDefinition;
-import br.com.dantesrpg.model.map.TileRegistry;
+import br.com.dantesrpg.model.map.persistence.TileRegistry;
 import br.com.dantesrpg.model.map.Dominio;
 
 import java.util.HashMap;
@@ -48,7 +53,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import br.com.dantesrpg.controller.map.AoEShapeCalculator;
-import br.com.dantesrpg.controller.map.MapTokenRenderer;
+import br.com.dantesrpg.controller.map.render2d.MapTokenRenderer;
 import br.com.dantesrpg.controller.map.SquadModeHandler;
 
 import javafx.embed.swing.SwingFXUtils;
@@ -58,7 +63,9 @@ import javax.imageio.ImageIO;
 import java.io.FileInputStream;
 
 public class MapController {
-    private final br.com.dantesrpg.model.map.EstadoMapa estadoMapaPrincipal = new br.com.dantesrpg.model.map.EstadoMapa();
+    private SalasCombateService partidaSalas;
+    private Button salvarSalas;
+    private br.com.dantesrpg.model.map.EstadoMapa estadoMapaPrincipal = new br.com.dantesrpg.model.map.EstadoMapa();
     private br.com.dantesrpg.model.map.EstadoMapa estadoMapa = estadoMapaPrincipal;
     private br.com.dantesrpg.model.map.EstadoMapa estadoMapaHougou;
     private boolean visualizandoHougou;
@@ -66,8 +73,8 @@ public class MapController {
     private ToggleButton alternarTabuleiroHougou;
     private javafx.scene.layout.HBox controlesInferiorDireito;
     private final Consumer<CoordenadaMapa> ouvinteMapa = this::sincronizarEstadoMapa;
-    private br.com.dantesrpg.controller.map.RenderizadorMapa2D renderizador2D;
-    private br.com.dantesrpg.controller.map.RenderizadorMapa3D renderizador3D;
+    private br.com.dantesrpg.controller.map.render2d.RenderizadorMapa2D renderizador2D;
+    private br.com.dantesrpg.controller.map.render3d.RenderizadorMapa3D renderizador3D;
     private boolean visualizacao3D;
     private ToggleButton alternarVisualizacao;
     private final List<Node> controlesElevados=new ArrayList<>();
@@ -522,12 +529,22 @@ public class MapController {
 		if (atorAtual == null)
 			return;
 
+		boolean areasDeArma = !habilidadeAtual.getAreasAtaque().isEmpty();
+		if (areasDeArma && !celulasAlcanceMovimento.contains(
+				new CoordenadaMapa((int) (mouseX / CELL_SIZE), (int) (mouseY / CELL_SIZE)))) return;
         if(aoeCalc!=null)previewAtual.addAll(aoeCalc.calcularForma((int)(mouseX/CELL_SIZE),(int)(mouseY/CELL_SIZE),habilidadeAtual,atorAtual,dominiosAtivos));
 
 		GraphicsContext gc = aoeCanvas.getGraphicsContext2D();
 		gc.setFill(Color.rgb(148, 0, 211, 0.3)); // Roxo translúcido
 		gc.setStroke(Color.rgb(148, 0, 211, 0.8));
 		gc.setLineWidth(2);
+		if (areasDeArma) {
+			// Uma única malha de células, inclusive nas interseções e nos bloqueios por paredes.
+			for (CoordenadaMapa celula : previewAtual) {
+				gc.fillRect(celula.x() * CELL_SIZE, celula.y() * CELL_SIZE, CELL_SIZE, CELL_SIZE);
+			}
+			return;
+		}
 
 		double atorPixelX = (atorAtual.getPosX() * CELL_SIZE) + ((atorAtual.getTamanhoX() * CELL_SIZE) / 2.0);
 		double atorPixelY = (atorAtual.getPosY() * CELL_SIZE) + ((atorAtual.getTamanhoY() * CELL_SIZE) / 2.0);
@@ -668,6 +685,14 @@ public class MapController {
 				mainController.limparSelecaoDeAlvo();
 				limparDestaquesPeoes();
 			}
+			return;
+		}
+
+		if (!habilidadeAtual.getAreasAtaque().isEmpty() && habilidadeAtual.getTipoAlvoEfetivo().isFormatoAreaComEpicentro()) {
+			Map<Personagem, Double> impactos = celularDiretamenteNoAlcance
+					? aoeCalc.multiplicadoresNaForma(x, y, habilidadeAtual, atorAtual, dominiosAtivos) : Map.of();
+			destacarPeoesAlvo(new ArrayList<>(impactos.keySet()));
+			mainController.preverImpactosArma(impactos);
 			return;
 		}
 
@@ -1134,7 +1159,8 @@ public class MapController {
     public void setMainController(CombatController mainController) {
         estadoMapa.desobservar(ouvinteMapa);
         this.mainController = mainController;
-        estadoMapa = mainController.getEstadoMapa();
+        estadoMapaPrincipal = mainController.getEstadoMapa();
+        estadoMapa = estadoMapaPrincipal;
         estadoMapa.observar(ouvinteMapa);
         if (estadoMapa.getLargura() > 0) sincronizarEstadoMapa(null);
         sincronizarParedesDestrutiveis();
@@ -1201,10 +1227,40 @@ public class MapController {
     }
 
     public void carregarMapaProcedural(TileDefinition[][] matrizTiles) {
+        iniciarGrade(matrizTiles, null);
+    }
+
+    public boolean emSalas() { return partidaSalas != null && estadoMapa == estadoMapaPrincipal; }
+
+    public void prepararExpansao() {
+        restaurarParedesOriginaisSuspensasPorDominio();
+        previewAtual.clear();
+        marcasArremessoAtivas.clear();
+    }
+
+    public void processarRupturas() {
+        if (emSalas()) partidaSalas.processarRupturas();
+    }
+
+    public void atualizarVitoriasSalas() {
+        if (emSalas()) partidaSalas.atualizarVitorias();
+    }
+
+    public void carregarSalas(MapaSalas salas, Encontros encontros) {
+        iniciarGrade(PaletaBioma.matriz(salas), new SalasCombateService(this, mainController, salas, encontros));
+        partidaSalas.posicionarEquipe(List.of());
+        sincronizarParedesDestrutiveis();
+        desenharPeoes(getCombatentes());
+    }
+
+    private void iniciarGrade(TileDefinition[][] matrizTiles, SalasCombateService partida) {
+        if (partidaSalas != null) partidaSalas.encerrar();
+        partidaSalas = partida;
         if (this.hougouAtivo != null || this.visualizandoHougou || this.estadoMapa != this.estadoMapaPrincipal) {
             limparEstadoHougouLocal();
         }
-        estadoMapaPrincipal.carregar(matrizTiles, TileRegistry.getInstance().getDefault());
+        estadoMapaPrincipal.carregar(matrizTiles, TileRegistry.getInstance().getDefault(),
+                partida == null ? null : partida.geometria());
     }
 
     public br.com.dantesrpg.model.map.EstadoMapa getEstadoMapa() { return estadoMapa; }
@@ -1297,7 +1353,7 @@ public class MapController {
 
     private void sincronizarEstadoMapa(CoordenadaMapa c) {
         if (c == null) {
-            recarregarVisualizacaoDoEstadoMapa(true);
+            recarregarVisualizacaoDoEstadoMapa(!emSalas());
         } else {
             if (!celulasEmListenerEstilo.contains(c)) {
                 sincronizarCelula(c.x(),c.y());
@@ -1308,6 +1364,7 @@ public class MapController {
 
     private void recarregarVisualizacaoDoEstadoMapa(boolean limparDominios) {
         restaurarParedesOriginaisSuspensasPorDominio();
+        if (salvarSalas != null) salvarSalas.setVisible(emSalas());
         gridLargura=estadoMapa.getLargura(); gridAltura=estadoMapa.getAltura();
         paredesGrid=estadoMapa.paredesParaConsulta(); gridTerreno=estadoMapa.terrenosParaConsulta();
         gridEfeitos=estadoMapa.efeitosParaConsulta();
@@ -1389,7 +1446,13 @@ public class MapController {
         try {
             Pane cell=celulasDoGrid[x][y];
             List<String> classes=new ArrayList<>();
-            classes.add("map-cell"); classes.add(estadoMapa.getTile(x,y).getCssClass()); classes.addAll(estadoMapa.getMarcas(x,y));
+            if (estadoMapa.semSuperficie(x,y)) {
+                classes.add("mapa-sem-superficie");
+            } else {
+                classes.add("map-cell");
+                classes.add(estadoMapa.getTile(x,y).getCssClass());
+                classes.addAll(estadoMapa.getMarcas(x,y));
+            }
             if (!cell.getStyleClass().equals(classes)) cell.getStyleClass().setAll(classes);
             CoordenadaMapa c=new CoordenadaMapa(x,y);
             String assinaturaEfeitos = calcularAssinaturaEfeitosCelula(x, y);
@@ -1510,7 +1573,7 @@ public class MapController {
     }
 
     private void inicializarRenderizadores() {
-        renderizador2D=new br.com.dantesrpg.controller.map.RenderizadorMapa2D(mapContent,
+        renderizador2D=new br.com.dantesrpg.controller.map.render2d.RenderizadorMapa2D(mapContent,
                 lista -> { prepararGrade2D(); if(tokenRenderer!=null)tokenRenderer.desenharPeoes(lista); },
                 lista -> { if(tokenRenderer!=null)tokenRenderer.destacarPeoesAlvo(lista); });
         boolean suporta=javafx.application.Platform.isSupported(javafx.application.ConditionalFeature.SCENE3D);
@@ -1526,7 +1589,7 @@ public class MapController {
         alternarHougou.setDisable(true);
         alternarHougou.setOnAction(e -> definirVisualizacaoHougou(alternarHougou.isSelected()));
         if(suporta) {
-            renderizador3D=new br.com.dantesrpg.controller.map.RenderizadorMapa3D(this::clicarEm3D,this::apontarEm3D,
+            renderizador3D=new br.com.dantesrpg.controller.map.render3d.RenderizadorMapa3D(this::clicarEm3D,this::apontarEm3D,
                     p -> mainController!=null && mainController.isPlayer(p),
                     () -> mainController != null && mainController.getEstadoCombate() != null
                             ? mainController.getEstadoCombate().getAtorAtual() : null);
@@ -1543,7 +1606,12 @@ public class MapController {
             }
         });
         mapViewport.getChildren().add(rosaDosVentosOverlay);
-        controlesInferiorDireito = new javafx.scene.layout.HBox(6, alternarHougou, alternar);
+        salvarSalas = new Button("Salvar salas");
+        salvarSalas.getStyleClass().add("mapa-vista-toggle");
+        salvarSalas.setVisible(false);
+        salvarSalas.managedProperty().bind(salvarSalas.visibleProperty());
+        salvarSalas.setOnAction(event -> onSalvarMapaClick());
+        controlesInferiorDireito = new javafx.scene.layout.HBox(6, salvarSalas, alternarHougou, alternar);
         controlesInferiorDireito.setAlignment(javafx.geometry.Pos.CENTER_RIGHT);
         controlesInferiorDireito.setPickOnBounds(false);
         controlesInferiorDireito.setMaxSize(javafx.scene.layout.Region.USE_PREF_SIZE, javafx.scene.layout.Region.USE_PREF_SIZE);
@@ -1695,7 +1763,7 @@ public class MapController {
             }
             return;
         }
-        onGridCellMouseEntered(obterCelula(c.x(),c.y()),c.x(),c.y());
+        onGridCellMouseEntered(null,c.x(),c.y());
         previewAtual.clear();
         if(modoSelecaoExplosaoAmbiental) {
             for(int x=c.x()-1;x<=c.x()+1;x++)for(int y=c.y()-1;y<=c.y()+1;y++)
@@ -1802,7 +1870,7 @@ public class MapController {
         renderizador3D.apresentarPreview(previewAtual, "aoe", confirmadas,
                 areasSelecionadasMultiAoE.stream().map(AcaoMestreInput.AreaSelecionada::epicentro).toList());
         if (habilidadeAtual != null && atorAtual != null && modoSelecaoAlvo && !isMoverMode()) {
-            Set<br.com.dantesrpg.controller.map.GeometriaTabuleiro.Mascara> mascaras = new LinkedHashSet<>();
+            Set<br.com.dantesrpg.controller.map.render3d.GeometriaTabuleiro.Mascara> mascaras = new LinkedHashSet<>();
             if (!previewAtual.isEmpty() && cursorGrade != null) adicionarMascaras(mascaras, cursorGrade);
             for (AcaoMestreInput.AreaSelecionada area : areasSelecionadasMultiAoE)
                 adicionarMascaras(mascaras, area.epicentro());
@@ -1810,8 +1878,9 @@ public class MapController {
         }
     }
 
-    private void adicionarMascaras(Collection<br.com.dantesrpg.controller.map.GeometriaTabuleiro.Mascara> mascaras,
+    private void adicionarMascaras(Collection<br.com.dantesrpg.controller.map.render3d.GeometriaTabuleiro.Mascara> mascaras,
             CoordenadaMapa centro) {
+        if (!habilidadeAtual.getAreasAtaque().isEmpty()) return; // a união já está em previewAtual
         TipoAlvo tipo=habilidadeAtual.getTipoAlvoEfetivo();
         double atorX=atorAtual.getPosX()+atorAtual.getTamanhoX()/2.0;
         double atorY=atorAtual.getPosY()+atorAtual.getTamanhoY()/2.0;
@@ -1819,14 +1888,14 @@ public class MapController {
             double x=tipo==TipoAlvo.AREA ? Math.round(atorX-.5)+.5 : centro.x()+.5;
             double y=tipo==TipoAlvo.AREA ? Math.round(atorY-.5)+.5 : centro.y()+.5;
             double raio=Math.max(0, habilidadeAtual.getTamanhoArea()/2)+.5;
-            mascaras.add(new br.com.dantesrpg.controller.map.GeometriaTabuleiro.Mascara(x,y,raio,0,2*Math.PI));
+            mascaras.add(new br.com.dantesrpg.controller.map.render3d.GeometriaTabuleiro.Mascara(x,y,raio,0,2*Math.PI));
         } else if (tipo==TipoAlvo.CONE) {
             double angulo=Math.atan2(centro.y()+.5-atorY,centro.x()+.5-atorX);
             double abertura=Math.toRadians(Math.max(0,Math.min(360,habilidadeAtual.getAnguloCone())));
             double raio=Math.max(0,habilidadeAtual.getAlcanceEfetivo(atorAtual))
                     + Math.max(atorAtual.getTamanhoX(),atorAtual.getTamanhoY())/2.0;
             for (int desvio : habilidadeAtual.getAngulosDesvio())
-                mascaras.add(new br.com.dantesrpg.controller.map.GeometriaTabuleiro.Mascara(
+                mascaras.add(new br.com.dantesrpg.controller.map.render3d.GeometriaTabuleiro.Mascara(
                         atorX,atorY,raio,angulo+Math.toRadians(desvio)-abertura/2,abertura));
         }
     }
@@ -1878,6 +1947,7 @@ public class MapController {
 	 * Aplica um tile no editor, limpando o estado anterior da celula.
 	 */
 	public void aplicarTileNoEditor(Pane cell, TileDefinition tile, int x, int y) {
+		if (emSalas() && estadoMapa.foraDasSalas(x,y)) return;
 		if (tile == null || !dentroDoGrid(x, y))
 			return;
 
@@ -2345,6 +2415,7 @@ public class MapController {
 					.aoSairDeDominio(p, origemX, origemY, destinoX, destinoY);
 			mainController.getCombatManager().atualizarAuras(mainController.getEstadoCombate());
 		}
+		if (emSalas()) partidaSalas.entrar(p);
 	}
 
 	public Personagem getPersonagemNaCelula(int x, int y) {
@@ -2468,7 +2539,7 @@ public class MapController {
 			}
 			if (dominio.getChoqueAoCruzarBordaTU() > 0 && mainController != null
 					&& mainController.getCombatManager() != null) {
-				br.com.dantesrpg.model.Efeito choque = br.com.dantesrpg.model.util.EffectFactory.criarEfeito(
+				br.com.dantesrpg.model.Efeito choque = br.com.dantesrpg.model.combat.effects.EffectFactory.criarEfeito(
 						"Choque", 1, dominio.getChoqueAoCruzarBordaTU());
 				mainController.getCombatManager().getEffectProcessor().aplicarEfeito(personagem, choque);
 			}
@@ -2702,6 +2773,11 @@ public class MapController {
 		editorTile = null;
 	}
 
+    public void romperPorDano(int x, int y) {
+        if (emSalas() && estadoMapa.contem(x,y) && estadoMapa.isParede(x,y)) partidaSalas.romper(x,y);
+        atualizarCelulaParaChao(x,y);
+    }
+
     public void atualizarCelulaParaChao(int x, int y) {
         if (mainController != null) {
             mainController.removerObjetoNoMapa(x, y);
@@ -2928,6 +3004,14 @@ public class MapController {
 		}
 
 		System.out.println("MAPA: Célula de centro AoE selecionada: (" + epicentroX + "," + epicentroY + ")");
+
+		if (!habilidadeAtual.getAreasAtaque().isEmpty()) {
+			Map<Personagem, Double> impactos = aoeCalc.multiplicadoresNaForma(
+					epicentroX, epicentroY, habilidadeAtual, atorAtual, dominiosAtivos);
+			mainController.adicionarAlvosArea(new ArrayList<>(impactos.keySet()), epicentroX, epicentroY, impactos);
+			sairModoSelecao();
+			return;
+		}
 
 		// Encontra os alvos (usando o novo método genérico)
 		List<Personagem> alvosNaArea = encontrarAlvosNaForma(epicentroX, epicentroY, habilidadeAtual, atorAtual);
@@ -3349,7 +3433,7 @@ public class MapController {
 
 	private boolean isFimbulwinterIrrestrito(Dominio dom) {
 		return dom != null && dom.isIrrestrito()
-				&& br.com.dantesrpg.controller.map.dominios.RegistroCenariosDominio3D.isFimbulwinter(dom);
+				&& br.com.dantesrpg.controller.map.render3d.dominios.RegistroCenariosDominio3D.isFimbulwinter(dom);
 	}
 
 	private boolean dominioSuprimeParedesOriginais(Dominio dom) {
@@ -3375,7 +3459,7 @@ public class MapController {
 			blocoGelo.setFitHeight(CELL_SIZE);
 			blocoGelo.setPreserveRatio(false);
 			blocoGelo.setMouseTransparent(true);
-			int variante = br.com.dantesrpg.controller.map.dominios.CenarioFimbulwinter3D
+			int variante = br.com.dantesrpg.controller.map.render3d.dominios.CenarioFimbulwinter3D
 					.varianteRotacaoPorCoordenada(x, y);
 			blocoGelo.setRotate(variante * 90.0);
 			cell.getChildren().add(blocoGelo);
@@ -3412,7 +3496,7 @@ public class MapController {
 		if (imagemParedeGelo2D != null) {
 			return imagemParedeGelo2D;
 		}
-		imagemParedeGelo2D = br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.criarTexturaProcedural(
+		imagemParedeGelo2D = br.com.dantesrpg.controller.map.render3d.dominios.DominioVisualUtil.criarTexturaProcedural(
 				48, 48, (px, py, w, h) -> {
 					double u = (px / (double) w) - 0.5;
 					double v = (py / (double) h) - 0.5;
@@ -3428,11 +3512,11 @@ public class MapController {
 						faceta = 0.78;
 					}
 					double crista = Math.abs(u + (v + 0.30) * 0.18) < 0.055 ? 0.20 : 0.0;
-					double r = br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.clamp(
+					double r = br.com.dantesrpg.controller.map.render3d.dominios.DominioVisualUtil.clamp(
 							0.32 + faceta * 0.50 + crista, 0.22, 0.98);
-					double g = br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.clamp(
+					double g = br.com.dantesrpg.controller.map.render3d.dominios.DominioVisualUtil.clamp(
 							0.64 + faceta * 0.30 + crista, 0.48, 0.99);
-					double b = br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.clamp(
+					double b = br.com.dantesrpg.controller.map.render3d.dominios.DominioVisualUtil.clamp(
 							0.86 + faceta * 0.12 + crista, 0.74, 1.0);
 					return Color.color(r, g, b, 0.94);
 				});
@@ -3447,11 +3531,11 @@ public class MapController {
 		if (id.endsWith("_qa")) {
 			return false;
 		}
-		if (br.com.dantesrpg.controller.map.dominios.RegistroCenariosDominio3D.ID_FALSA_JUSTICA.equals(id)) {
+		if (br.com.dantesrpg.controller.map.render3d.dominios.RegistroCenariosDominio3D.ID_FALSA_JUSTICA.equals(id)) {
 			return true;
 		}
 		String css = dom.getCssClass() == null ? "" : dom.getCssClass().trim().toLowerCase(java.util.Locale.ROOT);
-		return br.com.dantesrpg.controller.map.dominios.RegistroCenariosDominio3D.CSS_FALSA_JUSTICA.equals(css);
+		return br.com.dantesrpg.controller.map.render3d.dominios.RegistroCenariosDominio3D.CSS_FALSA_JUSTICA.equals(css);
 	}
 
 	/**
@@ -3487,7 +3571,7 @@ public class MapController {
 			}
 			if (dominioGeraPilaresGrade5(dom)) {
 				pilaresProprios.addAll(
-						br.com.dantesrpg.controller.map.dominios.ContextoDominio3D.calcularPilaresGrade5(dom, estadoMapa));
+						br.com.dantesrpg.controller.map.render3d.dominios.ContextoDominio3D.calcularPilaresGrade5(dom, estadoMapa));
 			}
 		}
 
@@ -3503,6 +3587,7 @@ public class MapController {
 
 		// Aplica supressão de paredes do mapa original + pilares próprios do domínio nas células cobertas
 		for (CoordenadaMapa coord : cobertas) {
+			if (emSalas() && estadoMapa.foraDasSalas(coord.x(),coord.y())) continue;
 			paredesOriginaisSuspensasPorDominio.putIfAbsent(coord, paredesGrid[coord.x()][coord.y()]);
 			paredesGrid[coord.x()][coord.y()] = pilaresProprios.contains(coord);
 		}
@@ -3554,8 +3639,8 @@ public class MapController {
 		}
 
 		if (focoInterior != null) {
-			br.com.dantesrpg.controller.map.EsferaDominio3D.Esfera esfera =
-					br.com.dantesrpg.controller.map.EsferaDominio3D.calcularEnvolvente(focoInterior);
+			br.com.dantesrpg.controller.map.render3d.EsferaDominio3D.Esfera esfera =
+					br.com.dantesrpg.controller.map.render3d.EsferaDominio3D.calcularEnvolvente(focoInterior);
 			double cx = esfera.centroX() * CELL_SIZE;
 			double cy = esfera.centroZ() * CELL_SIZE;
 			double raioPx = esfera.raio() * CELL_SIZE;
@@ -3588,8 +3673,8 @@ public class MapController {
 			dominio2DOverlay.getChildren().addAll(mascaraEscura, haloBlur, borda);
 		} else {
 			for (Dominio dom : dominiosGrau1) {
-				br.com.dantesrpg.controller.map.EsferaDominio3D.Esfera esfera =
-						br.com.dantesrpg.controller.map.EsferaDominio3D.calcular(dom);
+				br.com.dantesrpg.controller.map.render3d.EsferaDominio3D.Esfera esfera =
+						br.com.dantesrpg.controller.map.render3d.EsferaDominio3D.calcular(dom);
 				double cx = esfera.centroX() * CELL_SIZE;
 				double cy = esfera.centroZ() * CELL_SIZE;
 				double raioPx = esfera.raio() * CELL_SIZE;
@@ -3642,9 +3727,9 @@ public class MapController {
 			return;
 		}
 
-		List<br.com.dantesrpg.controller.map.dominios.ContextoDominio3D.SegmentoBorda> segmentos =
-				br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.mesclarSegmentosBorda(
-						br.com.dantesrpg.controller.map.dominios.DominioVisualUtil.calcularSegmentosBorda(celulas, chaves));
+		List<br.com.dantesrpg.controller.map.render3d.dominios.ContextoDominio3D.SegmentoBorda> segmentos =
+				br.com.dantesrpg.controller.map.render3d.dominios.DominioVisualUtil.mesclarSegmentosBorda(
+						br.com.dantesrpg.controller.map.render3d.dominios.DominioVisualUtil.calcularSegmentosBorda(celulas, chaves));
 
 		javafx.scene.Group grupoGeleira = new javafx.scene.Group();
 		grupoGeleira.setMouseTransparent(true);
@@ -3782,8 +3867,8 @@ public class MapController {
 	}
 
 	private void animarQuebraBarreira2D(Dominio dom) {
-		br.com.dantesrpg.controller.map.EsferaDominio3D.Esfera esfera =
-				br.com.dantesrpg.controller.map.EsferaDominio3D.calcular(dom);
+		br.com.dantesrpg.controller.map.render3d.EsferaDominio3D.Esfera esfera =
+				br.com.dantesrpg.controller.map.render3d.EsferaDominio3D.calcular(dom);
 		double cx = esfera.centroX() * CELL_SIZE;
 		double cy = esfera.centroZ() * CELL_SIZE;
 		double raioPx = esfera.raio() * CELL_SIZE;
@@ -3944,6 +4029,7 @@ public class MapController {
 	}
 
 	private int obterAlcanceEfetivo(Personagem ator, Habilidade habilidade) {
+		if (habilidade != null && !habilidade.getAreasAtaque().isEmpty()) return habilidade.getAlcanceEfetivo(ator);
 		Arma arma = ator != null ? ator.getArmaEquipada() : null;
 		if (arma instanceof br.com.dantesrpg.model.armas.unicas.MachadoJotunbani machado && ator != null) {
 			machado.vincularPortador(ator);
@@ -4012,46 +4098,41 @@ public class MapController {
 		}
 	}
 
-	public br.com.dantesrpg.model.map.MapMetadata extrairMetadados() {
-		br.com.dantesrpg.model.map.MapMetadata meta = new br.com.dantesrpg.model.map.MapMetadata();
+	public br.com.dantesrpg.model.map.persistence.MapMetadata extrairMetadados() {
+		processarRupturas();
+		MapMetadata meta = new MapMetadata();
+		if (emSalas()) partidaSalas.salvar(meta);
 
 		// Escaneia o Grid (Paredes, Saídas, Objetos)
 		for (int x = 0; x < gridLargura; x++) {
 			for (int y = 0; y < gridAltura; y++) {
+				if (emSalas() && estadoMapa.foraDasSalas(x,y)) continue;
 				meta.adicionarTile(x,y,estadoMapa.getTile(x,y).getId());
 				if (estadoMapa.getTerreno(x,y)==TipoTerreno.PAREDE) {
 					int hpParede = getPersonagemNaCelula(x,y) instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel obj
 							? (int) Math.ceil(obj.getVidaAtual())
 							: Math.max(1, estadoMapa.getParedeHp(x, y));
-					meta.getParedes().add(new br.com.dantesrpg.model.map.MapMetadata.Ponto(x, y, hpParede));
+					meta.getParedes().add(new br.com.dantesrpg.model.map.persistence.MapMetadata.Ponto(x, y, hpParede));
 				} else if (estadoMapa.getTerreno(x,y)==TipoTerreno.SAIDA) {
-					meta.getSaidas().add(new br.com.dantesrpg.model.map.MapMetadata.Ponto(x, y));
+					meta.getSaidas().add(new br.com.dantesrpg.model.map.persistence.MapMetadata.Ponto(x, y));
 				} else if (estadoMapa.getTerreno(x,y)==TipoTerreno.OBJETO) {
-					meta.getObjetos().add(new br.com.dantesrpg.model.map.MapMetadata.ObjetoData(x, y,
+					meta.getObjetos().add(new br.com.dantesrpg.model.map.persistence.MapMetadata.ObjetoData(x, y,
                             getPersonagemNaCelula(x,y) instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel objeto ? (int)Math.ceil(objeto.getVidaAtual()) : Math.max(1, estadoMapa.getParedeHp(x, y))));
 				}
 			}
 		}
 
-		// Escaneia Inimigos Atuais (Para criar o Preset)
-		if (mainController != null) {
-			for (Personagem p : mainController.getCombatentes()) {
-				// Salva apenas INIMIGOS e que NÃO sejam Objetos Destrutíveis
-				if (!mainController.isPlayer(p) && !(p instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel)) {
-					// Tenta extrair o ID original do nome (Ex: "Demônio Menor 1" -> "DemonioMenor")
-					// Isso é complexo se não guardarmos o ID original.
-
-					// TRUQUE: Vou salvar o nome base limpo e torcer para bater com o bestiário, ou
-					// idealmente, adicionar um campo 'idOriginal' no Personagem. (muita FÉ)
-
-					// usando um método auxiliar de limpeza de nome
-					String idEstimado = p.getNome().replaceAll("\\s\\d+$", ""); // Remove numero final
-					// Remove espaços para tentar bater com chaves como "DemonioMenor" se precisar
-
-					meta.getInimigos().add(new br.com.dantesrpg.model.map.MapMetadata.InimigoSpawn(p.getPosX(),
-							p.getPosY(), idEstimado));
-				}
+		for (Personagem p : getCombatentes()) {
+			if (mainController.isPlayer(p) || p instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel
+					|| !p.isAtivoNoCombate()) continue;
+			String id = p.getBestiarioId();
+			if (id == null || id.isBlank()) {
+				id = p.getNome().replaceAll("\\s\\d+$", "");
+				if (emSalas() && !mainController.getBestiarioDatabase().containsKey(id)) continue;
 			}
+			var registro = new MapMetadata.InimigoSpawn(p.getPosX(), p.getPosY(), id);
+			if (emSalas()) partidaSalas.registrar(registro, p);
+			meta.getInimigos().add(registro);
 		}
 
 		return meta;
@@ -4112,8 +4193,44 @@ public class MapController {
 		}
 	}
 
-    public void aplicarMetadados(br.com.dantesrpg.model.map.MapMetadata meta) {
+    private void restaurarSalas(MapMetadata meta) {
+        var partida = new SalasCombateService(this, mainController, meta.salas, meta.encontros);
+        for (var i : meta.getInimigos()) {
+            if (meta.salas.salaEm(i.x,i.y) == null || !mainController.getBestiarioDatabase().containsKey(i.idMonstro))
+                throw new IllegalArgumentException("Inimigo inválido na partida: " + i.idMonstro + " em " + i.x + "," + i.y);
+        }
+        var matriz = PaletaBioma.matriz(meta.salas);
+        var registro = TileRegistry.getInstance();
+        for (var t : meta.getTiles()) {
+            var tile = registro.getById(t.id());
+            if (tile == null) throw new IllegalArgumentException("Tile desconhecido no mapa: " + t.id());
+            matriz[t.x()][t.y()] = tile;
+        }
+        mainController.getCombatentes().removeIf(p -> p instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel
+                || (!mainController.isPlayer(p) && p.getBestiarioId() != null));
+        mainController.getEstadoCombate().resetarIniciativa();
+        iniciarGrade(matriz, partida);
+        for (var parede : meta.getParedes()) if (parede.hp != null) restaurarHp(parede.x, parede.y, parede.hp);
+        for (var objeto : meta.getObjetos()) restaurarHp(objeto.x, objeto.y, objeto.hp);
+        for (var inimigo : meta.getInimigos()) partida.restaurar(inimigo);
+        partida.posicionarEquipe(meta.equipe);
+        getCombatentes().stream().filter(Personagem::isAtivoNoCombate)
+                .min(java.util.Comparator.comparingInt(Personagem::getContadorTU))
+                .ifPresent(mainController.getEstadoCombate()::setAtorAtual);
+        sincronizarParedesDestrutiveis();
+        desenharPeoes(getCombatentes());
+    }
+
+    private void restaurarHp(int x, int y, int hp) {
+        if (hp <= 0) return;
+        estadoMapa.definirParedeHp(x,y,hp);
+        if (getPersonagemNaCelula(x,y) instanceof br.com.dantesrpg.model.elementos.ObjetoDestrutivel obj)
+            obj.setVidaAtual(hp);
+    }
+
+    public void aplicarMetadados(br.com.dantesrpg.model.map.persistence.MapMetadata meta) {
         if(meta==null)return;
+        if (meta.salas != null) { restaurarSalas(meta); return; }
         TileRegistry registro=TileRegistry.getInstance();
         for(int x=0;x<gridLargura;x++)for(int y=0;y<gridAltura;y++) {
             TipoTerreno tipo=estadoMapa.getTerreno(x,y);
@@ -4195,7 +4312,7 @@ public class MapController {
 		}
 		for (int x = 0; x < gridLargura; x++) {
 			for (int y = 0; y < gridAltura; y++) {
-				if (!estadoMapa.isParede(x, y)) {
+				if (!estadoMapa.isParede(x, y) || (emSalas() && estadoMapa.foraDasSalas(x,y))) {
 					continue;
 				}
 				Personagem existente = getPersonagemNaCelula(x, y);
@@ -4632,10 +4749,10 @@ public class MapController {
 	 * Executa fisicamente o arremesso de uma parede ou ser vivo, reposicionando-o e aplicando a fórmula de dano
 	 * (HP da parede como dano da arma; reduzido em 25x para seres vivos).
 	 */
-	public Map<Personagem, List<br.com.dantesrpg.model.util.DamageEvent>> executarArremesso(
+	public Map<Personagem, List<br.com.dantesrpg.model.combat.damage.DamageEvent>> executarArremesso(
 			Personagem ator, Personagem objeto, TrajetoriaArremesso traj,
 			int rolagemForcaBruta, boolean abrirJanelaUi) {
-		Map<Personagem, List<br.com.dantesrpg.model.util.DamageEvent>> matrizDanos = new java.util.LinkedHashMap<>();
+		Map<Personagem, List<br.com.dantesrpg.model.combat.damage.DamageEvent>> matrizDanos = new java.util.LinkedHashMap<>();
 		if (ator == null || objeto == null || traj == null) {
 			return matrizDanos;
 		}
@@ -4672,6 +4789,8 @@ public class MapController {
 			// Libera o tile original (mantendo a instância paredeObj viva para o cálculo de dano)
 			if (dentroDoGrid(origX, origY) && estadoMapa.isParede(origX, origY)) {
 				TileDefinition floor = TileRegistry.getInstance().getById("floor");
+				if (emSalas() && (traj.colidiu() || traj.destinoX() != origX || traj.destinoY() != origY))
+					partidaSalas.romper(origX, origY);
 				if (floor != null) estadoMapa.aplicarTile(origX, origY, floor);
 				sincronizarNeveECelulaFimbulwinterAposArremesso(origX, origY);
 			}
@@ -4688,7 +4807,7 @@ public class MapController {
 					};
 				}
 				matrizDanos.put(vitima, new ArrayList<>(List.of(
-						new br.com.dantesrpg.model.util.DamageEvent(
+						new br.com.dantesrpg.model.combat.damage.DamageEvent(
 								dano,
 								ehBlocoDeGelo ? "Impacto de Bloco de Gelo" : "Impacto de Parede",
 								false,
@@ -4740,13 +4859,13 @@ public class MapController {
 			if (traj.colidiu()) {
 				double danoNoArremessado = calcularDanoArremessoCompat(cm, ator, objeto, rolagemFinal, rolagemForcaBruta, tipoDado, objeto, estado);
 				matrizDanos.put(objeto, new ArrayList<>(List.of(
-						new br.com.dantesrpg.model.util.DamageEvent(danoNoArremessado, "Colisão (Arremesso)", false, null))));
+						new br.com.dantesrpg.model.combat.damage.DamageEvent(danoNoArremessado, "Colisão (Arremesso)", false, null))));
 
 				Personagem vitima = traj.alvoImpactado();
 				if (vitima != null && vitima != objeto) {
 					double danoNaVitima = calcularDanoArremessoCompat(cm, ator, objeto, rolagemFinal, rolagemForcaBruta, tipoDado, vitima, estado);
 					matrizDanos.put(vitima, new ArrayList<>(List.of(
-							new br.com.dantesrpg.model.util.DamageEvent(danoNaVitima, "Impacto de Corpo", false, null))));
+							new br.com.dantesrpg.model.combat.damage.DamageEvent(danoNaVitima, "Impacto de Corpo", false, null))));
 				}
 				System.out.printf(">>> ARREMESSO: %s arremessou %s para (%d,%d) com colisão!%n",
 						ator.getNome(), objeto.getNome(), destX, destY);
@@ -4765,8 +4884,8 @@ public class MapController {
 			if (mainController != null) {
 				mainController.forEachMap(m -> m.desenharPeoes(mainController.getCombatentes()));
 			}
-			for (Map.Entry<Personagem, List<br.com.dantesrpg.model.util.DamageEvent>> entry : matrizDanos.entrySet()) {
-				for (br.com.dantesrpg.model.util.DamageEvent ev : entry.getValue()) {
+			for (Map.Entry<Personagem, List<br.com.dantesrpg.model.combat.damage.DamageEvent>> entry : matrizDanos.entrySet()) {
+				for (br.com.dantesrpg.model.combat.damage.DamageEvent ev : entry.getValue()) {
 					if (cm != null && estado != null) {
 						cm.aplicarDanoAoAlvoResolvido(ator, entry.getKey(), ev.getValorDano(), false,
 								br.com.dantesrpg.model.enums.TipoAcao.OUTRO, estado, 0);

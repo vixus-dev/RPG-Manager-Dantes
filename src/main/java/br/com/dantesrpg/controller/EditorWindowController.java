@@ -1,8 +1,8 @@
 package br.com.dantesrpg.controller;
 
 import br.com.dantesrpg.model.map.TileDefinition;
-import br.com.dantesrpg.model.map.TileRegistry;
-import br.com.dantesrpg.model.util.ImageCache;
+import br.com.dantesrpg.model.map.persistence.TileRegistry;
+import br.com.dantesrpg.model.resources.images.ImageCache;
 import javafx.fxml.FXML;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;

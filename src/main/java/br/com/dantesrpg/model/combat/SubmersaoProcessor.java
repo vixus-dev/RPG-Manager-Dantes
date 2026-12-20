@@ -3,10 +3,10 @@ package br.com.dantesrpg.model.combat;
 import java.util.Set;
 
 import br.com.dantesrpg.controller.MapController;
-import br.com.dantesrpg.model.Armadura;
-import br.com.dantesrpg.model.Amuleto;
+import br.com.dantesrpg.model.items.equipamentos.Armadura;
+import br.com.dantesrpg.model.items.equipamentos.Amuleto;
 import br.com.dantesrpg.model.Personagem;
-import br.com.dantesrpg.model.util.EffectFactory;
+import br.com.dantesrpg.model.combat.effects.EffectFactory;
 
 /** Processa oxigênio e Asfixia para jogadores em água profunda. */
 public final class SubmersaoProcessor {

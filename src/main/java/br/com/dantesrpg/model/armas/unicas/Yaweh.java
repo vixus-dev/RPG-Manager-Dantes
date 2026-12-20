@@ -1,10 +1,10 @@
 package br.com.dantesrpg.model.armas.unicas;
 
-import br.com.dantesrpg.model.Grimorio;
+import br.com.dantesrpg.model.items.equipamentos.Grimorio;
 import br.com.dantesrpg.model.enums.Atributo;
 import br.com.dantesrpg.model.enums.Raridade;
 import br.com.dantesrpg.model.enums.TipoAlvo;
-import br.com.dantesrpg.model.util.HabilidadeFactory;
+import br.com.dantesrpg.model.habilidades.HabilidadeFactory;
 
 public class Yaweh extends Grimorio {
 

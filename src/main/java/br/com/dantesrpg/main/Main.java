@@ -7,7 +7,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import br.com.dantesrpg.controller.CombatController;
-import br.com.dantesrpg.model.map.TileRegistry;
+import br.com.dantesrpg.model.map.persistence.TileRegistry;
 import atlantafx.base.theme.PrimerDark;
 
 public class Main extends Application {

@@ -19,6 +19,10 @@ public class EstadoCombate {
 	public record PosicaoMorteAmaldicoada(int x, int y) {
 	}
 
+	public void deslocarMortes(int dx, int dy) {
+		inimigosAguardandoArise.replaceAll((p, pos) -> new PosicaoMorteAmaldicoada(pos.x()+dx, pos.y()+dy));
+	}
+
 	public EstadoCombate(List<Personagem> personagensIniciais) {
 		this.combatentes = new ArrayList<>(personagensIniciais);
 

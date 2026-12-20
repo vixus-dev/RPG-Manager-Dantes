@@ -171,7 +171,7 @@
 
 .map-floor6 {
     -fx-background-color: #222222; 
-    -fx-background-image: url('../textures/ChaoCap42.png'); 
+    -fx-background-image: url('../textures/chaoCap42.png');
     -fx-background-size: cover; 
     -fx-background-repeat: no-repeat;
 }
@@ -260,6 +260,10 @@
 }
 
 /* Fog of War */
+.mapa-sem-superficie {
+    -fx-background-color: #181e28;
+}
+
 .map-fog {
     -fx-background-color: #000000;
     -fx-background-image: url('../textures/nevoa.png'); 
@@ -419,6 +423,18 @@
     -fx-background-color: #6bc4ee;
     -fx-border-color: #dcf7ff;
     -fx-border-width: 1;
+}
+
+.map-piso-gelo {
+    -fx-background-color: #5b9aad;
+    -fx-background-image: url('../textures/piso_gelo.png');
+    -fx-background-size: cover;
+}
+
+.map-parede-gelo {
+    -fx-background-color: #2b6997;
+    -fx-background-image: url('../textures/parede_gelo.png');
+    -fx-background-size: cover;
 }
 
 .alcance-fx-layer.alvo-parede-destacada {
@@ -2412,6 +2428,12 @@
     -fx-background-color: #2a3042;
     -fx-text-fill: white;
     -fx-border-color: transparent transparent #e94560 transparent;
+}
+
+/* Os painéis do bestiário conservam o fundo escuro mesmo nos andares claros. */
+.bestiary-root .bestiary-section .header-label,
+.bestiary-root .bestiary-sidebar .header-label {
+    -fx-text-fill: #f2f2fa;
 }
 
 .bestiary-weapon-skills {
@@ -5480,7 +5502,7 @@
 .rosa-ventos-centro {
     -fx-background-radius: 999;
     -fx-border-radius: 999;
-    -fx-background-color: -rpg-surface-elevated;
+    -fx-background-color: -rpg-surface-raised;
     -fx-border-color: -rpg-border-subtle;
     -fx-border-width: 1.2;
     -fx-padding: 0;
